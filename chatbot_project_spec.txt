@@ -1,0 +1,2269 @@
+################################################################################
+#                                                                              #
+#   CUSTOMER-SUPPORT CHATBOT WITH HUMAN HANDOFF  —  TECHNICAL IMPLEMENTATION     #
+#   SPECIFICATION (for Claude Code)                                            #
+#                                                                              #
+#   Course: Natural Language Processing (Prof. Alaa Hamdy)                     #
+#   Project 1: Chatbot                                                         #
+#                                                                              #
+#   Spec version 2 — GPU PROFILE (target: laptop RTX 4060, 8 GB VRAM)          #
+#   CPU profile kept as automatic fallback.                                    #
+#                                                                              #
+################################################################################
+
+WHAT CHANGED IN VERSION 2 (summary for Claude Code)
+  - New Section 18 "GPU TRAINING PROFILE" — the MAIN training path. It adds
+    fine-tuned transformer models that fit in 8 GB VRAM:
+      * RoBERTa-base intent classifier (DeBERTa-v3-base "max quality" option)
+      * BERT-base-cased slot tagger (token classification) + Joint
+        intent+slot model (shared encoder, two heads)
+      * Fine-tuned MPNet bi-encoder for retrieval + cross-encoder re-ranker
+      * Extractive QA reader (RoBERTa-base SQuAD2) for KB answers
+      * Fine-tuned FLAN-T5-base response generator (seq2seq, guarded)
+      * RoBERTa sentiment model (3-class, informal text)
+      * Abstractive handoff summary (DistilBART) next to the extractive one
+  - Stronger training recipe: bf16 mixed precision, warmup + linear decay,
+    LR search, early stopping on val, label smoothing, typo augmentation,
+    temperature calibration, 3-seed runs (mean ± std), OOM auto-recovery.
+  - Sections 0, 2, 5, 7, 8, 9, 13, 14, 15, 16 were updated to point at
+    Section 18 wherever the GPU profile changes behaviour.
+
+================================================================================
+0. HOW TO USE THIS FILE  (READ FIRST, CLAUDE CODE)
+================================================================================
+
+You are implementing a complete, runnable Python project from this spec.
+Follow these golden rules for the whole project:
+
+  R1. TECHNOLOGY SCOPE IS STRICT. Use ONLY the libraries listed in Section 2.2.
+      They are exactly the tools taught in the NLP course (Python, NLTK, spaCy,
+      scikit-learn, gensim, PyTorch, Hugging Face). Do NOT add any other NLP,
+      ML, web, database, or orchestration library (no LangChain, no OpenAI API,
+      no Rasa, no FastAPI/Flask, no seqeval, no rapidfuzz, no BM25 libs, no
+      CRF libs, no YAML). If you believe something outside the list is truly
+      unavoidable, STOP and add a note to docs/DECISIONS.md explaining why,
+      then use the smallest possible option. Python standard library is always
+      allowed (re, json, os, pathlib, dataclasses, logging, threading, time,
+      random, uuid, datetime, argparse, collections, math, itertools, typing).
+
+  R2. EVERY NLP TECHNIQUE MUST BE TRACEABLE TO THE COURSE. Section 15 contains a
+      traceability table. Each module's docstring must say which course topic
+      it implements (e.g. "Course topic: Text Pre-Processing — Stemming").
+
+  R3. BUILD IN PHASES (Section 13). Do not start a phase before the previous
+      phase's acceptance criteria pass. Commit-sized steps, run tests often.
+
+  R4. GPU-FIRST, CPU-SAFE. The target machine has an NVIDIA RTX 4060 Laptop
+      GPU with 8 GB VRAM. All PyTorch / Hugging Face training and inference
+      must run on CUDA when available (config "hardware.profile": "gpu").
+      Every training script auto-detects the device (chatbot/hw.py) and, if
+      CUDA is missing, falls back to the CPU profile (the lighter models of
+      Sections 7.x) with a clear WARNING — it must never crash because there
+      is no GPU. Heavy GPU training is described in Section 18 and must
+      respect the 8 GB VRAM budget (bf16 mixed precision, gradient
+      accumulation, gradient checkpointing, automatic OOM recovery).
+      gensim word2vec and scikit-learn models are CPU-only libraries; that is
+      expected and fine.
+
+  R5. REPRODUCIBILITY. Global seed = 42 for random, numpy, torch, sklearn,
+      gensim. All hyper-parameters live in config/config.json, not hard-coded.
+
+  R6. DEGRADE GRACEFULLY. If an optional model (e.g. a Hugging Face model) can
+      not be downloaded/loaded, log a WARNING and fall back to the classical
+      model. The chatbot must never crash during a conversation; every turn is
+      wrapped in try/except that logs the traceback and replies with a safe
+      fallback message.
+
+  R7. CODE QUALITY. Type hints everywhere, dataclasses for structured results,
+      docstrings, small functions, no global mutable state except loaded
+      model singletons. Use `logging`, not print, inside library code
+      (print only in the CLI layer).
+
+  R8. TESTS. pytest is allowed as a dev-only tool. Every module gets unit
+      tests; dialogue flows get scripted end-to-end tests (Section 12).
+
+
+================================================================================
+1. PROJECT OVERVIEW
+================================================================================
+
+1.1 Problem statement (from the assignment)
+-------------------------------------------
+Tech companies use conversational bots ("chatbots") to interact with customers
+and resolve their issues. Users are guided to first enter all the details the
+bot asks for, and only if human intervention is needed are customers
+connected with a customer-care executive.
+
+1.2 What we build
+-----------------
+"Nova" — a task-oriented customer-support chatbot for a fictional consumer
+tech company "NovaTech" (sells laptops, phones, accessories online). Nova:
+
+  1. Greets the customer and collects identity details (name, email,
+     optional phone) with validation.
+  2. Understands the customer's request (INTENT CLASSIFICATION across ~33
+     intents: order, account, refund, payment, delivery, invoice, technical
+     issue, warranty, complaint, human request, small-talk/meta intents).
+  3. Extracts the details in the message (ENTITY / SLOT FILLING: order number,
+     email, phone, address, device model, serial number, ...).
+  4. Asks, one by one, for any REQUIRED details that are still missing, and
+     validates each answer.
+  5. Resolves the issue when possible:
+       - answers policy / how-to questions from a knowledge base
+         (QUESTION ANSWERING: question analysis -> passage retrieval ->
+          answer extraction),
+       - performs simple actions against a MOCK backend (track order,
+         cancel order, track refund, ...),
+       - replies with retrieved, slot-filled response templates.
+  6. Detects when a human is needed (explicit request, complaint/payment
+     issues, repeated misunderstanding, customer frustration via SENTIMENT
+     ANALYSIS, failed validations, low confidence on sensitive intents).
+  7. HANDS OFF to a human agent: creates a ticket containing customer details,
+     all collected slots, intent history, sentiment trajectory, an automatic
+     EXTRACTIVE SUMMARY of the conversation, and the full transcript. A
+     separate Agent Console CLI lets a "customer care executive" pick the
+     ticket and chat live with the customer.
+  8. Is evaluated with the course metrics: accuracy / precision / recall /
+     F1, confusion matrix, POS-tagger accuracy, Pearson correlation, MAE,
+     Quadratic Weighted Kappa, BLEU and ROUGE.
+
+1.3 Non-goals
+-------------
+  - No real payment / account systems (mock JSON backend only).
+  - No free-form, unguarded generative LLM answering. Answers are retrieved
+    or templated; in the GPU profile a fine-tuned FLAN-T5-base generator may
+    phrase INFO answers, but only behind strict guardrails with retrieval as
+    fallback (Section 18.8). Backend facts are never generated.
+  - No web front-end in the core project (CLI only). See Section 16 for an
+    optional, clearly-flagged UI extension.
+
+
+================================================================================
+2. TECHNOLOGY SCOPE
+================================================================================
+
+2.1 Course "Practical Tools" slide lists exactly:
+    Python, NLTK, spaCy, CAMeL Tools, scikit-learn, PyTorch, Hugging Face.
+    Course code examples also use: numpy, pandas, scipy (spatial.distance),
+    gensim (Word2Vec, KeyedVectors), Hugging Face `evaluate` (BLEU/ROUGE).
+
+2.2 ALLOWED dependencies (requirements.txt)
+-------------------------------------------
+    python >= 3.10
+    nltk >= 3.8.1
+    spacy >= 3.7            (+ model en_core_web_sm)
+    scikit-learn >= 1.3
+    numpy
+    scipy
+    pandas
+    gensim >= 4.3
+    torch >= 2.1            (CUDA build, installed separately — NOT listed in
+                             requirements.txt; see Section 18.1)
+    transformers >= 4.40    (Hugging Face)
+    datasets >= 2.18        (Hugging Face)
+    evaluate >= 0.4         (Hugging Face; BLEU / ROUGE)
+    rouge_score             (required backend of evaluate's "rouge")
+    sentence-transformers   (Hugging Face SBERT; course: "embeddings based on
+                             transformer models like BERT (SBERT)")
+    accelerate              (Hugging Face; required by transformers.Trainer)
+    sentencepiece, protobuf (Hugging Face tokenizer back-ends needed by
+                             DeBERTa-v3 / T5 tokenizers — not NLP libraries
+                             of their own; record in DECISIONS.md)
+    joblib                  (ships with scikit-learn; model persistence)
+    pytest                  (dev only)
+
+    PyTorch MUST be the CUDA build (see Section 18.1). Installing plain
+    `pip install torch` on Windows gives a CPU-only build — do not do that.
+
+    Version note: gensim releases sometimes lag behind numpy/scipy. Let pip
+    resolve versions. If installation fails because of numpy/scipy
+    incompatibility, pin `numpy<2` (and if needed `scipy<1.14`) and record the
+    decision in docs/DECISIONS.md.
+
+2.3 Deliberately NOT used (and why)
+-----------------------------------
+    - Sent2Vec (epfml)  : course-covered, but models are 2–23 GB and require a
+                          C++ build. Replaced by averaged / TF-IDF-weighted
+                          word2vec sentence vectors (the course notes that
+                          averaged word vectors are a strong sentence baseline)
+                          and SBERT. Document this in docs/DECISIONS.md.
+    - StanfordNERTagger : needs Java. Use spaCy NER + NLTK ne_chunk instead.
+    - CAMeL Tools       : Arabic toolkit; the dataset is English. Listed as an
+                          optional Arabic extension (Section 16).
+    - Any CRF library   : not in the course; the slot tagger uses an HMM
+                          (course) and a BiLSTM (course) instead.
+
+2.4 Resources to download (scripts/download_resources.py)
+---------------------------------------------------------
+  NLTK packages (download all; ignore "not found" for names that do not
+  exist in the installed NLTK version, because NLTK 3.9 renamed some):
+     punkt, punkt_tab, stopwords, wordnet, omw-1.4,
+     averaged_perceptron_tagger, averaged_perceptron_tagger_eng,
+     maxent_ne_chunker, maxent_ne_chunker_tab, words,
+     brown, treebank, universal_tagset, names, word2vec_sample
+  spaCy:      python -m spacy download en_core_web_sm
+  HF dataset: bitext/Bitext-customer-support-llm-chatbot-training-dataset
+  HF models (cached on first use; each must have a fallback):
+   CPU profile (light):
+     sentence-transformers/all-MiniLM-L6-v2                      (SBERT, 384-d)
+     distilbert/distilbert-base-uncased-finetuned-sst-2-english  (sentiment)
+   GPU profile (Section 18) — base checkpoints to fine-tune / use:
+     FacebookAI/roberta-base                    intent classifier (default)
+     microsoft/deberta-v3-base                  intent classifier ("max" option)
+     google-bert/bert-base-cased                slot tagger + joint model
+     sentence-transformers/all-mpnet-base-v2    bi-encoder (768-d), fine-tuned
+     cross-encoder/ms-marco-MiniLM-L6-v2        re-ranker (older alias:
+                                                cross-encoder/ms-marco-MiniLM-L-6-v2)
+     deepset/roberta-base-squad2                extractive QA reader
+     google/flan-t5-base                        seq2seq response generator
+     cardiffnlp/twitter-roberta-base-sentiment-latest   sentiment (neg/neu/pos)
+     sshleifer/distilbart-cnn-12-6              abstractive handoff summary
+   If a model id has moved on the Hub, use the redirect target and record
+   the final id in models/MANIFEST.json.
+
+
+================================================================================
+3. SYSTEM ARCHITECTURE
+================================================================================
+
+3.1 Component diagram
+---------------------
+
+  +-----------------------+         +--------------------------------------+
+  |  Customer CLI         |<------->|  DialogueManager (state machine)     |
+  |  (scripts/chat.py)    |         |   - session state & slot memory       |
+  +-----------------------+         |   - policy: ask / answer / act /      |
+                                    |     confirm / escalate                |
+                                    +-----+------------+-----------+--------+
+                                          |            |           |
+                                          v            v           v
+            +------------------------------------+  +---------+  +-------------+
+            |  NLU Pipeline (nlu/pipeline.py)     |  | Response|  | Escalation  |
+            |  1 Preprocess (regex, tokenize,     |  | Engine  |  | & Handoff   |
+            |    spell-fix, stopwords, lemma)     |  | (retr.+ |  | (tickets,   |
+            |  2 POS tagging (HMM / backoff)      |  | templ.) |  |  summary)   |
+            |  3 Intent classifier (TF-IDF/w2v/   |  +----+----+  +------+------+
+            |    BiGRU/SBERT ensemble)            |       |              |
+            |  4 Entity & slot extraction (regex, |       v              v
+            |    spaCy NER, HMM, BiLSTM tagger)   |  +---------+  +--------------+
+            |  5 Sentiment / frustration          |  | KB QA   |  | Agent Console|
+            +------------------------------------+  | (retr.  |  | CLI          |
+                                                    |  + ans. |  | (scripts/    |
+                                                    |  extr.) |  |  agent.py)   |
+                                                    +---------+  +--------------+
+                                         Mock backend (orders.json, refunds.json)
+
+3.2 Per-turn processing flow
+----------------------------
+  user_text
+    -> Preprocessor.process(text)            => PreprocessedText
+    -> IntentClassifier.predict(pre)         => intent, confidence, top_k
+    -> EntityExtractor.extract(text, pre, expected_slot=state.pending_slot)
+                                             => entities / slot candidates
+    -> SentimentAnalyzer.score(text)         => neg_prob, frustration
+    -> NLUResult (dataclass)
+    -> DialogueManager.handle(NLUResult, state)
+           -> EscalationPolicy.check(...)  (before anything else)
+           -> if collecting slots: fill / validate / re-ask
+           -> else: route by intent type (INFO / ACTION / TICKET / ESCALATE /
+                    META)
+           -> ResponseEngine.render(...)
+    -> bot_text (+ state persisted to data/sessions/<session_id>.json)
+
+
+================================================================================
+4. REPOSITORY LAYOUT
+================================================================================
+
+nova_chatbot/
+├── README.md                      # setup, how to train, how to chat, results
+├── requirements.txt
+├── config/
+│   ├── config.json                # ALL hyper-parameters & thresholds
+│   ├── company_info.json          # values that fill response placeholders
+│   └── intents_schema.json        # intent -> type, required/optional slots
+├── data/
+│   ├── raw/                       # bitext.csv (cached copy of HF dataset)
+│   ├── synthetic/                 # generated templates & utterances
+│   │   ├── templates_meta.json    # greeting/goodbye/thanks/affirm/deny/oos
+│   │   ├── templates_tech.json    # technical_issue / warranty_claim
+│   │   └── slot_values.json       # value pools for filling placeholders
+│   ├── processed/                 # train/val/test splits (csv), slot BIO data
+│   ├── kb/                        # knowledge-base policy documents (*.txt)
+│   ├── eval/                      # kb_qa_eval.json, dialogues_eval.json,
+│   │                              # handoff_summaries_ref.json, noisy_test.csv
+│   ├── mock_backend/              # orders.json, refunds.json, accounts.json
+│   ├── sessions/                  # saved conversation states (runtime)
+│   └── handoff/                   # tickets.jsonl, messages/<ticket_id>.jsonl
+├── models/                        # saved artefacts (joblib, .pt, gensim)
+├── reports/                       # evaluation outputs (json, csv, png*)
+├── docs/
+│   ├── DECISIONS.md               # every design decision / deviation
+│   └── COURSE_MAPPING.md          # generated from Section 15
+├── chatbot/
+│   ├── __init__.py
+│   ├── config.py                  # load config, seeds, paths
+│   ├── hw.py                      # device detection, dtype, VRAM report (Sec. 18.2)
+│   ├── training/                  # GPU training toolkit (Section 18.3)
+│   │   ├── loop.py                # AMP train/eval loop, early stopping, OOM recovery
+│   │   ├── hf_utils.py            # TrainingArguments factory, metrics, callbacks
+│   │   ├── augment.py             # on-the-fly typo / casing augmentation
+│   │   ├── calibration.py         # temperature scaling
+│   │   └── multiseed.py           # run N seeds, aggregate mean ± std
+│   ├── utils/
+│   │   ├── io.py                  # json/jsonl helpers, atomic writes
+│   │   ├── seed.py
+│   │   └── logging_setup.py
+│   ├── preprocessing/
+│   │   ├── regex_cleaner.py       # course: Regular Expressions
+│   │   ├── tokenizer.py           # course: Tokenization (words, sents, ngrams, regexp)
+│   │   ├── normalizer.py          # stopwords, stemming, lemmatization
+│   │   ├── spell.py               # edit-distance spelling correction
+│   │   └── preprocessor.py        # Preprocessor facade -> PreprocessedText
+│   ├── tagging/
+│   │   ├── backoff_tagger.py      # Default/Regexp/Unigram/Bigram/Trigram/Brill
+│   │   ├── hmm.py                 # HMM: MLE training, Forward, Viterbi (+Baum-Welch opt.)
+│   │   └── pos_service.py         # chooses best tagger, maps to WordNet POS
+│   ├── representation/
+│   │   ├── bow.py                 # one-hot, Count, TF-IDF, n-gram, char n-gram
+│   │   ├── cooccurrence.py        # term-term co-occurrence + SVD (LSA)
+│   │   ├── word2vec.py            # gensim SGNS training + NLTK pretrained sample
+│   │   └── sentence_vectors.py    # mean / TF-IDF-weighted mean / SBERT
+│   ├── nlu/
+│   │   ├── intent_classical.py    # TF-IDF + LR / LinearSVC / NB
+│   │   ├── intent_w2v.py          # avg-word2vec + LR
+│   │   ├── intent_rnn.py          # BiGRU / BiLSTM intent classifier (PyTorch)
+│   │   ├── intent_transformer.py  # SBERT-features + LR; fine-tuned RoBERTa/DeBERTa
+│   │   ├── joint_model.py         # GPU: joint intent + slot model (shared encoder)
+│   │   ├── slot_transformer.py    # GPU: BERT token-classification slot tagger
+│   │   ├── intent_ensemble.py     # soft-voting + OOS detection
+│   │   ├── regex_entities.py      # email, phone, order no., serial, dates ...
+│   │   ├── ner.py                 # spaCy NER + NLTK ne_chunk fallback
+│   │   ├── slot_hmm.py            # HMM BIO slot tagger (Viterbi)
+│   │   ├── slot_rnn.py            # BiLSTM BIO slot tagger (PyTorch)
+│   │   ├── entity_extractor.py    # merges all extractors, validates
+│   │   ├── sentiment.py           # transformer sentiment + lexicon frustration
+│   │   └── pipeline.py            # NLU facade -> NLUResult
+│   ├── similarity/
+│   │   └── text_similarity.py     # char / term / corpus / knowledge / embedding
+│   ├── qa/
+│   │   ├── kb_index.py            # passage indexing (TF-IDF + SBERT)
+│   │   ├── question_analysis.py   # wh-type, answer type, focus keywords
+│   │   ├── biencoder.py           # GPU: fine-tuned MPNet bi-encoder
+│   │   ├── reranker.py            # GPU: cross-encoder re-ranking
+│   │   ├── reader.py              # GPU: extractive QA span reader (SQuAD2)
+│   │   └── kb_qa.py               # retrieval + answer extraction + validation
+│   ├── dialogue/
+│   │   ├── state.py               # DialogueState dataclass
+│   │   ├── schema.py              # loads intents_schema.json
+│   │   ├── validators.py          # slot validators & normalizers
+│   │   ├── manager.py             # DialogueManager (policy)
+│   │   └── eliza.py               # ELIZA-style reflection for fallbacks
+│   ├── response/
+│   │   ├── templates.py           # our own prompt templates (slot questions...)
+│   │   ├── retriever.py           # pick best Bitext response for intent
+│   │   ├── generator.py           # GPU: fine-tuned FLAN-T5 + guardrails
+│   │   └── engine.py              # fill placeholders, trim, format
+│   ├── backend/
+│   │   └── mock_api.py            # order lookup, cancel, refund status...
+│   ├── handoff/
+│   │   ├── escalation.py          # EscalationPolicy
+│   │   ├── summarizer.py          # extractive (+ GPU abstractive) summary
+│   │   └── tickets.py             # ticket store + message channel
+│   └── evaluation/
+│       ├── metrics.py             # F1, entity-F1, MRR, P@k, QWK, MAE, Pearson
+│       ├── eval_intent.py
+│       ├── eval_slots.py
+│       ├── eval_pos.py
+│       ├── eval_qa.py
+│       ├── eval_generation.py     # BLEU / ROUGE (HF evaluate)
+│       └── eval_dialogues.py      # end-to-end scripted conversations
+├── scripts/
+│   ├── check_gpu.py               # prints CUDA/bf16/VRAM info, runs a tiny matmul
+│   ├── download_resources.py
+│   ├── prepare_data.py
+│   ├── train_all.py               # flags: --only intent|slots|pos|w2v|...
+│   ├── evaluate_all.py
+│   ├── chat.py                    # customer CLI   (--debug shows NLU output)
+│   └── agent.py                   # agent console CLI
+└── tests/
+    ├── test_preprocessing.py
+    ├── test_hmm.py
+    ├── test_regex_entities.py
+    ├── test_validators.py
+    ├── test_similarity.py
+    ├── test_intent.py
+    ├── test_slots.py
+    ├── test_kb_qa.py
+    ├── test_dialogue_flows.py
+    └── test_handoff.py
+
+(*) PNG confusion-matrix plots only if matplotlib is already installed; it is
+    NOT a required dependency. Otherwise save the matrix as CSV.
+
+
+================================================================================
+5. ENVIRONMENT SETUP
+================================================================================
+
+  python -m venv .venv && source .venv/bin/activate      (Windows: .venv\Scripts\activate)
+  # 1) install the CUDA build of PyTorch FIRST (exact command: Section 18.1)
+  # 2) then everything else (requirements.txt does NOT list torch, so pip
+  #    cannot replace the CUDA build with a CPU build)
+  pip install -r requirements.txt
+  python scripts/check_gpu.py        # must print "CUDA OK: NVIDIA GeForce RTX 4060 ..."
+  python -m spacy download en_core_web_sm
+  python scripts/download_resources.py
+  python scripts/prepare_data.py
+  python scripts/train_all.py --profile gpu        # or --profile cpu
+  python scripts/evaluate_all.py --profile gpu
+  python scripts/chat.py            # terminal 1 (customer)
+  python scripts/agent.py           # terminal 2 (customer care executive)
+
+config/config.json (initial values; all code must read from here):
+
+{
+  "seed": 42,
+  "hardware": {
+    "profile": "gpu",                          // "gpu" | "cpu"  (gpu falls back to cpu if no CUDA)
+    "device": "auto",                          // "auto" | "cuda" | "cpu"
+    "precision": "bf16",                       // "bf16" | "fp16" | "fp32" (RTX 40xx supports bf16)
+    "allow_tf32": true,
+    "vram_gb": 8,
+    "dataloader_num_workers": 0,               // 0 on Windows; 2–4 on Linux
+    "inference_half_precision": true
+  },
+  "paths": { "data": "data", "models": "models", "reports": "reports" },
+  "dataset": {
+    "hf_name": "bitext/Bitext-customer-support-llm-chatbot-training-dataset",
+    "local_csv_fallback": "data/raw/bitext.csv",
+    "split": { "train": 0.8, "val": 0.1, "test": 0.1, "stratify_by": "intent" }
+  },
+  "preprocessing": {
+    "lowercase": true,
+    "remove_stopwords_for_classical": true,
+    "keep_words": ["not","no","nor","don't","can't","won't","didn't","isn't",
+                   "wasn't","haven't","hasn't","doesn't","what","when","where",
+                   "why","how","which","who","my","me","i"],
+    "normalizer": "lemma",                     // "lemma" | "porter" | "snowball" | "lancaster" | "none"
+    "spell_correction": true,
+    "spell_max_edit_distance": 2,
+    "spell_min_word_len": 4
+  },
+  "pos": { "tagger": "auto", "train_corpus": "treebank+brown_news", "tagset": "universal",
+           "test_ratio": 0.1, "hmm_smoothing_k": 0.01 },
+  "word2vec": { "vector_size": 100, "window": 5, "min_count": 2, "sg": 1,
+                "negative": 5, "epochs": 15, "workers": 4 },
+  "intent": {
+    "production_model": "ensemble",            // tfidf_svm | tfidf_lr | nb | w2v_lr | bigru | sbert_lr | distilbert | ensemble
+    "ensemble_members": ["tfidf_svm", "bigru", "sbert_lr"],
+    "tfidf": { "word_ngram_range": [1,2], "char_ngram_range": [2,5],
+               "min_df": 2, "sublinear_tf": true },
+    "rnn": { "embedding_dim": 100, "hidden_dim": 128, "num_layers": 1,
+             "bidirectional": true, "cell": "gru", "dropout": 0.3, "lr": 0.001,
+             "batch_size": 64, "epochs": 12, "patience": 3, "clip_grad_norm": 5.0,
+             "max_len": 40, "init_from_word2vec": true },
+    "distilbert": { "enabled": false, "epochs": 2, "lr": 5e-5, "batch_size": 16,
+                    "max_len": 64, "train_subset": 8000 },   // CPU profile only
+    "gpu_production_model": "ensemble_gpu",    // see Section 18.5
+    "gpu_ensemble_members": { "roberta": 0.6, "tfidf_svm": 0.2, "bigru": 0.2 },
+    "oos_confidence_threshold": 0.45,
+    "oos_similarity_threshold": 0.35,
+    "switch_intent_confidence": 0.80
+  },
+  "slots": {
+    "production_tagger": "bilstm",             // bilstm | hmm
+    "rnn": { "embedding_dim": 100, "hidden_dim": 128, "dropout": 0.3, "lr": 0.001,
+             "batch_size": 32, "epochs": 15, "patience": 3, "clip_grad_norm": 5.0 },
+    "max_attempts_per_slot": 3
+  },
+  "similarity": {
+    "weights": { "char": 0.05, "term": 0.10, "tfidf": 0.25, "lsa": 0.10,
+                 "wordnet": 0.05, "w2v": 0.15, "sbert": 0.30 },
+    "learn_weights": true,
+    "lsa_components": 150
+  },
+  "kb_qa": { "top_k_passages": 3, "top_k_sentences": 2,
+             "min_answer_score": 0.40, "max_answer_sentences": 3 },
+  "sentiment": {
+    "hf_model": "distilbert/distilbert-base-uncased-finetuned-sst-2-english",
+    "use_transformer": true,
+    "frustration_weights": { "neg_prob": 0.6, "lexicon": 0.2, "caps": 0.1, "exclaim": 0.1 }
+  },
+  "escalation": {
+    "always_escalate_intents": ["contact_human_agent", "complaint", "payment_issue", "warranty_claim"],
+    "max_consecutive_fallbacks": 2,
+    "frustration_single_turn": 0.90,
+    "frustration_two_turns": 0.75,
+    "low_confidence_sensitive": 0.60,
+    "sensitive_intents": ["delete_account", "get_refund", "cancel_order", "payment_issue"]
+  },
+  "response": { "max_sentences": 6, "randomize_templates": true },
+  "handoff": { "summary_sentences": 3, "poll_interval_sec": 1.0 },
+  "gpu": { "...": "full block defined in Section 18.4 — copy it here" }
+}
+
+(JSON does not allow comments — the "//" comments above are documentation
+ only; write the real file WITHOUT them and copy the explanations into
+ README.md under "Configuration".)
+
+
+================================================================================
+6. DATA
+================================================================================
+
+6.1 Primary dataset — Bitext customer support (Hugging Face)
+------------------------------------------------------------
+  - Load with: datasets.load_dataset(cfg.dataset.hf_name, split="train")
+    then convert to pandas and cache to data/raw/bitext.csv. If offline and the
+    CSV exists, load the CSV instead.
+  - Columns: flags, instruction, category, intent, response.
+      instruction = customer utterance   (model input)
+      intent      = label (27 intents)
+      category    = coarse group (ACCOUNT, ORDER, REFUND, ...)
+      response    = agent answer containing {{Placeholders}}
+      flags       = linguistic-variation tags (e.g. colloquial, typos, ...)
+  - ~26.9k rows, ~1000 per intent.
+  - The 27 intents are:
+      cancel_order, change_order, change_shipping_address,
+      check_cancellation_fee, check_invoice, check_payment_methods,
+      check_refund_policy, complaint, contact_customer_service,
+      contact_human_agent, create_account, delete_account, delivery_options,
+      delivery_period, edit_account, get_invoice, get_refund,
+      newsletter_subscription, payment_issue, place_order, recover_password,
+      registration_problems, review, set_up_shipping_address, switch_account,
+      track_order, track_refund
+    -> prepare_data.py MUST print the actual intent list and counts and
+       assert it matches; if the dataset changed, adapt intents_schema.json
+       and log it in DECISIONS.md.
+
+6.2 Placeholder inventory (must be discovered programmatically)
+---------------------------------------------------------------
+  prepare_data.py extracts every placeholder with regex r"\{\{\s*([^}]+?)\s*\}\}"
+  separately from `instruction` and from `response`, prints frequency tables,
+  and saves them to data/processed/placeholders_report.json.
+
+  - Placeholders in INSTRUCTIONS are slot mentions (e.g. {{Order Number}},
+    {{Invoice Number}}, {{Person Name}}, {{Account Type}},
+    {{Account Category}}, {{Delivery City}}, {{Delivery Country}},
+    {{Refund Amount}}, ...). Map them to canonical slot names via
+    PLACEHOLDER_TO_SLOT in chatbot/nlu/slot_data.py. Any unmapped placeholder
+    -> slot "other" (logged).
+  - Placeholders in RESPONSES are company facts (e.g.
+    {{Customer Support Phone Number}}, {{Customer Support Email}},
+    {{Website URL}}, {{Online Company Portal Info}}, {{Customer Support Hours}})
+    OR echoes of slots ({{Order Number}}). Company facts are filled from
+    config/company_info.json; slot echoes are filled from the dialogue state;
+    any placeholder still unfilled at runtime is replaced by a neutral phrase
+    from company_info.json["generic_placeholder_fallbacks"] (e.g.
+    "{{Online Company Portal Info}}" -> "your NovaTech account page").
+    A rendered response must NEVER contain "{{" (unit-tested).
+
+  Canonical slot names (single source of truth: intents_schema.json):
+    customer_name, email, phone, order_number, invoice_number,
+    new_address, city, country, refund_reason, refund_amount,
+    payment_method, issue_description, device_model, serial_number,
+    account_type, account_field, change_details, review_text
+
+6.3 Synthetic augmentation (data/synthetic/*.json, generated by Claude Code)
+---------------------------------------------------------------------------
+  The Bitext intents do not cover dialogue-control turns or tech support, so
+  write template files and generate utterances with a seeded generator:
+
+  A) META intents (needed by the dialogue manager), ~250 utterances each:
+       greeting      ("hi", "hello there", "good morning nova", ...)
+       goodbye       ("bye", "that's all thanks", "see you", ...)
+       thanks        ("thank you so much", "thx", "appreciate it", ...)
+       affirm        ("yes", "yeah sure", "correct", "that's right", "yep go ahead")
+       deny          ("no", "nope", "that's wrong", "don't do that", "cancel that")
+       out_of_scope  ("what's the weather", "tell me a joke", "who won the
+                      match", "recipe for pasta", ...)
+     Generation: combine 30–60 hand-written seed phrases with optional
+     prefixes ("um", "well,", "ok"), suffixes ("please", "nova", "!"), casing
+     changes and 10% injected typos (see 6.5). De-duplicate.
+
+  B) TECH-SUPPORT intents (the company is a tech company), ~600 each:
+       technical_issue   ("my {device_model} won't turn on", "laptop keeps
+                          overheating", "screen flickering on my {device_model}")
+       warranty_claim    ("I want to claim warranty for {device_model} serial
+                          {serial_number}", ...)
+     Templates contain {slot} markers -> filled from slot_values.json; the
+     filler records character spans so BIO labels come for free (6.4).
+
+  slot_values.json pools (seeded random choice):
+    order_number   : surface forms of ORD-100001..ORD-100999 AND variants:
+                     "ORD-100234", "ord100234", "#100234", "100234",
+                     "order 100234" (the normalizer maps all to "ORD-100234")
+    invoice_number : "INV-2026-00123" style
+    customer_name  : nltk.corpus.names (male.txt + female.txt) + surnames list
+                     (write ~80 common surnames incl. Egyptian/Arabic names in
+                      Latin script e.g. "Mohamed Hassan", "Nour Adel")
+    email          : built from names + domains (gmail.com, outlook.com,
+                     yahoo.com, novatech-mail.com)
+    phone          : Egyptian mobiles "01012345678", "+201012345678",
+                     international "+44 7700 900123", "(555) 123-4567"
+    device_model   : "NovaBook Pro 14", "NovaPhone X2", "NovaTab S",
+                     "NovaBuds 2", "NovaWatch Lite", ...
+    serial_number  : "SN-" + 10 uppercase alnum
+    city/country   : ~40 cities/countries (Cairo, Alexandria, Giza, London,
+                     Dubai, Berlin, ...)
+    new_address    : "{n} {street} Street, {city}" combos
+    payment_method : credit card, debit card, PayPal, Fawry, cash on delivery,
+                     bank transfer, Apple Pay
+    account_type   : free, premium, business, student
+
+6.4 Slot-tagging (BIO) dataset construction
+-------------------------------------------
+  For every Bitext instruction containing slot placeholders and every
+  synthetic template:
+    1. Replace each placeholder with a sampled value from the matching pool.
+    2. Track the character span of each inserted value.
+    3. Tokenize with the project tokenizer (Section 7.2) and assign BIO tags by
+       span overlap: first token of a value = B-<slot>, following = I-<slot>,
+       everything else = O.
+    4. Generate 2 different fillings per source utterance (data augmentation).
+  Also add ~3,000 "answer-only" examples that mimic replies to a bot question
+  (e.g. "it's ORD-100234", "my email is sara.ali@gmail.com", "sure, 01012345678",
+  "Cairo, 12 Tahrir Street") so the tagger works when the user answers a
+  slot question.
+  Save as data/processed/slots_{train,val,test}.jsonl with fields
+  {"tokens": [...], "tags": [...], "intent": "...", "source": "bitext|synthetic"}.
+  Split by SOURCE UTTERANCE (both fillings of the same utterance go to the same
+  split) to avoid leakage.
+
+6.5 Noisy robustness test set
+-----------------------------
+  data/eval/noisy_test.csv: copy of the intent test split where each utterance
+  gets random character noise (seeded): 1–2 of {swap adjacent chars, delete
+  char, duplicate char, replace with keyboard neighbour} on words of length
+  >= 4, plus random lowercasing. Used to evaluate spelling correction and
+  char n-gram features.
+
+6.6 Splits
+----------
+  Intent data = Bitext (27 intents) + synthetic (2 tech + 6 meta) = 35 labels.
+  Stratified split 80/10/10 by intent (sklearn train_test_split twice,
+  random_state=42). Save data/processed/intent_{train,val,test}.csv with
+  columns [text, intent, category, source]. Category for synthetic:
+  TECH_SUPPORT or META.
+  The response retriever (Section 7.13) may only index TRAIN rows.
+
+6.7 Knowledge base (data/kb/*.txt) — written by Claude Code
+-----------------------------------------------------------
+  Write 12 realistic policy documents for NovaTech, each 250–600 words,
+  plain text, paragraphs separated by a blank line, first line = title:
+    refund_policy.txt, return_policy.txt, shipping_and_delivery.txt,
+    cancellation_policy.txt, payment_methods.txt, warranty_policy.txt,
+    account_management.txt, password_and_security.txt, invoices_and_billing.txt,
+    technical_troubleshooting.txt (battery, overheating, Wi-Fi, screen, boot),
+    newsletter_and_privacy.txt, contact_and_support_hours.txt
+  Facts must be consistent with config/company_info.json (e.g. refund window
+  14 days, warranty 12 months, support hours Sun–Thu 9:00–17:00 Cairo time,
+  delivery 2–5 business days in Egypt / 7–14 international).
+
+  data/eval/kb_qa_eval.json: 80 questions written by Claude Code, each with
+  {"question", "doc_id", "paragraph_id", "answer_sentence", "relevance_score"
+  (1–5 human-style judgment for Pearson evaluation)}. Include paraphrases that
+  share few words with the passage (to test semantic similarity).
+
+6.8 Mock backend (data/mock_backend/*.json) — generated, seeded
+---------------------------------------------------------------
+  orders.json   : 60 orders ORD-100001..ORD-100060 with fields
+                  {order_number, customer_email, items[{device_model, qty, price}],
+                   status: placed|processing|shipped|delivered|cancelled,
+                   order_date, expected_delivery, shipping_address, total,
+                   payment_method, cancellable (bool), invoice_number}
+  refunds.json  : 20 refunds {order_number, status: requested|approved|
+                  processing|paid|rejected, amount, updated_at}
+  accounts.json : 40 accounts {email, name, phone, account_type, newsletter}
+
+
+================================================================================
+7. MODULE SPECIFICATIONS
+================================================================================
+
+All public functions below are REQUIRED. Names may get extra optional
+parameters but not be renamed (the tests reference them).
+
+--------------------------------------------------------------------------------
+7.1 chatbot/config.py
+--------------------------------------------------------------------------------
+  load_config(path="config/config.json") -> dict   (cached)
+  get_path(key: str) -> pathlib.Path
+  set_global_seed(seed: int) -> None   # random, numpy, torch (+ torch.use_deterministic_algorithms(False) is fine)
+
+--------------------------------------------------------------------------------
+7.2 PRE-PROCESSING  (course: Text Pre-Processing)
+--------------------------------------------------------------------------------
+regex_cleaner.py  (course: Regular Expressions — findall/search/split/sub)
+  PATTERNS (compiled, module-level constants):
+    URL      r"https?://\S+|www\.\S+"
+    EMAIL    r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"
+    PHONE    r"(?:\+?\d{1,3}[\s-]?)?(?:\(?\d{2,4}\)?[\s-]?)?\d{3,4}[\s-]?\d{3,4}"
+    ORDER    r"\b(?:ord(?:er)?[\s#:-]*)?#?(\d{6})\b"   (+ explicit r"\bORD-?\d{6}\b", case-insens.)
+    INVOICE  r"\bINV-?\d{4}-?\d{5}\b"
+    SERIAL   r"\bSN-?[A-Z0-9]{8,12}\b"
+    MULTISPACE r"\s+" ; REPEATED_PUNCT r"([!?.])\1{2,}" ; EMOJI range pattern
+  mask_entities(text) -> (masked_text, mapping)
+      Replaces emails/urls/phones/order/invoice/serial with placeholder tokens
+      __EMAIL__, __URL__, __PHONE__, __ORDER__, __INVOICE__, __SERIAL__ BEFORE
+      tokenization so the tokenizer does not break them and the intent models
+      see a stable token. mapping keeps originals for the entity extractor.
+  clean(text) -> str: strip, normalize unicode quotes (’ -> '), collapse
+      whitespace, squash repeated punctuation to max 2 ("!!!!" -> "!!"),
+      remove control characters. Do NOT remove "?" (question signal).
+
+tokenizer.py  (course: Tokenization — words, sentences, n-grams, regexp)
+  word_tokens(text) -> list[str]           # nltk.word_tokenize
+  sentences(text) -> list[str]             # nltk.sent_tokenize
+  ngrams(tokens, n) -> list[tuple]         # nltk.util.ngrams
+  regexp_tokens(text, pattern=r"\w+|[^\w\s]") -> list[str]  # nltk RegexpTokenizer
+  Placeholder tokens (__EMAIL__ ...) must survive as single tokens (add a
+  post-merge step: word_tokenize splits "__EMAIL__" into "__EMAIL__"? — write a
+  unit test; if it splits, protect them with a regex pre-split).
+
+normalizer.py  (course: Stop words, Stemming, Lemmatization, Normalization)
+  STOPWORDS = set(nltk stopwords 'english') - set(config keep_words)
+     (negations and question words carry intent meaning: "I did NOT get my
+      refund" vs "I got my refund")
+  remove_stopwords(tokens) -> list[str]
+  stem(tokens, algo="porter"|"snowball"|"lancaster") -> list[str]
+  lemmatize(tokens, pos_tags) -> list[str]
+      WordNetLemmatizer with POS mapping: universal/penn tag -> wordnet
+      (NOUN/NN* -> n, VERB/VB* -> v, ADJ/JJ* -> a, ADV/RB* -> r, else n)
+  normalize_token(tok): lowercase, expand contractions with a small dict
+      ("can't"->"can not", "won't"->"will not", "n't"->" not", "'m"->" am",
+       "'re"->" are", "'ve"->" have", "'ll"->" will", "'d"->" would")
+
+spell.py  (course: character-based similarity / edit distance; essay-scoring
+           "number of spelling errors" feature)
+  class SpellCorrector:
+    fit(corpus_tokens: Iterable[list[str]]) -> self   # builds vocab Counter
+    correct_token(tok) -> str
+       - skip if tok in vocab, len < min_word_len, contains digits, is
+         placeholder, or is a proper noun (POS PROPN)
+       - candidates = vocab words with |len diff| <= 2 and same first letter
+         (speed); score = nltk.edit_distance(tok, cand) (<= max distance),
+         tie-break by corpus frequency
+    correct(tokens) -> (tokens, n_corrections)
+  Vocab = training instructions + KB text + Brown words (lowercased).
+
+preprocessor.py
+  @dataclass PreprocessedText:
+      raw: str; cleaned: str; masked: str; entity_map: dict
+      tokens: list[str]            # surface tokens (after masking)
+      tokens_lower: list[str]
+      corrected: list[str]         # after spell correction
+      pos: list[tuple[str, str]]   # (token, universal tag)
+      lemmas: list[str]
+      content_tokens: list[str]    # lemmas minus stopwords minus punctuation
+      sentences: list[str]
+      n_spell_corrections: int
+      text_for_classical: str      # " ".join(content_tokens)
+      text_for_neural: str         # " ".join(corrected) (stopwords kept)
+  class Preprocessor:
+      __init__(cfg, pos_service, spell_corrector)
+      process(text: str) -> PreprocessedText
+
+--------------------------------------------------------------------------------
+7.3 POS TAGGING  (course: POS Tagging, Automatic Tagging, HMM, Viterbi)
+--------------------------------------------------------------------------------
+Why: POS tags feed WordNet lemmatization, question analysis (focus nouns),
+name extraction heuristics, the essay-style "style features" of the
+frustration lexicon, and the HMM slot tagger shares the same HMM code.
+
+backoff_tagger.py
+  Training data: nltk treebank.tagged_sents(tagset="universal") +
+                 brown.tagged_sents(categories="news", tagset="universal").
+  Split 90% train / 10% test (course: "train on 90%, test on 10%").
+  Build and evaluate, in this order (store accuracies in reports/pos.json):
+    t0 = DefaultTagger("NOUN")                                   (baseline)
+    tr = RegexpTagger(patterns)   # course patterns: .*ing$ VERB, .*ed$ VERB,
+                                  # .*es$ VERB, .*ould$ VERB, .*'s$ NOUN,
+                                  # .*s$ NOUN, ^-?[0-9]+(.[0-9]+)?$ NUM, .* NOUN
+                                  # (adapt course Penn tags to universal tags)
+    t1 = UnigramTagger(train, backoff=tr)
+    t2 = BigramTagger(train, backoff=t1)
+    t3 = TrigramTagger(train, backoff=t2)
+    tb = BrillTaggerTrainer(t3, nltk.tag.brill.fntbl37(), trace=0)
+            .train(train, max_rules=100)
+  Use tagger.accuracy(test) (course note: evaluate() deprecated).
+  Persist best with joblib / pickle to models/pos_backoff.pkl.
+
+hmm.py  — implement FROM SCRATCH with numpy (course: Jurafsky Appendix A +
+          "HMM details" + "HMM for POS tagging" lectures)
+  class HMM:
+    states: list[str]; vocab: dict[str,int]
+    pi: np.ndarray [N]          # initial probabilities  (log space stored)
+    A:  np.ndarray [N,N]        # transition a_ij = P(s_j | s_i)
+    B:  np.ndarray [N,V+1]      # emission b_j(o) ; last column = <UNK>
+    fit_supervised(tagged_sents, k=0.01)
+        MLE counts with add-k smoothing:
+          pi_i  = C(start->i)+k / (#sents + kN)
+          a_ij  = C(i->j)+k / (C(i)+kN)
+          b_j(w)= C(j emits w)+k / (C(j)+k(V+1))
+        Unknown words: build vocab from words with count >= 2; words seen
+        once are mapped to <UNK> during training (so P(<UNK>|tag) is learned
+        from hapax legomena). At inference, also try lowercase form before
+        falling back to <UNK>. Optional (bonus): suffix-class UNKs
+        (<UNK-ing>, <UNK-ed>, <UNK-s>, <UNK-num>, <UNK-cap>).
+    forward(obs) -> (log_likelihood, alpha)         # Problem 1: likelihood
+    backward(obs) -> beta
+    viterbi(obs) -> (best_path: list[str], log_prob)  # Problem 2: decoding
+        log-space dynamic programming with backpointers.
+    baum_welch(obs_seqs, n_iter=10)  # Problem 3: learning — OPTIONAL, only
+        used in a test on a toy example; not needed for production.
+    tag(tokens) -> list[tuple[str,str]]
+  Evaluate HMM POS accuracy on the same 10% test set; compare with backoff
+  and Brill taggers. Write comparison table to reports/pos.json and README.
+
+pos_service.py
+  class POSService: loads the best tagger according to config ("auto" =
+  highest accuracy in reports/pos.json; fallback nltk.pos_tag with
+  tagset="universal"). tag(tokens) -> list[(tok, UNIVERSAL_TAG)].
+  Placeholder tokens (__EMAIL__ ...) are always tagged "NOUN".
+
+--------------------------------------------------------------------------------
+7.4 TEXT REPRESENTATIONS  (course: Text Representations, Embeddings)
+--------------------------------------------------------------------------------
+bow.py
+  one_hot_encode(labels) (sklearn LabelEncoder + OneHotEncoder) — used for
+      label encoding in the RNNs and as a didactic demo in the notebook-style
+      report section.
+  build_count_vectorizer(ngram_range=(1,1)) ; build_tfidf_word(ngram_range=(1,2))
+  build_tfidf_char(ngram_range=(2,5), analyzer="char_wb")
+  build_tfidf_union() -> sklearn FeatureUnion([word_tfidf, char_tfidf])
+      (char n-grams = character-based representation; robust to typos)
+  Document the TF and IDF formulas from the course in the docstring and add a
+  unit test reproducing the course example: TF=5/100=0.05, IDF=log10(1e7/1e3)=4,
+  TF-IDF=0.20 using a tiny hand-written function tf_idf_manual().
+
+cooccurrence.py
+  build_cooccurrence(sents, window=2, vocab_size=5000) -> (scipy.sparse matrix, vocab)
+      symmetric window co-occurrence (course: term-term matrix)
+  reduce_svd(matrix, k) -> dense embeddings (TruncatedSVD)  (course: SVD)
+  Used for: LSA similarity feature (Section 7.7) — LSA is fit on the TF-IDF
+  document-term matrix (occurrence matrix) of KB paragraphs + train
+  instructions; the co-occurrence + SVD word vectors are a reported baseline.
+
+word2vec.py  (course: Word2vec, CBOW vs Skip-gram, SGNS, Gensim)
+  train_word2vec(sentences, cfg) -> gensim Word2Vec
+      sentences = tokenized lowercase Bitext instructions + Bitext responses
+                  + synthetic utterances + KB sentences + Brown sentences
+                  (stopwords KEPT; placeholders kept as tokens).
+      Word2Vec(sentences=..., vector_size=100, window=5, min_count=2, sg=1
+               (skip-gram), negative=5 (negative sampling), epochs=15,
+               workers=4, seed=42)
+      Also train a CBOW model (sg=0) and report a tiny intrinsic comparison:
+      most_similar for ["refund","order","password","laptop","cancel"] and
+      doesnt_match(["refund","cancel","return","keyboard"]) -> reports/w2v.json
+  load_pretrained_sample() -> KeyedVectors
+      from nltk.data import find
+      KeyedVectors.load_word2vec_format(str(find(
+          "models/word2vec_sample/pruned.word2vec.txt")), binary=False)
+      (300-d Google-News sample, ~44k words — used only as a comparison and
+       as fallback for OOV words of the domain model.)
+  save to models/w2v_sg.model, models/w2v_cbow.model
+
+sentence_vectors.py  (course: Sentence Embedding)
+  mean_vector(tokens, kv) -> np.ndarray          # average of word vectors (CBOW-style)
+  tfidf_weighted_vector(tokens, kv, idf) -> np.ndarray
+  class SBERTEncoder: lazy-loads sentence_transformers.SentenceTransformer(
+      "sentence-transformers/all-MiniLM-L6-v2"); encode(texts) ->
+      L2-normalized np.ndarray; if loading fails -> available = False.
+  Docstring must mention the course limitation: averaging ignores word order
+  ("man bites dog" == "dog bites man") — that is why the RNN and SBERT
+  models are also used.
+
+--------------------------------------------------------------------------------
+7.5 INTENT CLASSIFICATION  (course: NLP with ML, NLP with DL, RNN/LSTM/GRU,
+                            Transformers)
+--------------------------------------------------------------------------------
+Common interface (abstract base class in nlu/intent_base.py):
+  class IntentModel:
+      name: str
+      fit(train_df, val_df) -> self
+      predict_proba(list[PreprocessedText]) -> np.ndarray [n, n_labels]
+      labels: list[str]
+      save(dir) ; @classmethod load(dir)
+
+M1 intent_classical.py — TF-IDF (word 1–2 grams + char_wb 2–5 grams) +
+   a) LogisticRegression(max_iter=3000, C tuned)            name "tfidf_lr"
+   b) CalibratedClassifierCV(LinearSVC(C tuned), cv=3)      name "tfidf_svm"
+      (calibration gives probabilities for the confidence threshold)
+   c) MultinomialNB(alpha tuned) on word counts             name "nb"
+   GridSearchCV over C in {0.1, 0.5, 1, 2, 5} / alpha in {0.1, 0.5, 1}
+   using the VAL split (PredefinedSplit) and macro-F1.
+   Input text = PreprocessedText.text_for_classical.
+
+M2 intent_w2v.py — sentence vector = TF-IDF-weighted mean of skip-gram
+   vectors (OOV -> pretrained sample vectors projected? NO: simply skip OOV;
+   if all OOV -> zero vector) + LogisticRegression.         name "w2v_lr"
+
+M3 intent_rnn.py — PyTorch many-to-one sequence classifier (course RNN types:
+   "Many-to-One e.g. sentiment classification").
+     Vocab: tokens from train with freq >= 2; idx 0 = <PAD>, 1 = <UNK>.
+     Digit normalization: any token containing digits -> "<NUM>".
+     Embedding(V, 100, padding_idx=0) initialized from the skip-gram model
+       where available (config init_from_word2vec), trainable.
+     Encoder: GRU (or LSTM via config "cell"), bidirectional, hidden 128,
+       batch_first=True, packed sequences (pack_padded_sequence).
+     Pooling: concat [final forward hidden, final backward hidden,
+       max-pool over time] -> dropout 0.3 -> Linear(-> n_labels).
+     Loss CrossEntropyLoss; Adam lr 1e-3; batch 64; up to 12 epochs; early
+       stopping on val macro-F1 (patience 3); gradient clipping
+       clip_grad_norm_(5.0)  (course: exploding gradients are solved by
+       clipping; vanishing gradients by LSTM/GRU gating).
+     Inference: softmax probabilities.                       name "bigru"
+     Also train a plain (unidirectional, simple) nn.RNN variant once and
+     report its score — demonstrates the course's RNN vs LSTM/GRU point.
+
+M4 intent_transformer.py — (course: Transformers, Hugging Face)
+   a) "sbert_lr": frozen SBERT embeddings (384-d) + LogisticRegression.
+      Cheap on CPU; encode all training texts once and cache to
+      models/sbert_train_emb.npy.
+   >>> GPU PROFILE: the fine-tuned RoBERTa-base / DeBERTa-v3-base classifier
+       and the Joint intent+slot model of Section 18.5 replace (b) below and
+       become the main intent models. (b) stays only for the CPU profile.
+   b) "distilbert" (CPU profile only, OPTIONAL, config intent.distilbert.enabled):
+      AutoTokenizer + AutoModelForSequenceClassification
+      ("distilbert/distilbert-base-uncased", num_labels=35), fine-tune with
+      a plain PyTorch loop (or transformers.Trainer) on train_subset rows,
+      max_len 64, 2 epochs, AdamW lr 5e-5. Skip automatically if no GPU and
+      the user did not pass --force-distilbert.
+   In the README, explain the encoder components from the lecture: token
+   IDs -> embeddings (d_model) + sinusoidal positional encoding
+   PE(pos,2i)=sin(pos/10000^(2i/d)), PE(pos,2i+1)=cos(...), self-attention
+   softmax(QK^T/sqrt(d_k))V, multi-head attention, why BERT-style encoders
+   suit classification (no masked decoder needed).
+
+M5 intent_ensemble.py — soft voting
+   P = mean of member probability matrices (members from config; skip
+   members that failed to load). Weights optional (tuned on val).
+   Out-of-scope / fallback detection:
+     is_oos = (max(P) < oos_confidence_threshold)
+              AND (max SBERT/TF-IDF cosine between input and any TRAIN
+                   utterance < oos_similarity_threshold)
+     OR predicted label == "out_of_scope".
+   Tune both thresholds on val + the synthetic out_of_scope val examples to
+   maximize macro-F1 with OOS treated as its own class; write chosen values
+   back to reports/thresholds.json (config values are the defaults).
+   Output: IntentPrediction(intent, confidence, top_k=[(label, p)x3], is_oos,
+           model_scores={member: (label,p)}).
+
+Model selection report (reports/intent_models.csv): for EVERY model:
+accuracy, macro-F1, weighted-F1 on clean test AND noisy test, training time,
+avg inference ms/utterance. The production model is chosen by config; the
+default "ensemble" must not be worse than the best single member by more
+than 0.5 macro-F1 points on val, otherwise switch config to the best single
+model and log it in DECISIONS.md.
+
+--------------------------------------------------------------------------------
+7.6 ENTITY & SLOT EXTRACTION  (course: Regex, NER, RNN slot filling, HMM)
+--------------------------------------------------------------------------------
+Course link: the RNN lecture's running example is SLOT FILLING for a ticket
+booking system ("arrive Taipei on November 2nd" -> destination, time). Our
+slot filler is the same idea for customer support.
+
+regex_entities.py — highest precision, run first.
+  extract_regex_entities(text) -> list[Entity]
+  @dataclass Entity: slot, value, normalized, start, end, source, confidence
+  Rules:
+    email           -> EMAIL pattern; normalized lowercase.
+    phone           -> PHONE pattern, then validate digits count 7..15;
+                       Egyptian mobile regex r"^(?:\+?20|0)?1[0125]\d{8}$"
+                       normalized to "+20XXXXXXXXXX"; others keep "+" & digits.
+    order_number    -> ORDER patterns; normalized "ORD-" + 6 digits.
+                       A bare 6-digit number is accepted as order number ONLY
+                       if (a) expected_slot == "order_number", or (b) the
+                       message contains "order" / "purchase" / "#".
+    invoice_number  -> INVOICE pattern -> "INV-YYYY-NNNNN".
+    serial_number   -> SERIAL pattern -> "SN-XXXXXXXXXX".
+    payment_method  -> keyword dictionary (synonyms -> canonical).
+    device_model    -> dictionary of product names from company_info.json
+                       with fuzzy match: nltk.edit_distance <= 2 on the
+                       lowercase n-gram window (course: char-based similarity).
+    refund_amount   -> money regex r"(?:EGP|USD|\$|£|€)\s?\d+(?:[.,]\d{1,2})?"
+    dates           -> simple regex for "dd/mm/yyyy", "yesterday", "last week",
+                       month names (informational only).
+
+ner.py — spaCy (course practical tool) + NLTK ne_chunk fallback
+  extract_ner(text) -> list[Entity]
+    spaCy en_core_web_sm labels mapping:
+      PERSON -> customer_name ; GPE/LOC/FAC -> city/country/new_address part ;
+      MONEY -> refund_amount ; PRODUCT/ORG -> device_model candidate (only if
+      it matches the product dictionary) ; DATE -> date
+    Fallback when spaCy unavailable: nltk.ne_chunk(nltk.pos_tag(tokens))
+      PERSON / GPE / ORGANIZATION.
+  Name heuristics (customer_name): patterns "my name is X", "i am X",
+  "i'm X", "this is X", "call me X"; and if expected_slot == "customer_name"
+  and the reply has <= 4 tokens, take title-cased non-stopword alphabetic
+  tokens.
+
+slot_hmm.py — HMM BIO tagger reusing chatbot/tagging/hmm.py
+  States = BIO tags; observations = lowercased tokens with digit/shape
+  normalization (token with digits -> "<NUM>", email-like -> "<EMAILSHAPE>",
+  placeholder tokens kept). Trained supervised on slots_train.jsonl.
+  Decoding with Viterbi. This is the classical baseline.
+
+slot_rnn.py — BiLSTM BIO tagger (PyTorch, many-to-many)
+  Input features per token = concat(word embedding [100, init from skip-gram],
+    shape embedding [16]) where shape in {lower, Title, UPPER, digit, alnum,
+    has-@, has-hyphen, punct, placeholder}.
+  Encoder BiLSTM hidden 128 -> dropout 0.3 -> Linear -> per-token softmax
+  over BIO tags. CrossEntropyLoss(ignore_index=PAD_TAG). Adam 1e-3, batch 32,
+  <= 15 epochs, early stopping on val entity-level F1, grad clip 5.0.
+  Post-processing: fix illegal BIO sequences (I-x after O -> B-x); join
+  tokens of a span with the original whitespace (use character offsets).
+  Optional (bonus): pass the predicted intent as an extra input embedding.
+
+>>> GPU PROFILE: add slot_transformer.py (BERT-base-cased token
+    classification) and the slot head of joint_model.py — Section 18.6. The
+    production_tagger becomes "transformer" (or "joint"); HMM and BiLSTM stay
+    as the course baselines in the comparison report.
+
+entity_extractor.py — merges everything
+  class EntityExtractor:
+    extract(raw_text, pre: PreprocessedText, expected_slot: str|None,
+            intent: str|None) -> dict[str, Entity]
+  Priority / conflict resolution:
+    1. regex (confidence 0.99)
+    2. if expected_slot is set: run that slot's dedicated extractor on the
+       whole message; for free-text slots (issue_description, change_details,
+       review_text, refund_reason, new_address) accept the cleaned message
+       itself if it has >= 2 content tokens and is not an affirm/deny/meta
+       utterance.
+    3. slot tagger (production_tagger) spans (confidence = mean token prob)
+    4. spaCy / NLTK NER
+    5. dictionary matches
+  If two sources disagree on the same slot, keep the higher confidence;
+  ties -> earlier priority. Every candidate value is passed to
+  dialogue/validators.py; invalid values are discarded (and reported to the
+  dialogue manager so it can say e.g. "That email doesn't look valid").
+
+--------------------------------------------------------------------------------
+7.7 TEXT SIMILARITY  (course: Text Similarity taxonomy, Short Answer Grading)
+--------------------------------------------------------------------------------
+Implement the full course taxonomy in similarity/text_similarity.py:
+
+  STRING-BASED
+    char_similarity(a, b)     = 1 - nltk.edit_distance(a, b)/max(len(a),len(b))
+                                 averaged with Jaccard of char 3-gram sets
+    term_similarity(a, b)     = mean(Jaccard(token sets), Dice(token sets),
+                                     cosine of CountVectorizer BoW vectors)
+  SEMANTIC-BASED
+    corpus: tfidf_cosine(a, b)   (vectorizer fit on KB + train corpus)
+            lsa_cosine(a, b)     (TruncatedSVD of the TF-IDF matrix, k=150)
+    knowledge: wordnet_similarity(a, b)
+            For each content noun/verb in a, take max wup_similarity with any
+            word in b over their first 3 synsets; average both directions
+            (symmetric). Cache synset lookups (functools.lru_cache).
+    embedding: w2v_cosine(a, b)  (TF-IDF-weighted mean vectors)
+               sbert_cosine(a, b)
+
+  class SimilarityScorer:
+    features(a, b) -> dict[str, float]   # all 7 scores, each in [0,1]
+    score(a, b) -> float                 # weighted combination
+    fit_weights(pairs, labels)           # course: "similarity values are
+        used as input features to ML classifiers" -> LogisticRegression on the
+        7 features; learned coefficients (normalized, non-negative clip)
+        become the weights if config.similarity.learn_weights.
+  Training pairs for weight learning: from kb_qa_eval.json (question, correct
+  paragraph) = 1 and (question, 3 random other paragraphs) = 0, using only
+  the first 50 questions (remaining 30 are held out for evaluation).
+  Evaluation (course metrics for grading-by-similarity): Pearson correlation
+  between score() and the human relevance_score, MAE after linear scaling to
+  1–5, and QWK (sklearn cohen_kappa_score(weights="quadratic")) after
+  rounding to integers 1–5.
+
+--------------------------------------------------------------------------------
+7.8 KNOWLEDGE-BASE QUESTION ANSWERING  (course: Question Answering module)
+--------------------------------------------------------------------------------
+The course QA architecture has three modules; implement each:
+
+question_analysis.py — Question Analysis Module
+  analyze(pre: PreprocessedText) -> QuestionAnalysis
+    - preprocessing (already done)
+    - question classification by wh-word & patterns:
+        how-to ("how do/can I ...") -> PROCEDURE
+        how long / when -> TIME ; how much / cost / fee / price -> AMOUNT
+        what is / define -> DEFINITION ; can I / is it possible -> YES_NO
+        where -> LOCATION ; which payment -> LIST ; default -> GENERAL
+    - expected answer type = mapping of the class above
+    - focus & keywords = lemmatized NOUN/VERB/ADJ tokens (POS from 7.3)
+      minus stopwords; focus = first NOUN chunk after wh-word.
+    - intent hint = current intent (used to boost related docs:
+      intent->doc mapping in company_info.json "intent_to_kb_docs").
+
+kb_index.py — Passage Retrieval Module
+  Indexing: split each KB doc into paragraphs (passages) with ids
+  "<doc_id>#<n>"; store text, lemmas; fit TF-IDF; SBERT-encode passages
+  (cache models/kb_sbert.npy).
+  retrieve(qa: QuestionAnalysis, k) -> list[(passage_id, score)]
+    candidate documents: top 20 by TF-IDF cosine
+    candidate passage ranking: SimilarityScorer.score(question, passage)
+    + 0.10 boost if passage doc is in intent_to_kb_docs[intent]
+    + 0.05 * (fraction of focus keywords present)
+
+kb_qa.py — Answer Extraction Module
+  answer(question_text, intent=None) -> KBAnswer | None
+    candidate answer extraction: sentences (sent_tokenize) of the top-k
+      passages
+    candidate answer ranking: SimilarityScorer.score(question, sentence)
+      + answer-type bonus (+0.1 if AMOUNT and sentence has number/currency,
+      TIME and sentence has duration/day words, PROCEDURE and sentence has an
+      imperative verb at start or a list marker, etc.)
+    answer generation: join the top 1–3 sentences in original order, prefix
+      with nothing (no hallucinated text), add "Source: <doc title>".
+    answer validation: return None if best score < min_answer_score.
+  KBAnswer fields: text, score, passage_ids, doc_titles.
+
+>>> GPU PROFILE (Section 18.7): Passage Retrieval becomes a 3-stage
+    retrieve-and-rerank: fine-tuned MPNet bi-encoder (top 20) + TF-IDF
+    (hybrid score) -> cross-encoder re-ranker (top 3); Answer Extraction adds
+    an extractive span reader (RoBERTa-base SQuAD2). The sentence-ranking
+    method above stays as the fallback and as the course baseline.
+
+--------------------------------------------------------------------------------
+7.9 SENTIMENT & FRUSTRATION  (course: NLP applications — Sentiment analysis;
+                              Transformers via Hugging Face)
+--------------------------------------------------------------------------------
+sentiment.py
+  class SentimentAnalyzer:
+    - primary: transformers.pipeline("sentiment-analysis", model=cfg.hf_model)
+      -> neg_prob (label NEGATIVE score, else 1 - POSITIVE score).
+    - fallback (no transformer): lexicon-based score from a small list in
+      data/synthetic/frustration_lexicon.json (e.g. "ridiculous", "worst",
+      "useless", "angry", "scam", "unacceptable", "terrible", "still waiting",
+      "again", "never", "fed up", "waste", profanity stems).
+    score(text) -> SentimentResult(neg_prob, lexicon, caps_ratio,
+                                   exclaim, frustration)
+      lexicon   = min(1, hits/2)   (stemmed match, Porter)
+      caps      = ratio of ALL-CAPS words (len>=3) ; clipped to [0,1]
+      exclaim   = min(1, count("!")/3)
+      frustration = Σ w_i * feature_i  (weights from config) in [0,1]
+  Important: short neutral replies ("ORD-100234", "yes") must not be scored as
+  negative by the transformer — if the message has < 3 alphabetic tokens,
+  set neg_prob = 0.
+  >>> GPU PROFILE: use cardiffnlp/twitter-roberta-base-sentiment-latest
+      (labels negative / neutral / positive; trained on informal text, closer
+      to chat messages than SST-2 movie reviews). neg_prob = P(negative).
+      Neutral class reduces false "negative" on factual complaints-free text.
+
+--------------------------------------------------------------------------------
+7.10 NLU FACADE  (nlu/pipeline.py)
+--------------------------------------------------------------------------------
+  @dataclass NLUResult:
+      text: str; pre: PreprocessedText
+      intent: str; confidence: float; top_k: list; is_oos: bool
+      entities: dict[str, Entity]; invalid_entities: dict[str, str]
+      sentiment: SentimentResult
+      latency_ms: float
+  class NLU:
+      load(models_dir) -> NLU     (loads everything once; logs what loaded)
+      parse(text: str, expected_slot: str|None = None) -> NLUResult
+  Special rule: when the dialogue is waiting for a slot (expected_slot set)
+  and the message is short (<= 6 tokens) and contains a valid value for that
+  slot, override intent to "inform" (internal pseudo-intent) unless the
+  classifier is >= switch_intent_confidence on a different NON-meta intent.
+
+--------------------------------------------------------------------------------
+7.11 DIALOGUE MANAGEMENT  (state machine; course: ELIZA / chatbots intro)
+--------------------------------------------------------------------------------
+config/intents_schema.json — one entry per intent:
+  {
+    "<intent>": {
+      "type": "INFO" | "ACTION" | "TICKET" | "ESCALATE" | "META",
+      "required_slots": [...],
+      "optional_slots": [...],
+      "confirm": true|false,          // ask yes/no before executing ACTION
+      "kb_docs": [...],                // preferred KB docs
+      "backend_action": "<fn name>"|null
+    }
+  }
+
+Default schema (Claude Code writes it exactly like this, then adjusts only
+if the dataset inspection requires it):
+
+ intent                    type      required slots                     optional / action
+ ------------------------- --------- ---------------------------------- -----------------------------
+ track_order               ACTION    order_number                       get_order_status
+ cancel_order              ACTION    order_number                       cancel_order (confirm=true)
+ change_order              TICKET    order_number, change_details       -
+ change_shipping_address   ACTION    order_number, new_address          update_address (confirm)
+ set_up_shipping_address   ACTION    new_address                        save_default_address (confirm)
+ check_invoice             ACTION    order_number                       get_invoice_info
+ get_invoice               ACTION    order_number                       send_invoice (to customer email)
+ check_cancellation_fee    INFO      -                                  kb: cancellation_policy
+ check_payment_methods     INFO      -                                  kb: payment_methods
+ check_refund_policy       INFO      -                                  kb: refund_policy
+ delivery_options          INFO      -                                  kb: shipping_and_delivery
+ delivery_period           INFO      -                                  order_number (optional -> status)
+ place_order               INFO      -                                  device_model (optional)
+ get_refund                TICKET    order_number, refund_reason        refund_amount
+ track_refund              ACTION    order_number                       get_refund_status
+ create_account            INFO      -                                  kb: account_management
+ edit_account              TICKET    account_field                      -
+ switch_account            INFO      -                                  account_type
+ delete_account            ESCALATE  -                                  (identity already known)
+ recover_password          ACTION    -  (uses customer email)           send_password_reset
+ registration_problems     TICKET    issue_description                  -
+ newsletter_subscription   ACTION    -  (uses customer email)           toggle_newsletter (confirm)
+ review                    TICKET    review_text                        -
+ contact_customer_service  INFO      -                                  kb: contact_and_support_hours
+ contact_human_agent       ESCALATE  -                                  -
+ complaint                 ESCALATE  issue_description                  order_number
+ payment_issue             ESCALATE  issue_description                  order_number, payment_method
+ technical_issue           TICKET    device_model, issue_description    serial_number (KB tips first)
+ warranty_claim            ESCALATE  device_model, serial_number        order_number
+ greeting/goodbye/thanks/affirm/deny/out_of_scope   META
+
+ Semantics:
+   INFO     -> answer with KB QA; if KB answer is None, use the retrieved
+               Bitext response (Section 7.13).
+   ACTION   -> collect required slots -> (confirm) -> call mock backend ->
+               report result. Backend "not found" -> ask again (counts as an
+               attempt); "not allowed" (e.g. order already shipped, cannot
+               cancel) -> explain + offer human agent.
+   TICKET   -> collect required slots -> create a NON-urgent ticket (no live
+               handoff) -> give ticket id + expected response time.
+   ESCALATE -> collect required slots (so the human gets full details —
+               this is exactly the assignment requirement) -> live handoff.
+   technical_issue special flow: after collecting slots, first answer with
+               KB troubleshooting tips (kb_qa on issue_description) and ask
+               "Did that solve your problem?" -> affirm: resolve;
+               deny: create ticket and offer live agent.
+
+state.py
+  @dataclass DialogueState:
+      session_id: str (uuid4)
+      phase: "ONBOARDING" | "IDLE" | "COLLECTING" | "CONFIRMING" |
+             "AWAITING_FEEDBACK" | "HANDOFF" | "CLOSED"
+      customer: dict  {customer_name, email, phone, verified: bool}
+      onboarding_pending: list[str]   # ["customer_name", "email", "phone?"]
+      active_intent: str | None
+      slots: dict[str, str]           # normalized values
+      pending_slot: str | None
+      slot_attempts: dict[str, int]
+      intent_stack: list[str]         # interrupted intents to resume
+      fallback_count: int             # consecutive
+      frustration_history: list[float]
+      intent_history: list[tuple[str, float]]
+      transcript: list[{"role": "user"|"bot"|"agent", "text", "ts", "nlu"?}]
+      ticket_id: str | None
+      created_at, updated_at
+  to_json()/from_json(); persisted after every turn (atomic write:
+  write tmp file then os.replace).
+
+validators.py
+  validate(slot, value) -> (ok: bool, normalized: str, error_msg: str|None)
+    email (regex + no spaces + TLD), phone (7–15 digits), order_number
+    (ORD-\d{6}), invoice_number, serial_number, device_model (must be in
+    product dictionary after fuzzy match), customer_name (2–40 chars,
+    letters/space/hyphen/apostrophe), new_address (>= 3 tokens and contains a
+    digit or a known city), free-text slots (>= 2 content tokens).
+
+manager.py — DialogueManager.handle(nlu: NLUResult, state) -> list[str]
+ Pseudo-code of the policy (implement exactly this order):
+
+  0. append user turn to transcript; update frustration_history,
+     intent_history.
+  1. Global commands (regex on raw text, case-insensitive):
+       "/restart" | "start over"  -> reset slots & intent, keep customer
+       "/quit" | phase CLOSED     -> goodbye, close
+       "/agent"                   -> same as contact_human_agent
+  2. If phase == HANDOFF: forward the message to the ticket channel; return
+     [] (agent replies arrive asynchronously). Bot stays silent except for a
+     one-time "An agent will be with you shortly" if no agent has joined in
+     60 s.
+  3. EscalationPolicy.check(nlu, state) (Section 7.12). If it fires with
+     reason R:
+       - if the trigger is an explicit request or high frustration: apologize
+         briefly (empathetic template), then ensure onboarding details exist
+         (ask only the missing ones — at most name+email), then handoff.
+       - otherwise go to step 6 with intent forced to the escalation flow.
+  4. Phase ONBOARDING (first contact): greet; ask for customer_name, then
+     email, then optional phone ("you can type 'skip'"). Validate each.
+     If the very first message already contains a request (non-meta intent),
+     remember it in intent_stack, do onboarding first, then resume it:
+     "Thanks, Sara! Now, about your order..."  Look up accounts.json by email;
+     if found set verified=True and greet by stored name.
+  5. Phase CONFIRMING: affirm -> execute backend action; deny -> ask what to
+     change (re-open the slot the user mentions, or cancel the request);
+     other intent with high confidence -> treat as intent switch.
+  6. Phase COLLECTING:
+       a) fill any valid entities for the active intent's slots (also accept
+          slots for the active intent that the user volunteers in any order).
+       b) if invalid value for pending slot -> slot_attempts += 1 ->
+          if attempts >= max_attempts_per_slot -> escalate (reason
+          "slot_validation_failed") else re-ask with the validator's error.
+       c) if the message is a clear different intent (confidence >=
+          switch_intent_confidence, not META, not "inform"): push active
+          intent to intent_stack, switch, tell the user: "Sure — let's handle
+          that first. I'll come back to your <old request> after."
+       d) if all required slots filled -> go to execution of the intent type
+          (confirm for ACTION with confirm=true).
+       e) else ask for the next missing slot with a template question.
+  7. Phase IDLE (no active task):
+       - META greeting/thanks/goodbye -> template reply (goodbye -> CLOSED
+         after asking "Is there anything else?" once).
+       - is_oos -> fallback_count += 1 -> try KB QA on the raw question
+         (sometimes OOS for the classifier but answerable from the KB);
+         if KB answer -> reply and reset fallback_count; else ELIZA-style
+         clarification (eliza.py reflects pronouns: "my laptop" -> "your
+         laptop"): "I'm not sure I understood. You said your laptop is
+         broken — is this about a technical issue, an order, or something
+         else?" plus 3 suggestion buttons rendered as numbered options.
+       - otherwise: set active_intent, pre-fill slots from entities and from
+         customer profile (email), then go to step 6.
+  8. After finishing an intent: if intent_stack not empty -> resume it;
+     else ask "Is there anything else I can help you with?" -> IDLE.
+  9. Append bot turns to transcript, persist state, return responses.
+
+eliza.py — reflection dictionary (i->you, my->your, am->are, me->you,
+  i'm->you are, mine->yours, myself->yourself) + 5 clarification patterns
+  (course intro: ELIZA as an early pattern-matching chatbot).
+
+--------------------------------------------------------------------------------
+7.12 ESCALATION & HUMAN HANDOFF
+--------------------------------------------------------------------------------
+escalation.py
+  class EscalationPolicy:
+    check(nlu, state) -> EscalationDecision(escalate: bool, reason: str,
+                                            priority: "low"|"medium"|"high")
+  Rules (first match wins; reasons are enum strings):
+    1. explicit_request : intent == contact_human_agent with conf >= 0.5, or
+       regex r"\b(human|real person|agent|representative|operator|manager|
+       supervisor|customer care|someone real)\b" combined with a request verb
+       (talk|speak|connect|transfer|call|want|need).            priority high
+    2. always_escalate_intent : active/predicted intent in
+       always_escalate_intents AND its required slots are complete
+       (the escalation happens AFTER collecting details).     priority medium
+       (complaint & payment_issue -> high if frustration >= 0.6)
+    3. repeated_fallback : fallback_count >= max_consecutive_fallbacks. medium
+    4. frustration : last frustration >= frustration_single_turn, OR last two
+       both >= frustration_two_turns.                          priority high
+    5. slot_validation_failed : attempts >= max_attempts_per_slot.  medium
+    6. low_confidence_sensitive : predicted intent in sensitive_intents with
+       confidence < low_confidence_sensitive -> first ask a clarification
+       ("Just to confirm, do you want to cancel an order?"); escalate only if
+       the user denies twice.                                   low
+    7. backend_not_allowed + user denies the alternative.       medium
+  Unit-test every rule.
+
+summarizer.py — EXTRACTIVE summary (course: extractive vs abstractive
+  summarization; evaluated with ROUGE)
+  summarize(transcript, slots, k=3) -> str
+    sentences = sent_tokenize of USER turns only (ignore pure slot answers
+      shorter than 3 tokens)
+    score(sentence) = mean TF-IDF weight of its content lemmas (vectorizer fit
+      on train corpus) + 0.3 if it contains a slot value or entity
+      + 0.2 * frustration of its turn + 0.1 position bonus for the first
+      user request
+    pick top-k, keep chronological order.
+  >>> GPU PROFILE: summarize_abstractive(transcript) with DistilBART-CNN
+      (Section 18.9). The ticket shows BOTH summaries ("Auto summary" =
+      abstractive, "Key customer sentences" = extractive) so the agent can
+      trust the extractive quotes if the abstractive one is imperfect.
+  build_ticket_summary(state) -> str (structured header + extractive part):
+      "Customer: Sara Ali <sara.ali@gmail.com> (+20101...) | verified
+       Main issue: payment_issue (conf 0.93) | Priority: HIGH | Reason: frustration
+       Details: order_number=ORD-100023; payment_method=credit card;
+                issue_description='charged twice'
+       Sentiment: frustration rising 0.2 -> 0.8
+       Summary: <k extractive sentences>"
+
+tickets.py — file-based ticket store & live message channel (stdlib only)
+  data/handoff/tickets.jsonl : one JSON object per ticket event
+     {ticket_id "T-YYYYMMDD-XXXX", session_id, created_at, status
+      open|assigned|closed|queued_noncritical, priority, reason, intent,
+      customer, slots, summary, transcript}
+  data/handoff/messages/<ticket_id>.jsonl : {"ts","sender":"user|agent|system","text"}
+  API:
+    create_ticket(state, decision, live: bool) -> ticket_id
+    list_tickets(status=None) -> list[dict]  (latest event per ticket wins)
+    assign(ticket_id, agent_name) ; close(ticket_id, resolution_note)
+    post_message(ticket_id, sender, text)
+    read_messages(ticket_id, since_ts) -> list[dict]
+  Use append-only writes; readers tolerate a partially written last line
+  (skip JSON errors).
+
+Handoff user experience:
+  Bot: "I'm connecting you with a NovaTech customer care executive. I've
+        shared everything you told me, so you won't need to repeat yourself.
+        Your ticket number is T-20261214-0042. Estimated wait: ~2 minutes."
+  Customer CLI enters HANDOFF mode: a background thread (threading) polls
+  read_messages every poll_interval_sec and prints agent messages as
+  "[Agent Omar]: ..."; the customer's input lines are posted to the channel.
+  When the agent closes the ticket, the CLI prints the resolution note and
+  returns to the bot ("Nova is back. Anything else?").
+  Outside support hours (company_info.json), create a queued ticket and say
+  when the team will reply (no live chat).
+
+--------------------------------------------------------------------------------
+7.13 RESPONSE GENERATION  (retrieval-based; course: text similarity)
+--------------------------------------------------------------------------------
+templates.py — our own short templates (2–3 variants each; random choice
+  with seeded RNG when randomize_templates):
+    greeting, ask_customer_name, ask_email, ask_phone, ask_<slot> for every
+    slot, invalid_<slot>, confirm_<intent>, action results per backend action
+    (success / not_found / not_allowed), ticket_created, handoff_start,
+    handoff_offhours, anything_else, goodbye, fallback, empathy_prefix.
+  Example ask_order_number: "Could you share your order number? It looks like
+    ORD-123456 and you can find it in your confirmation email."
+
+retriever.py — Bitext response retrieval
+  ResponseRetriever.fit(train_df) : per intent, store instructions and
+    responses; TF-IDF fit on instructions.
+  best_response(intent, user_text) -> str
+    candidates = rows with the same intent; pick the response whose
+    INSTRUCTION is most similar to user_text (tfidf cosine; tie -> shortest
+    response). Cache per intent.
+    >>> GPU PROFILE: similarity = fine-tuned bi-encoder cosine (Section 18.7)
+        instead of TF-IDF; embeddings of all train instructions pre-computed.
+
+generator.py — GPU PROFILE ONLY (Section 18.8): fine-tuned FLAN-T5-base
+  generates a response from (intent, user_text, known slots); used only when
+  its guardrail checks pass, else the retriever's response is used.
+
+engine.py
+  render(kind, **ctx) -> str
+    - fill {slot} markers in our templates
+    - fill Bitext {{Placeholders}}: slot echoes from ctx/state, company facts
+      from company_info.json, else generic fallbacks; assert no "{{" left.
+    - trim Bitext responses to max_sentences sentences (keep numbered list
+      lines intact; never cut inside a numbered step).
+    - personalize with customer first name at most once every 3 bot turns.
+
+--------------------------------------------------------------------------------
+7.14 MOCK BACKEND  (backend/mock_api.py)
+--------------------------------------------------------------------------------
+  get_order_status(order_number, email) -> {ok, status, expected_delivery,...}
+  cancel_order(order_number, email) -> ok | not_found | not_allowed(shipped)
+  update_address(order_number, new_address) -> ok | not_allowed(delivered)
+  save_default_address(email, new_address) -> ok
+  get_invoice_info(order_number) / send_invoice(order_number, email)
+  get_refund_status(order_number) -> status | not_found
+  send_password_reset(email) -> ok | unknown_email
+  toggle_newsletter(email, subscribe: bool) -> ok
+  Ownership check: if order.customer_email != state email -> respond
+  "not_found" (do not leak other customers' data) and count an attempt.
+  All writes go to an in-memory copy + data/mock_backend/*.runtime.json so the
+  original fixtures stay unchanged.
+
+--------------------------------------------------------------------------------
+7.15 INTERFACES
+--------------------------------------------------------------------------------
+scripts/chat.py (customer CLI)
+  python scripts/chat.py [--debug] [--session <id>] [--no-transformers]
+  - prints a banner, loads NLU (shows a spinner-like "Loading models..."),
+    starts the conversation with the bot greeting.
+  - --debug prints after each user message: intent, confidence, top-3,
+    entities, sentiment, latency.
+  - Ctrl+C saves state and exits cleanly.
+scripts/agent.py (customer care executive console)
+  python scripts/agent.py --name Omar
+  Commands: list | open <ticket_id> | reply <text> (or just type when a
+  ticket is open) | close <note> | back | quit
+  On open: prints the full ticket summary (7.12) then the last 20 transcript
+  lines, then streams new customer messages (background polling thread).
+  Ticket list sorted by priority (high > medium > low) then age.
+
+
+================================================================================
+8. TRAINING PIPELINE  (scripts/train_all.py)
+================================================================================
+  Order (each step skippable with --only / --skip, each logs time):
+    1. POS taggers (backoff family + Brill + HMM) -> pick best -> save
+    2. Spell corrector vocab -> save
+    3. Preprocess all intent splits with the final Preprocessor -> cache
+       (pickle) to data/processed/pre_*.pkl
+    4. Word2vec skip-gram + CBOW -> save
+    5. Intent models: nb, tfidf_lr, tfidf_svm, w2v_lr, simple_rnn, bigru,
+       sbert_lr, (distilbert if enabled) -> save each to models/intent/<name>/
+    6. Ensemble threshold tuning -> reports/thresholds.json
+    7. Slot taggers: HMM, BiLSTM -> save
+    8. KB index (TF-IDF, LSA, SBERT embeddings) -> save
+    9. Similarity weight learning -> models/similarity_weights.json
+   10. Response retriever -> save
+  Write models/MANIFEST.json listing every artefact, its training date,
+  config hash and its main validation metric.
+
+  GPU profile — additional steps (Section 18), run after the steps above:
+   11. RoBERTa-base intent fine-tune (LR search -> 3 seeds) + temperature
+       calibration           [optional: DeBERTa-v3-base with --max-quality]
+   12. BERT-base-cased slot tagger fine-tune (3 seeds)
+   13. Joint intent+slot model fine-tune
+   14. Bi-encoder fine-tune (MPNet, MultipleNegativesRankingLoss)
+   15. Cross-encoder re-ranker fine-tune on KB pairs (small; optional)
+   16. FLAN-T5-base response generator fine-tune
+   17. Re-tune ensemble weights & OOS thresholds with the GPU members
+  Command examples:
+    python scripts/train_all.py --profile gpu
+    python scripts/train_all.py --profile gpu --only intent_roberta --seeds 3
+    python scripts/train_all.py --profile gpu --max-quality      (DeBERTa-v3)
+    python scripts/train_all.py --profile gpu --skip generator   (save ~40 min)
+
+
+================================================================================
+9. EVALUATION  (scripts/evaluate_all.py -> reports/)
+================================================================================
+Course metrics used: accuracy, precision/recall/F1, confusion matrix,
+POS-tagger accuracy, Pearson correlation, MAE, Quadratic Weighted Kappa,
+BLEU, ROUGE (ROUGE-1/2/L).
+
+ E1 POS tagging   : accuracy of Default, Regexp, Unigram, Bigram, Trigram
+                    (backoff chain), Brill, HMM-Viterbi on the 10% test set.
+ E2 Intent        : per model — accuracy, macro-F1, weighted-F1 on clean and
+                    noisy test; classification_report per intent;
+                    confusion matrix (CSV) of the production model; list of
+                    the 20 most confused pairs; OOS precision/recall.
+                    Targets: production macro-F1 >= 0.95 clean,
+                    >= 0.85 noisy, OOS recall >= 0.80.
+ E3 Slots         : entity-level precision/recall/F1 (exact span + label;
+                    implement in evaluation/metrics.py — do NOT add seqeval)
+                    and token accuracy, for HMM vs BiLSTM, per slot type.
+                    Target: BiLSTM entity F1 >= 0.90; regex extractors 100%
+                    on their unit tests.
+ E4 Similarity    : Pearson r, MAE, QWK on the 30 held-out KB questions;
+                    ablation table: each similarity type alone vs combined.
+ E5 KB QA         : Passage retrieval Precision@1, Recall@3, MRR;
+                    answer-sentence accuracy@1 (exact sentence match) and
+                    ROUGE-L vs answer_sentence. Target MRR >= 0.80.
+ E6 Response text : BLEU and ROUGE (evaluate.load("bleu"/"rouge")) of the
+                    retrieved+filled response vs the Bitext gold response for
+                    1,000 sampled test instructions (gold placeholders filled
+                    with the same values for fairness). Report also the
+                    "oracle intent" variant (true intent given) to separate
+                    intent errors from retrieval errors.
+ E7 Summaries     : ROUGE-1/2/L of summarize() vs 20 reference summaries
+                    written by Claude Code in data/eval/handoff_summaries_ref.json
+                    (for the scripted escalation dialogues in E8).
+ E8 End-to-end    : data/eval/dialogues_eval.json — 40 scripted
+                    conversations (user turns + expected outcome:
+                    resolved_by_bot | ticket_created | handed_off, expected
+                    final slots, expected escalation reason). Run through
+                    DialogueManager with a fake clock; metrics: task success
+                    rate, slot accuracy, escalation precision/recall
+                    (escalated when it should vs when it should not),
+                    average turns to completion. Target success >= 85%.
+ E9 Latency       : mean / p95 ms per turn on CPU (excluding model loading).
+                    Target mean < 500 ms with transformers on.
+
+ GPU-profile additions and RAISED targets (report CPU vs GPU side by side):
+ E2  intent  : RoBERTa / DeBERTa / Joint vs classical vs BiGRU, mean ± std
+               over 3 seeds; ECE (expected calibration error, 15 bins)
+               before/after temperature scaling.
+               Targets: macro-F1 >= 0.985 clean, >= 0.93 noisy,
+               OOS recall >= 0.90, ECE <= 0.03.
+ E3  slots   : transformer & joint taggers. Target entity F1 >= 0.95.
+ E5  KB QA   : TF-IDF vs bi-encoder (zero-shot) vs bi-encoder (fine-tuned)
+               vs +cross-encoder; reader exact-match & token-F1 vs
+               answer_sentence; Target MRR >= 0.90, Recall@3 >= 0.95.
+ E6  text    : retrieval engine vs FLAN-T5 generator — BLEU, ROUGE-1/2/L,
+               guardrail rejection rate. Expect generator ROUGE-L > retrieval;
+               report honestly if not.
+ E7  summary : extractive vs DistilBART abstractive, ROUGE-1/2/L.
+ E9  latency : on GPU, mean < 250 ms per turn without generator,
+               < 900 ms with generator. Report peak VRAM at inference
+               (torch.cuda.max_memory_allocated).
+ E10 training: table per model — epochs run, best epoch, wall-clock time,
+               peak VRAM, final val metric (reports/gpu_training.csv).
+
+reports/SUMMARY.md: auto-generated tables of all of the above + chosen
+production configuration. README links to it.
+
+
+================================================================================
+10. EXAMPLE CONVERSATIONS (golden transcripts; also used as tests)
+================================================================================
+
+D1 — Resolved by bot (ACTION with slot collection)
+  Nova : Hi, I'm Nova, NovaTech's virtual assistant. May I have your name?
+  User : hey, I'm Sara Ali
+  Nova : Nice to meet you, Sara! What's your email address?
+  User : sara.ali@gmail
+  Nova : That email doesn't look complete — could you check it? (e.g. name@example.com)
+  User : sara.ali@gmail.com
+  Nova : Thanks! And a phone number in case we need to call you? (type "skip" to skip)
+  User : 01012345678
+  Nova : Great, you're all set. How can I help you today?
+  User : where is my package
+  Nova : Sure, I can track it. Could you share your order number? It looks like ORD-123456.
+  User : 100023
+  Nova : Order ORD-100023 (NovaBuds 2) is shipped and should arrive by 18 Dec 2026.
+         Is there anything else I can help you with?
+  User : no thanks bye
+  Nova : You're welcome, Sara. Have a great day!
+
+D2 — Multiple slots in one message + confirmation
+  User : I need to cancel order ORD-100031 please
+  Nova : Just to confirm: cancel order ORD-100031 (NovaPhone X2, EGP 18,999)? (yes/no)
+  User : yes
+  Nova : Done — order ORD-100031 is cancelled. The refund goes back to your credit card
+         within 5–7 business days.
+
+D3 — Policy question answered by KB QA
+  User : how long do I have to send back a laptop I don't like?
+  Nova : You can return most products within 14 days of delivery as long as they are
+         in their original condition and packaging. (Source: Return Policy)
+
+D4 — Escalation after collecting details (payment_issue, frustration)
+  User : I was charged TWICE for my order this is ridiculous!!!
+  Nova : I'm really sorry about that — let's get it sorted. What's the order number?
+  User : ORD-100045
+  Nova : Which payment method did you use?
+  User : visa card
+  Nova : Thank you. I'm connecting you with a NovaTech customer care executive. I've
+         shared all the details, so you won't need to repeat them. Ticket: T-20261214-0007.
+  [Agent Omar]: Hi Sara, I can see the double charge on ORD-100045. I've started a reversal...
+
+D5 — Intent switch mid-collection and resume
+  User : I want to change my shipping address
+  Nova : Sure. Which order is this for?
+  User : actually first, what payment methods do you accept?
+  Nova : We accept credit and debit cards, PayPal, Fawry, Apple Pay and cash on delivery.
+         Now, back to changing your shipping address — which order is it for?
+
+D6 — Repeated fallback -> human
+  User : the thing with the stuff isn't working
+  Nova : I'm not sure I understood. You said the thing with the stuff isn't working —
+         is this about 1) a technical issue  2) an order  3) your account?
+  User : blah
+  Nova : Sorry, I'm still having trouble. Let me connect you with a person who can help...
+
+D7 — Technical issue with KB tips first
+  User : my NovaBook Pro 14 keeps overheating
+  Nova : Sorry to hear that. Here are a few things to try: keep the vents clear, update
+         the BIOS from Settings > Update, and close heavy background apps.
+         Did that solve the problem? (yes/no)
+  User : no
+  Nova : I've created a support ticket (T-...). Would you like to talk to a technician now?
+
+
+================================================================================
+11. ERROR HANDLING, LOGGING, PRIVACY
+================================================================================
+  - logging config: logs/chatbot.log (rotating, stdlib RotatingFileHandler),
+    INFO by default, DEBUG with --debug. Never log full emails/phones at INFO:
+    mask them (s***@gmail.com, +2010*****678) via a helper mask_pii().
+  - Every model load is wrapped: missing artefact -> clear error telling the
+    user to run scripts/train_all.py --only <step>.
+  - Turn-level try/except in DialogueManager -> reply
+    "Sorry, something went wrong on my side. Let me connect you with a
+     colleague." and escalate with reason "internal_error".
+  - Session files contain PII: document in README that data/sessions and
+    data/handoff are git-ignored (add to .gitignore).
+
+
+================================================================================
+12. TESTING
+================================================================================
+ Unit tests (pytest, fast, no training required — use tiny fixtures):
+  test_preprocessing  : masking keeps emails intact; contractions; stopword
+                        list keeps "not"; lemmatize("changes")="change",
+                        lemmatize("better", "a")="good" (course example);
+                        Porter/Snowball/Lancaster outputs for the course word
+                        list ("playing plays ran running ... changes").
+  test_hmm            : on a toy 2-state model (e.g. the course's hot/cold
+                        ice-cream HMM), forward() likelihood equals brute-force
+                        sum over all state paths; viterbi() path equals
+                        brute-force argmax; probabilities sum to 1;
+                        log-space matches prob-space on short sequences.
+  test_regex_entities : 30+ positive/negative cases per pattern (Egyptian
+                        and international phones, order formats, invoice,
+                        serial, emails with + and dots).
+  test_validators     : each slot validator.
+  test_similarity     : identical strings -> ~1.0 for every measure; unrelated
+                        -> low; symmetry; values in [0,1]; TF-IDF manual
+                        example (0.05 * 4 = 0.20).
+  test_intent         : smoke test with a tiny trained TF-IDF model;
+                        ensemble handles a missing member.
+  test_slots          : BIO repair; span joining; tagger on 5 handmade
+                        sentences (when models exist, else skip).
+  test_kb_qa          : returns None for nonsense; correct doc for 5 easy
+                        questions (skip if KB index missing).
+  test_dialogue_flows : D1–D7 scripted with a stubbed NLU (deterministic) AND
+                        with the real NLU (marked @pytest.mark.slow).
+  test_handoff        : ticket create/list/assign/close; message channel
+                        tolerant to partial last line; summary contains slot
+                        values; no "{{" in any rendered response.
+
+
+================================================================================
+13. IMPLEMENTATION PHASES  (do them in order; check acceptance criteria)
+================================================================================
+ P0 Scaffold
+    - repo layout, requirements.txt, config files, logging, seed utils,
+      .gitignore, README skeleton, docs/DECISIONS.md.
+    ✔ `pip install -r requirements.txt` works; `pytest` runs (0 tests ok).
+ P1 Resources & data
+    - download_resources.py; prepare_data.py (Bitext load + cache, intent &
+      placeholder reports, synthetic generation, splits, BIO data, noisy set,
+      mock backend, KB docs, eval files).
+    ✔ data/processed/* exist; intent counts printed; placeholder report saved;
+      no leakage between splits (assert).
+ P2 Preprocessing + POS
+    - regex_cleaner, tokenizer, normalizer, spell, backoff & Brill taggers,
+      HMM from scratch, pos_service, preprocessor.
+    ✔ test_preprocessing + test_hmm pass; reports/pos.json has all taggers;
+      HMM accuracy >= 0.90 on universal tagset.
+ P3 Representations
+    - bow, cooccurrence, word2vec (SG + CBOW + pretrained sample), sentence
+      vectors, SBERT encoder with fallback.
+    ✔ reports/w2v.json produced; most_similar("refund") returns sensible words.
+ P4 Intent classification
+    - all models + ensemble + OOS thresholds + reports.
+    ✔ targets in E2 met (or documented why not in DECISIONS.md).
+ P5 Entities & slots
+    - regex_entities, ner, slot_hmm, slot_rnn, entity_extractor, validators.
+    ✔ E3 targets; test_regex_entities, test_validators pass.
+ P6 Similarity + KB QA
+    - text_similarity (all 7 measures + weight learning), question_analysis,
+      kb_index, kb_qa.
+    ✔ E4 & E5 computed; MRR >= 0.80.
+ P7 Sentiment, response engine, mock backend
+    ✔ no "{{" in 1,000 rendered responses; sentiment fallback works with
+      --no-transformers.
+ P8 Dialogue manager + escalation + tickets + summarizer
+    ✔ test_dialogue_flows (stubbed) pass for D1–D7.
+ P9 CLIs (chat.py, agent.py) — two-terminal live handoff works manually.
+    ✔ Manual checklist in README executed (D1, D4 with a real agent console).
+ P10 Full evaluation + README results + COURSE_MAPPING.md
+    ✔ reports/SUMMARY.md generated; all tests green (slow tests too).
+
+ GPU phases (Section 18). P-G0 must be done right after P0; the others after
+ the CPU baseline of the same component exists (so it can be compared):
+ P-G0 GPU environment: CUDA torch, hw.py, check_gpu.py, training/ toolkit
+      (loop.py with AMP + OOM recovery, hf_utils, augment, calibration,
+      multiseed) + unit tests on a tiny random model.
+      ✔ check_gpu.py reports CUDA + bf16 supported; a 2-step dummy training
+        on cuda finishes; forced-OOM test triggers the batch-halving path.
+ P-G1 (after P4) Transformer intent models + calibration + GPU ensemble.
+      ✔ E2 GPU targets.
+ P-G2 (after P5) Transformer slot tagger + Joint model.  ✔ E3 GPU target.
+ P-G3 (after P6) Bi-encoder fine-tune, re-ranker, reader. ✔ E5 GPU targets.
+ P-G4 (after P7) Sentiment upgrade, FLAN-T5 generator + guardrails,
+      abstractive summaries.  ✔ E6/E7 reported; zero guardrail leaks in tests.
+ P-G5 GPU inference integration (all models resident in VRAM, fp16/bf16
+      inference) + E9/E10.    ✔ latency targets; peak inference VRAM < 5 GB.
+
+
+================================================================================
+14. PERFORMANCE & PRACTICAL NOTES / PITFALLS
+================================================================================
+  - Load all models ONCE at startup (NLU.load). SBERT and the sentiment
+    pipeline load in ~2–5 s on CPU; show "Loading models..." in the CLI.
+  - Cache SBERT embeddings of train utterances and KB passages as .npy.
+  - Bitext utterances already include typos/colloquialisms (flags column);
+    do not over-clean them. Keep original text for NER (spaCy needs casing).
+  - Stopword removal must NOT remove negations (see keep_words) — test it.
+  - Never apply spell correction to entity spans (they are masked first).
+  - Class imbalance: synthetic META intents are smaller; use
+    class_weight="balanced" for LR/SVM and weighted sampling or class weights
+    in PyTorch.
+  - The HMM must work in log space (underflow); add-k smoothing avoids log(0).
+  - Packed sequences in PyTorch need lengths on CPU (lengths.cpu()).
+  - Bare 6-digit numbers are ambiguous (phone fragments vs order numbers):
+    use the context rule in 7.6.
+  - Windows compatibility: use pathlib everywhere; no shell-specific code.
+  - Keep each Bitext response <= max_sentences; they are often long.
+  - DistilBERT fine-tuning is off by default in the CPU profile; in the GPU
+    profile it is superseded by RoBERTa / DeBERTa (Section 18.5).
+  - GPU pitfalls are collected in Section 18.12.
+
+
+================================================================================
+15. COURSE TRACEABILITY  (copy into docs/COURSE_MAPPING.md)
+================================================================================
+ Course topic                               | Where it is used in the project
+ ------------------------------------------ | -----------------------------------------------
+ NLP overview, ELIZA, chatbots application  | Overall system; eliza.py reflection fallback
+ Regular expressions (findall/search/sub)   | regex_cleaner.py, regex_entities.py, validators
+ Tokenization (words/sents/n-grams/regexp)  | tokenizer.py
+ Stop-word removal                          | normalizer.py (with negation keep-list)
+ Stemming (Porter/Lancaster/Snowball)       | normalizer.py; frustration lexicon matching
+ Lemmatization (WordNet + POS)              | normalizer.py, preprocessor.py
+ POS tagging, NLTK tags, Brown corpus       | backoff_tagger.py, pos_service.py
+ Default/Regexp/N-gram/Backoff/Brill taggers| backoff_tagger.py (+ E1 comparison)
+ HMM: Markov chains, Forward, Viterbi,      | tagging/hmm.py (POS), nlu/slot_hmm.py (slots);
+   Baum-Welch, HMM for POS tagging          |   Baum-Welch demo test
+ HMM vs RNN vs LSTM comparison              | E1/E3 reports: HMM vs BiLSTM slot tagger
+ Named Entity Recognition                   | ner.py (spaCy + NLTK ne_chunk)
+ One-hot encoding                           | bow.py (labels, RNN targets)
+ Bag of Words / CountVectorizer             | NB intent model, term similarity
+ TF-IDF (+ formula example)                 | intent_classical.py, kb_index, similarity
+ N-gram representation                      | word (1,2) + char (2,5) n-gram TF-IDF
+ Occurrence / Co-occurrence matrix + SVD    | cooccurrence.py, LSA similarity
+ Word2vec CBOW / Skip-gram / SGNS (gensim)  | word2vec.py; RNN embedding init; w2v_lr
+ Pretrained word2vec (NLTK sample)          | word2vec.py comparison / fallback
+ Sentence embeddings (avg, SBERT)           | sentence_vectors.py; intent sbert_lr; KB QA
+ Skip-Thought / Sent2Vec                    | discussed; replaced (DECISIONS.md, 2.3)
+ RNN, sequence task types, gradients        | intent_rnn.py (many-to-one), slot_rnn.py
+                                            |   (many-to-many), grad clipping
+ LSTM / GRU / Bidirectional RNN             | BiGRU intent model, BiLSTM slot tagger
+ Slot filling (RNN lecture example)         | slot_rnn.py, entity_extractor.py, DM
+ Text similarity taxonomy                   | text_similarity.py (all 7 measures)
+ Short answer grading metrics (QWK, MAE,    | E4 similarity evaluation
+   Pearson)                                 |
+ Question Answering (3 modules)             | qa/question_analysis.py, kb_index.py, kb_qa.py
+ Extractive summarization                   | handoff/summarizer.py
+ Seq2Seq, attention, Transformers, BERT     | SBERT encoder, sentiment pipeline,
+                                            |   optional DistilBERT fine-tune; README notes
+ Transformer encoder (BERT-style):          | GPU: fine-tuned RoBERTa/DeBERTa intent model,
+   embeddings, positional enc., multi-head  |   BERT token-classification slot tagger,
+   self-attention                           |   Joint intent+slot model, MPNet bi-encoder,
+                                            |   cross-encoder, SQuAD2 reader
+ Encoder-decoder (Seq2Seq) + masked decoder | GPU: FLAN-T5-base response generator,
+   attention, teacher forcing (training)    |   DistilBART abstractive summary
+ Abstractive summarization                  | GPU: summarizer.summarize_abstractive
+ QA answer extraction                       | GPU: reader.py span extraction
+ Hugging Face tools                         | datasets, transformers, evaluate, sbert
+ BLEU / ROUGE (evaluate library)            | E5, E6, E7
+ Sentiment analysis (NLP application)       | sentiment.py -> escalation
+
+
+================================================================================
+16. OPTIONAL EXTENSIONS  (only after P10; each behind a config flag)
+================================================================================
+  X1 Generative responses — MOVED INTO THE CORE GPU PROFILE (Section 18.8).
+  X2 Abstractive handoff summary — MOVED INTO THE CORE GPU PROFILE (18.9).
+  X1b FLAN-T5-large (780M) or larger generators do NOT fit full fine-tuning
+     in 8 GB VRAM (weights + AdamW states alone exceed ~12 GB). That would
+     need parameter-efficient fine-tuning (LoRA via the `peft` library),
+     which is outside the course stack — only consider it after everything
+     else is done, and record it in DECISIONS.md.
+  X3 Arabic / Egyptian Arabic support with CAMeL Tools (course practical
+     tool): language detection by Arabic-script ratio regex, CAMeL
+     morphological tokenization & normalization (alef/yaa/taa-marbuta),
+     translate-train via a small manually written Arabic intent set.
+  X4 Doc2Vec (gensim; mentioned in the embeddings lecture) as another
+     sentence representation for the ensemble.
+  X5 Simple web UI: NOT part of the course stack. If a demo UI is required,
+     the only acceptable option is Gradio (Hugging Face ecosystem), in a
+     separate scripts/web_demo.py, with the CLI remaining the reference
+     interface. Record the decision in DECISIONS.md.
+
+
+================================================================================
+17. DELIVERABLES CHECKLIST
+================================================================================
+  [ ] Runnable code per Section 4, all tests passing
+  [ ] models/ trained artefacts + MANIFEST.json
+  [ ] reports/SUMMARY.md with E1–E9 tables
+  [ ] README.md: setup, architecture diagram, how to chat & how to use the
+      agent console, configuration reference, results, limitations
+  [ ] docs/DECISIONS.md (all deviations, version pins, replaced techniques)
+  [ ] docs/COURSE_MAPPING.md (Section 15)
+  [ ] Demo script in README reproducing D1, D3, D4 (two terminals)
+  [ ] GPU profile: reports/gpu_training.csv (E10), CPU-vs-GPU comparison
+      tables in SUMMARY.md, check_gpu.py output pasted in README
+
+
+================================================================================
+18. GPU TRAINING PROFILE  (RTX 4060 Laptop, 8 GB VRAM) — MAIN TRAINING PATH
+================================================================================
+
+Goal: use the GPU for every PyTorch / Hugging Face model, train bigger
+pre-trained transformers than the CPU profile allows, and use a careful
+training recipe so the final project is clearly stronger — while staying
+inside 8 GB VRAM and inside the course stack (PyTorch + Hugging Face).
+
+Rule of thumb for 8 GB: full fine-tuning of encoder models up to ~200M
+parameters (BERT/RoBERTa/DeBERTa/MPNet "base") and seq2seq up to ~250M
+(FLAN-T5-base) is comfortable with bf16 mixed precision and short sequences.
+"Large" models (~350M+ encoders, 780M T5) are NOT trained in this project.
+
+--------------------------------------------------------------------------------
+18.1 Environment setup on the laptop
+--------------------------------------------------------------------------------
+  1. Update the NVIDIA driver (GeForce Game Ready or Studio driver). Check:
+         nvidia-smi        -> must list "NVIDIA GeForce RTX 4060 Laptop GPU",
+                              8188 MiB (approximately), and a CUDA version.
+  2. Install the CUDA build of PyTorch INSIDE the venv, BEFORE requirements:
+         Get the exact command from https://pytorch.org/get-started/locally/
+         (Stable, your OS, Pip, Python, CUDA 12.x). It looks like:
+         pip install torch --index-url https://download.pytorch.org/whl/cu126
+         (the "cu126" part is an example — use what the selector shows).
+         No separate CUDA Toolkit install is needed; the wheel bundles it.
+  3. pip install -r requirements.txt   (torch is intentionally not listed)
+  4. python scripts/check_gpu.py must print:
+         torch version, torch.version.cuda, torch.cuda.is_available() == True,
+         device name, total VRAM, torch.cuda.is_bf16_supported() == True,
+         a 4096x4096 bf16 matmul timing, and "CUDA OK".
+  5. Laptop practice (put these in README):
+       - keep the charger plugged in (GPU power drops a lot on battery);
+       - Windows power mode "Best performance";
+       - in NVIDIA Control Panel / Windows Graphics settings set python.exe
+         to "High performance NVIDIA processor" (Optimus laptops);
+       - close games / browsers with hardware acceleration during training;
+       - watch `nvidia-smi -l 2` (VRAM, temperature, power) in another
+         terminal; some thermal throttling is normal on laptops.
+       - set HF_HOME to a drive with >= 20 GB free (Hub cache + checkpoints).
+
+--------------------------------------------------------------------------------
+18.2 chatbot/hw.py — device & precision utilities
+--------------------------------------------------------------------------------
+  get_device(cfg) -> torch.device
+      "auto": cuda if torch.cuda.is_available() else cpu (+ WARNING and
+      switch cfg profile to "cpu").
+  get_amp_dtype(cfg) -> torch.dtype | None
+      "bf16" and torch.cuda.is_bf16_supported() -> torch.bfloat16
+      "fp16" -> torch.float16 (requires torch.amp.GradScaler)
+      cpu / "fp32" -> None (no autocast)
+  setup_backends(cfg):
+      torch.backends.cuda.matmul.allow_tf32 = cfg.allow_tf32
+      torch.backends.cudnn.allow_tf32 = cfg.allow_tf32
+      torch.backends.cudnn.benchmark = True   (faster; makes runs slightly
+      non-deterministic — this is why we report 3 seeds)
+  vram_report(tag) -> dict  (allocated, reserved, max_allocated in GB;
+      logged at the start/end of every training step and saved to E10)
+  free_gpu(*objs): del objects, gc.collect(), torch.cuda.empty_cache(),
+      torch.cuda.reset_peak_memory_stats()
+  RULE: train models ONE AT A TIME and call free_gpu() between steps of
+  train_all.py. Never keep two training models in VRAM.
+
+--------------------------------------------------------------------------------
+18.3 chatbot/training/ — the shared training toolkit
+--------------------------------------------------------------------------------
+loop.py — custom PyTorch loop (used for BiGRU, BiLSTM, Joint model)
+  train_amp(model, train_ds, val_ds, collate_fn, cfg, metric_fn,
+            greater_is_better=True) -> TrainResult
+    - DataLoader(batch_size, shuffle, num_workers=cfg.dataloader_num_workers,
+                 pin_memory=True when cuda)
+    - optimizer AdamW (lr, weight_decay; no decay on bias & LayerNorm
+      weights for transformer encoders)
+    - scheduler: linear warmup (warmup_ratio) then linear decay
+      (transformers.get_linear_schedule_with_warmup)
+    - forward under torch.autocast(device_type="cuda", dtype=amp_dtype)
+    - GradScaler only for fp16; bf16 needs none
+    - gradient accumulation (accum_steps), clip_grad_norm_ (1.0 transformers,
+      5.0 RNNs — course: gradient clipping against exploding gradients)
+    - evaluate every epoch on val -> metric_fn; keep best state (save to
+      models/<name>/best/), early stopping with patience
+    - logs: epoch, train loss, val metric, lr, epoch time, peak VRAM
+    - OOM RECOVERY: wrap each epoch; on torch.cuda.OutOfMemoryError:
+        free_gpu(); batch_size //= 2; accum_steps *= 2 (effective batch kept);
+        after the 2nd halving also enable gradient checkpointing (if the model
+        supports it); reload the last best/epoch checkpoint and continue.
+        If batch_size would drop below 2 -> log ERROR, train that model with
+        the CPU profile settings instead, continue the pipeline.
+hf_utils.py — Hugging Face Trainer helpers
+  make_training_args(name, cfg_model, cfg_hw) -> TrainingArguments with:
+      output_dir=models/<name>/runs, bf16=True (or fp16 per hw), tf32=True,
+      per_device_train_batch_size, per_device_eval_batch_size (2x),
+      gradient_accumulation_steps, learning_rate, weight_decay=0.01,
+      warmup_ratio, lr_scheduler_type="linear", num_train_epochs,
+      eval + save every epoch, load_best_model_at_end=True,
+      metric_for_best_model, greater_is_better, save_total_limit=2,
+      label_smoothing_factor (classification only), group_by_length=True,
+      dataloader_num_workers, report_to="none", seed, logging_steps=50,
+      gradient_checkpointing per config.
+      COMPATIBILITY: newer transformers use `eval_strategy`, older ones
+      `evaluation_strategy` — inspect TrainingArguments' signature and pass
+      the right one.
+  EarlyStoppingCallback(early_stopping_patience=cfg.patience)
+  compute_metrics_classification (accuracy, macro-F1),
+  compute_metrics_tokens (entity-level F1 via evaluation/metrics.py)
+  WeightedLossTrainer(Trainer): overrides compute_loss to use class weights
+      (sqrt inverse frequency) + label smoothing.
+  OOM handling for Trainer runs: catch OutOfMemoryError around
+      trainer.train(), halve batch / double accumulation, enable
+      gradient_checkpointing, retry (max 2 retries).
+augment.py — on-the-fly augmentation (TRAIN split only, never val/test)
+  typo_noise(text, p_word=0.1): swap / delete / duplicate / keyboard-neighbour
+      on words with len >= 4 (same functions as the noisy test generator, but
+      a DIFFERENT random stream and only train data -> no leakage).
+  casing_noise(text): all-lower (p=0.3), random Title (p=0.05)
+  apply to ~30% of training samples each epoch (fresh each epoch).
+  For slot data: only O-tagged tokens get typo noise; entity VALUES are
+  re-sampled from slot_values.json every epoch (dynamic re-filling — the
+  model sees new order numbers / names / emails every epoch).
+calibration.py — temperature scaling (needed because OOS detection and the
+  ensemble use probabilities)
+  fit_temperature(val_logits, val_labels) -> T  (minimize NLL with LBFGS)
+  apply: softmax(logits / T); store T in models/<name>/calibration.json
+  expected_calibration_error(probs, labels, n_bins=15)
+multiseed.py
+  run_seeds(train_fn, seeds=[42, 1337, 2026]) -> report mean ± std of test
+  metrics; keep the checkpoint of the seed with the BEST VAL metric (never
+  pick by test); delete other checkpoints (keep their metrics JSON).
+  Learning-rate search protocol (per transformer model): train seed 42 with
+  each LR in the grid (full run with early stopping), pick the best by val,
+  then run the remaining seeds with that LR. Log everything in
+  reports/gpu_training.csv.
+
+--------------------------------------------------------------------------------
+18.4 Config block "gpu" (copy into config/config.json; JSON without comments)
+--------------------------------------------------------------------------------
+"gpu": {
+  "seeds": [42, 1337, 2026],
+  "word2vec_vector_size": 300,
+  "bigru":   { "embedding_dim": 300, "hidden_dim": 256, "num_layers": 2,
+               "dropout": 0.35, "batch_size": 128, "epochs": 25, "patience": 4,
+               "lr": 0.001, "clip_grad_norm": 5.0 },
+  "bilstm_slots": { "embedding_dim": 300, "hidden_dim": 256, "num_layers": 2,
+               "dropout": 0.35, "batch_size": 64, "epochs": 25, "patience": 4,
+               "lr": 0.001, "clip_grad_norm": 5.0 },
+  "intent_roberta": { "model": "FacebookAI/roberta-base", "max_len": 64,
+               "batch_size": 32, "grad_accum": 1, "lr_grid": [1e-5, 2e-5, 3e-5],
+               "epochs": 6, "patience": 2, "warmup_ratio": 0.06,
+               "weight_decay": 0.01, "label_smoothing": 0.1,
+               "augment_prob": 0.3, "gradient_checkpointing": false },
+  "intent_deberta": { "enabled": false, "model": "microsoft/deberta-v3-base",
+               "max_len": 64, "batch_size": 16, "grad_accum": 2,
+               "lr_grid": [1e-5, 2e-5, 3e-5], "epochs": 6, "patience": 2,
+               "warmup_ratio": 0.1, "weight_decay": 0.01,
+               "label_smoothing": 0.1, "augment_prob": 0.3,
+               "precision": "bf16" },
+  "slots_bert": { "model": "google-bert/bert-base-cased", "max_len": 96,
+               "batch_size": 32, "grad_accum": 1, "lr_grid": [2e-5, 3e-5, 5e-5],
+               "epochs": 8, "patience": 2, "warmup_ratio": 0.1,
+               "weight_decay": 0.01, "dynamic_refill": true },
+  "joint":   { "encoder": "google-bert/bert-base-cased", "max_len": 96,
+               "batch_size": 32, "lr": 3e-5, "epochs": 8, "patience": 2,
+               "slot_loss_weight": 1.0, "dropout": 0.1, "warmup_ratio": 0.1 },
+  "biencoder": { "model": "sentence-transformers/all-mpnet-base-v2",
+               "max_seq_length": 128, "batch_size": 32, "epochs": 2,
+               "lr": 2e-5, "warmup_ratio": 0.1, "n_paraphrase_pairs": 30000,
+               "n_instr_response_pairs": 20000, "use_hard_negatives": true,
+               "hybrid_weight_dense": 0.7 },
+  "reranker": { "model": "cross-encoder/ms-marco-MiniLM-L6-v2",
+               "finetune": true, "epochs": 2, "lr": 2e-5, "batch_size": 16,
+               "rerank_top_n": 20, "keep_top_k": 3 },
+  "reader":  { "model": "deepset/roberta-base-squad2", "max_seq_len": 384,
+               "doc_stride": 128, "min_span_score": 0.25, "top_k_passages": 3 },
+  "generator": { "enabled": true, "model": "google/flan-t5-base",
+               "max_source_len": 128, "max_target_len": 256, "batch_size": 8,
+               "grad_accum": 4, "lr": 3e-4, "epochs": 3, "patience": 1,
+               "precision": "bf16", "gradient_checkpointing": true,
+               "num_beams": 4, "no_repeat_ngram_size": 3,
+               "max_new_tokens": 200, "val_generate_samples": 500,
+               "use_for_types": ["INFO"], "min_similarity_to_retrieved": 0.5 },
+  "sentiment": { "model": "cardiffnlp/twitter-roberta-base-sentiment-latest" },
+  "summarizer": { "model": "sshleifer/distilbart-cnn-12-6", "min_length": 30,
+               "max_length": 90, "num_beams": 4, "device": "cuda" }
+}
+
+--------------------------------------------------------------------------------
+18.5 Intent classification on GPU
+--------------------------------------------------------------------------------
+Input text for transformers = cleaned original text (casing and stopwords
+KEPT — transformers need full context), with entity masks converted to new
+special tokens: [ORDER] [EMAIL] [PHONE] [INVOICE] [SERIAL] [URL]
+  tokenizer.add_special_tokens({"additional_special_tokens": [...]}) and
+  model.resize_token_embeddings(len(tokenizer)).
+  (Masking stops the model from memorising specific numbers and keeps the
+   meaning "the user gave an order number".)
+max_len: compute the 99th percentile of token lengths on train; use it
+rounded up to a multiple of 8, capped at 128 (expected ~48–64).
+
+G-M1 RoBERTa-base sequence classifier (default, name "roberta")
+  AutoModelForSequenceClassification(num_labels=35), WeightedLossTrainer,
+  hyper-parameters from gpu.intent_roberta, LR search then 3 seeds,
+  typo/casing augmentation, temperature calibration on val.
+G-M2 DeBERTa-v3-base (name "deberta", --max-quality / config enabled)
+  Same recipe, batch 16 x accum 2, bf16 ONLY (fp16 is unstable for this
+  model). Usually +0.2–0.5 macro-F1 over RoBERTa, ~2x slower; keep whichever
+  is better on val as the "transformer" ensemble member.
+G-M3 Joint intent + slot model (name "joint") — chatbot/nlu/joint_model.py
+  class JointIntentSlotModel(nn.Module):
+      encoder = AutoModel.from_pretrained(gpu.joint.encoder)
+      intent_head = Dropout -> Linear(hidden, n_intents)   on first token
+      slot_head   = Dropout -> Linear(hidden, n_bio_tags)  on every token
+  loss = CE(intent) + slot_loss_weight * CE(slots, ignore_index=-100)
+  Training data = slots_train.jsonl (has both labels) + intent-only rows
+  (all slot labels = -100 so only the intent loss counts).
+  Custom loop (training/loop.py), early stopping on
+  0.5 * intent macro-F1 + 0.5 * slot entity-F1 (val).
+  Course link: the RNN lecture solves slot filling per word; the joint
+  model does slot filling AND intent detection with one Transformer encoder.
+G-M4 Upgraded classical/RNN members on GPU: BiGRU with gpu.bigru settings,
+  embeddings initialised from a 300-d skip-gram model (gensim, CPU).
+GPU ensemble ("ensemble_gpu"): calibrated soft voting with weights from
+  config intent.gpu_ensemble_members (start 0.6 / 0.2 / 0.2), then a small
+  grid search of weights on val (step 0.1, weights sum to 1). Re-tune the
+  OOS thresholds (Section 7.5 M5) with the new probabilities; the OOS
+  similarity check uses the fine-tuned bi-encoder (18.7).
+Error analysis: reports/intent_errors.csv — every misclassified test example
+  (text, gold, predicted, confidence, top-3) + the 20 most confused pairs.
+
+--------------------------------------------------------------------------------
+18.6 Slot tagging on GPU — chatbot/nlu/slot_transformer.py
+--------------------------------------------------------------------------------
+  AutoModelForTokenClassification(google-bert/bert-base-cased,
+      num_labels=len(BIO tags), id2label, label2id)
+  CASED model on purpose: names, cities and product names depend on casing.
+  Input: word tokens from slots_*.jsonl (NO entity masking — the tagger must
+  see the real values) -> tokenizer(words, is_split_into_words=True,
+  truncation=True, max_length=96); align labels with word_ids(): first
+  sub-word of each word gets the word's tag, other sub-words and special
+  tokens get -100.
+  Dynamic re-filling every epoch (augment.py): new values for every slot so
+  the model learns slot CONTEXTS, not memorised values.
+  Inference: predictions of first sub-words -> word tags -> BIO repair ->
+  spans -> character offsets (use the tokenizer's offset_mapping) ->
+  Entity(confidence = mean softmax prob of the span's first sub-words).
+  Merging priority in entity_extractor.py (GPU profile):
+     regex (0.99) > expected-slot extractor > joint/transformer tagger >
+     spaCy/NLTK NER > dictionary.
+  Report HMM vs BiLSTM vs BERT tagger vs Joint per slot type (E3).
+
+--------------------------------------------------------------------------------
+18.7 Retrieval on GPU — bi-encoder, hybrid search, cross-encoder
+--------------------------------------------------------------------------------
+Extra training data (written by Claude Code, NOT overlapping evaluation):
+  data/kb/kb_train_questions.json — ~250 questions (3–5 per KB paragraph),
+  each {"question", "paragraph_id"}. Assert (by normalized-text hash) that
+  none of them appears in data/eval/kb_qa_eval.json.
+
+qa/biencoder.py — fine-tune sentence-transformers/all-mpnet-base-v2
+  Training examples (all from TRAIN splits only):
+   a) paraphrase pairs: two different Bitext/synthetic instructions with the
+      same intent (n_paraphrase_pairs); hard negative = instruction from the
+      SAME category but a DIFFERENT intent.
+   b) (instruction, gold response) pairs (n_instr_response_pairs);
+      hard negative = response of a different intent in the same category.
+   c) (KB train question, its paragraph); hard negative = another paragraph
+      of the same document.
+  Loss: MultipleNegativesRankingLoss (in-batch negatives + the explicit hard
+  negative as a third column). batch 32, max_seq_length 128, bf16, 2 epochs,
+  lr 2e-5, warmup 10%. Use the sentence-transformers Trainer API
+  (SentenceTransformerTrainer) if the installed version has it, otherwise
+  the legacy model.fit(...) API.
+  Evaluator: InformationRetrievalEvaluator on a 20% hold-out of
+  kb_train_questions (not the eval file) -> keep best checkpoint.
+  Uses after training (GPU profile): KB passage retrieval, response
+  retriever (7.13), OOS similarity check, "embedding-based" measure in the
+  SimilarityScorer, and the generator guardrail.
+Hybrid first-stage retrieval (kb_index.py):
+  score = w * cosine(bi-encoder) + (1-w) * minmax(TF-IDF cosine),
+  w = hybrid_weight_dense (tune on the hold-out), take top rerank_top_n = 20.
+qa/reranker.py — cross-encoder/ms-marco-MiniLM-L6-v2
+  sentence_transformers.CrossEncoder; predict on (question, passage) pairs
+  of the top 20; keep top 3. If gpu.reranker.finetune: train 2 epochs on
+  kb_train_questions (positive + 3 hard negatives each, binary labels).
+Report the retrieval ablation (E5): TF-IDF | zero-shot MPNet | fine-tuned
+  MPNet | hybrid | hybrid + re-ranker.
+
+--------------------------------------------------------------------------------
+18.8 Answer extraction & response generation on GPU
+--------------------------------------------------------------------------------
+qa/reader.py — extractive QA (course: Answer Extraction module)
+  AutoModelForQuestionAnswering + AutoTokenizer for
+  deepset/roberta-base-squad2 (or transformers pipeline("question-answering",
+  device=0)), max_seq_len 384, doc_stride 128, handle_impossible_answer=True.
+  For each of the top-3 re-ranked passages get the best span and its score;
+  discard spans with score < min_span_score or the empty (no-answer) span.
+  Readable answer = the full sentence(s) that contain the best span (never
+  just a bare fragment), followed by "Source: <doc title>".
+  Final KBAnswer score = 0.5 * reader score + 0.5 * re-ranker score
+  (sigmoid). Fallback: the sentence-ranking extractor of Section 7.8.
+
+response/generator.py — FLAN-T5-base fine-tuned on Bitext (course: Seq2Seq
+  encoder-decoder, masked decoder self-attention, teacher forcing)
+  Training pairs from TRAIN split only:
+     source = "intent: {intent} | customer: {instruction} | known: {slot=value; ...}"
+     target = Bitext response trimmed to max_sentences at a sentence
+              boundary, with {{Placeholders}} KEPT as literal text.
+     Keeping placeholders teaches the model to write "{{Order Number}}"
+     instead of inventing numbers; engine.py fills them afterwards.
+  AutoModelForSeq2SeqLM + DataCollatorForSeq2Seq + Seq2SeqTrainer,
+  hyper-parameters from gpu.generator: batch 8 x accum 4 (effective 32),
+  lr 3e-4, 3 epochs, bf16 (NEVER fp16 with T5 — it overflows to NaN),
+  gradient checkpointing on, early stopping on val ROUGE-L computed with
+  predict_with_generate on val_generate_samples examples.
+  Decoding: num_beams 4, no_repeat_ngram_size 3, max_new_tokens 200.
+  GUARDRAILS (all must pass, else use the retrieved response):
+    1. every {{Placeholder}} produced is known to engine.py;
+    2. every number / money amount / duration / percentage in the output
+       exists in company_info.json, the KB text, or the current slots;
+    3. bi-encoder cosine(generated, retrieved response) >=
+       min_similarity_to_retrieved (stays on-topic for the intent);
+    4. 1–8 sentences, no URLs/emails except the company's own;
+    5. the intent classifier run on the generated text does not predict a
+       different category than the active intent (sanity check).
+  Used only for intent types in gpu.generator.use_for_types (INFO) and for
+  free-form acknowledgements; ACTION results always come from templates and
+  backend facts. Log every rejection reason (count it in E6).
+
+--------------------------------------------------------------------------------
+18.9 Sentiment & abstractive summary on GPU (inference only, no training)
+--------------------------------------------------------------------------------
+  Sentiment: cardiffnlp/twitter-roberta-base-sentiment-latest via
+    pipeline("sentiment-analysis", model=..., device=0, top_k=None);
+    neg_prob = score of "negative". Batch the last 1 message per turn.
+  Abstractive summary (handoff only, lazy-loaded): DistilBART-CNN via
+    pipeline("summarization", device=0), input = user turns joined as
+    "Customer said: ..." plus one line of collected slots, truncated to
+    1024 tokens; min_length 30, max_length 90, num_beams 4.
+    If VRAM is tight at runtime, set gpu.summarizer.device = "cpu" (a single
+    summary per handoff is acceptable on CPU, ~2–4 s).
+
+--------------------------------------------------------------------------------
+18.10 GPU inference integration (chat runtime)
+--------------------------------------------------------------------------------
+  NLU.load(profile="gpu"): move all encoders to cuda, model.eval(),
+  wrap calls in torch.inference_mode() + autocast(bf16) (or model.half() for
+  encoders when inference_half_precision). Run one warm-up turn at startup
+  ("hello") so the first real message is fast. Generator and summarizer are
+  lazy-loaded on first use. Print the startup VRAM report in --debug mode.
+  Approximate inference VRAM (bf16/fp16 weights + activations, batch 1):
+     RoBERTa intent ~0.3 GB | BERT slots or Joint ~0.3 GB | MPNet ~0.3 GB |
+     cross-encoder ~0.1 GB | SQuAD2 reader ~0.3 GB | sentiment ~0.3 GB |
+     FLAN-T5-base ~0.6 GB | DistilBART ~0.6 GB | CUDA context ~0.4–0.6 GB
+     => roughly 3.5–4 GB total — fits in 8 GB with room to spare.
+  All runtime GPU code must fall back to CPU automatically if CUDA fails.
+
+--------------------------------------------------------------------------------
+18.11 Approximate VRAM & time budget for TRAINING (RTX 4060 Laptop, bf16)
+--------------------------------------------------------------------------------
+  These are ESTIMATES to plan the run — the real numbers must be measured
+  and written to reports/gpu_training.csv (E10). OOM recovery (18.3) handles
+  the case where an estimate is too optimistic.
+
+  model                    params  batch x accum  seq    est. peak VRAM  est. time*
+  ------------------------ ------- -------------- ------ --------------- ----------
+  BiGRU intent (2x256)      ~5M    128 x 1         40     < 1 GB          2–4 min
+  BiLSTM slots (2x256)      ~5M     64 x 1         60     < 1 GB          3–5 min
+  RoBERTa-base intent      125M     32 x 1         64     ~3–4 GB         5–10 min/run
+  DeBERTa-v3-base intent   184M     16 x 2         64     ~5–6 GB         12–20 min/run
+  BERT-base-cased slots    108M     32 x 1         96     ~3–4 GB         5–10 min/run
+  Joint intent+slot        108M     32 x 1         96     ~4 GB           10–15 min
+  MPNet bi-encoder         110M     32 x 1        128     ~5–6 GB         15–30 min
+  Cross-encoder MiniLM      23M     16 x 1        256     < 2 GB          2–4 min
+  FLAN-T5-base generator   250M      8 x 4     128/256    ~6–7 GB (ckpt)  40–90 min
+  (*) one run; LR search + 3 seeds multiplies the time for the classifiers.
+  Whole GPU profile (without DeBERTa): roughly 2.5–4 hours. Run overnight
+  with the laptop plugged in; every step checkpoints, so `train_all.py
+  --resume` continues after an interruption (skip steps whose MANIFEST entry
+  exists and is newer than the data/config hash).
+
+--------------------------------------------------------------------------------
+18.12 GPU pitfalls checklist
+--------------------------------------------------------------------------------
+  - CPU-only torch installed by accident -> torch.cuda.is_available() False.
+    Reinstall with the CUDA index URL (18.1). check_gpu.py must catch this.
+  - Windows: DataLoader num_workers > 0 needs the `if __name__ == "__main__":`
+    guard in every script; default num_workers = 0 on Windows.
+  - T5 + fp16 -> NaN loss. DeBERTa-v3 + fp16 -> unstable. Use bf16.
+  - New special tokens -> always resize_token_embeddings before training and
+    save the tokenizer next to the model.
+  - Token classification: labels must be aligned with word_ids(); a
+    misalignment silently ruins slot F1 — unit-test the alignment.
+  - transformers renamed `evaluation_strategy` -> `eval_strategy`; use the
+    compatibility factory in hf_utils.py.
+  - Keep save_total_limit=2 — each base checkpoint is ~0.5–1 GB; the models/
+    folder will still reach several GB (git-ignore it).
+  - Do not run two trainings at once; free VRAM between steps (hw.free_gpu).
+  - Thermal throttling makes epoch times vary — compare models by metrics,
+    not by speed of a single run.
+  - Evaluation data (test split, noisy test, kb_qa_eval, dialogues_eval,
+    reference summaries) must NEVER be used for training, LR search,
+    threshold tuning, or checkpoint selection — assert it in the scripts.
+  - cudnn.benchmark / atomics make runs non-bit-identical: report mean ± std
+    over seeds instead of claiming exact reproducibility.
+
+################################################################################
+# END OF SPEC
+################################################################################
