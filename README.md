@@ -20,10 +20,30 @@ pip install torch --index-url https://download.pytorch.org/whl/cu128
 # 2) everything else (torch is intentionally NOT in requirements.txt)
 pip install -r requirements.txt
 python -m spacy download en_core_web_sm
-pytest
+# 3) check CUDA + bf16 (must end with "CUDA OK")
+python scripts/check_gpu.py
+pytest                 # add -m "not gpu" on a machine without CUDA
 ```
 
-Later phases add: `scripts/check_gpu.py`, `scripts/download_resources.py`, `scripts/prepare_data.py`, `scripts/train_all.py`, `scripts/evaluate_all.py`.
+`check_gpu.py` on the development laptop (2026-12-14):
+
+```text
+torch version        : 2.11.0+cu128
+torch.version.cuda   : 12.8
+cuda available       : True
+device               : NVIDIA GeForce RTX 4060 Laptop GPU
+compute capability   : 8.9
+total VRAM           : 8.00 GB
+bf16 supported       : True
+cuDNN version        : 91900
+4096x4096 bfloat16 matmul : 5.66 ms  (24.3 TFLOP/s)
+peak VRAM (test)     : 0.18 GB
+CUDA OK
+```
+
+If it prints `CUDA NOT AVAILABLE`, a CPU-only torch was installed: re-run step 1 inside the venv. Without CUDA everything still runs on the CPU profile (with a WARNING).
+
+Later phases add: `scripts/download_resources.py`, `scripts/prepare_data.py`, `scripts/train_all.py`, `scripts/evaluate_all.py`.
 
 ### Laptop GPU tips
 - Keep the charger plugged in and use Windows power mode "Best performance".

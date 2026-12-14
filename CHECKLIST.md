@@ -32,15 +32,15 @@ Don't start a phase until the previous phase's ✔ acceptance criteria pass.
 
 ## P-G0 — GPU environment (right after P0)
 - [x] Install the CUDA build of PyTorch in the venv (torch 2.11.0+cu128) (`pip install torch --index-url https://download.pytorch.org/whl/cu12x`)
-- [ ] `chatbot/hw.py`: `get_device`, `get_amp_dtype`, `setup_backends` (TF32, cudnn.benchmark), `vram_report`, `free_gpu`
-- [ ] `scripts/check_gpu.py`: prints the torch/CUDA versions, device, VRAM and bf16 support, times a 4096² bf16 matmul, then prints "CUDA OK"
-- [ ] `chatbot/training/loop.py`: `train_amp()` with AdamW, warmup + linear decay, autocast, accumulation, clipping, early stopping, best checkpoint, and **OOM recovery** (halve the batch, double accumulation, turn on grad checkpointing, fall back to CPU)
-- [ ] `chatbot/training/hf_utils.py`: `make_training_args` (handles both `eval_strategy` and `evaluation_strategy`), EarlyStoppingCallback, `compute_metrics_classification`/`_tokens`, `WeightedLossTrainer`, OOM retry around Trainer
-- [ ] `chatbot/training/augment.py`: `typo_noise`, `casing_noise`, dynamic slot re-filling (train split only)
-- [ ] `chatbot/training/calibration.py`: `fit_temperature` (LBFGS), `expected_calibration_error` (15 bins)
-- [ ] `chatbot/training/multiseed.py`: `run_seeds([42,1337,2026])` reporting mean ± std; selects by VAL; LR-search protocol; logs to `reports/gpu_training.csv`
-- [ ] Unit tests on a tiny random model
-- ✔ check_gpu reports CUDA + bf16; a 2-step dummy CUDA training finishes; a forced OOM triggers batch-halving
+- [x] `chatbot/hw.py`: `get_device`, `get_amp_dtype`, `setup_backends` (TF32, cudnn.benchmark), `vram_report`, `free_gpu`
+- [x] `scripts/check_gpu.py`: prints the torch/CUDA versions, device, VRAM and bf16 support, times a 4096² bf16 matmul, then prints "CUDA OK"
+- [x] `chatbot/training/loop.py`: `train_amp()` with AdamW, warmup + linear decay, autocast, accumulation, clipping, early stopping, best checkpoint, and **OOM recovery** (halve the batch, double accumulation, turn on grad checkpointing, fall back to CPU)
+- [x] `chatbot/training/hf_utils.py`: `make_training_args` (handles both `eval_strategy` and `evaluation_strategy`), EarlyStoppingCallback, `compute_metrics_classification`/`_tokens`, `WeightedLossTrainer`, OOM retry around Trainer
+- [x] `chatbot/training/augment.py`: `typo_noise`, `casing_noise`, dynamic slot re-filling (train split only)
+- [x] `chatbot/training/calibration.py`: `fit_temperature` (LBFGS), `expected_calibration_error` (15 bins)
+- [x] `chatbot/training/multiseed.py`: `run_seeds([42,1337,2026])` reporting mean ± std; selects by VAL; LR-search protocol; logs to `reports/gpu_training.csv`
+- [x] Unit tests on a tiny random model
+- ✔ (done 2026-12-14: 103 tests pass, 7 of them on CUDA) check_gpu reports CUDA + bf16; a 2-step dummy CUDA training finishes; a forced OOM triggers batch-halving (simulated and a real CUDA OOM)
 
 ## P1 — Resources & data
 - [ ] `scripts/download_resources.py`: the NLTK packages (§2.4, tolerating "not found"), spaCy `en_core_web_sm`, the Bitext dataset, HF models (the final ids go in `models/MANIFEST.json`)
@@ -110,7 +110,7 @@ Don't start a phase until the previous phase's ✔ acceptance criteria pass.
 - [ ] `nlu/slot_rnn.py`: BiLSTM (word + shape embeddings), BIO repair, char-offset span joining
 - [ ] `dialogue/validators.py`: `validate(slot, value)` for every slot
 - [ ] `nlu/entity_extractor.py`: priority merge (regex > expected slot > tagger > NER > dictionary), validation, `invalid_entities`
-- [ ] `evaluation/metrics.py`: entity-level P/R/F1 (no seqeval)
+- [x] `evaluation/metrics.py`: entity-level P/R/F1 (no seqeval) — written early in P-G0 (DECISIONS D-013)
 - [ ] `tests/test_regex_entities.py` (30+ cases per pattern), `tests/test_validators.py`, `tests/test_slots.py`
 - ✔ BiLSTM entity F1 ≥ 0.90; regex tests 100%
 

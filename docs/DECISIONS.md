@@ -36,6 +36,24 @@ Support e-mail and website use the reserved `.example` TLD (`support@novatech.ex
 ## D-010 — Python version (P0)
 Developed on Python 3.13 (spec: ≥ 3.10). Version pins needed for that interpreter are recorded below as they come up.
 
+## D-011 — TF32 is set through the new `fp32_precision` API (P-G0, spec §18.2)
+The spec sets `torch.backends.cuda.matmul.allow_tf32` / `cudnn.allow_tf32`. From torch 2.9 these legacy flags are superseded by `torch.backends.*.fp32_precision` ("tf32" / "ieee"), and torch raises an error when the two APIs are mixed in one process. transformers 5 uses the new API, so `hw.setup_backends` uses it too (and the legacy flags on older torch). The behaviour is the same: TF32 on when `hardware.allow_tf32` is true.
+
+## D-012 — `activation_checkpointing` in TrainingArguments (P-G0, spec §18.3)
+transformers 5 renamed `TrainingArguments.gradient_checkpointing` to `activation_checkpointing` (the old name is a deprecated alias). `hf_utils.checkpointing_key()` picks the name the installed version uses, alongside the `eval_strategy` / `evaluation_strategy` check the spec asks for. `group_by_length` became `train_sampling_strategy="group_by_length"` and is handled the same way.
+
+## D-013 — Entity-level metrics written in P-G0 (spec §7.x E3, P5)
+`hf_utils.compute_metrics_tokens` needs entity-level F1 from `evaluation/metrics.py` (no seqeval). The BIO span decoder and entity P/R/F1 were therefore written in P-G0. P5 adds the remaining metrics (MRR, P@k, QWK, MAE, Pearson) to the same module.
+
+## D-014 — OOM recovery details in `training/loop.py` (P-G0, spec §18.3)
+- "Reload the last checkpoint" is a CPU-RAM snapshot (model, optimizer, scheduler, scaler) taken at the start of every epoch. The epoch that ran out of memory is repeated from it with the smaller batch. This avoids writing optimizer state to disk every epoch. The best weights are still saved to `models/<name>/best/model.pt`.
+- The scheduler keeps its step count after a halving: batch ÷ 2 and accumulation × 2 keep the number of optimizer steps per epoch.
+- The CPU fallback uses `cpu_overrides` (the CPU-profile batch size / accumulation), passed by the caller, because the loop does not know which CPU-profile block belongs to which model.
+- The trainer-level OOM retry (`hf_utils.train_with_oom_retry`) calls a `build_trainer(args)` factory again, so each retry starts from a freshly built model.
+
+## D-015 — Every augmented training sample gets at least one typo (P-G0, spec §18.3)
+With `p_word = 0.1`, short utterances often came through `typo_noise` unchanged, so far fewer than the intended ~30% of samples were actually augmented. `augment_text` now forces one typo when none was drawn, which matches the noisy test set (1–2 edits per utterance). Casing noise is still applied separately. Placeholders, mask tokens (`[ORDER]`, `__EMAIL__`) and words with digits are never changed.
+
 ### Version pins
 None needed. On Python 3.13, pip resolved everything without the `numpy<2` / `scipy<1.14` fallback (2026-12-14). Resolved versions: torch 2.11.0+cu128, numpy 2.5.5, scipy 1.18.1, gensim 4.4.0, spacy 3.8.21, nltk 3.10.4, scikit-learn 1.10.0, transformers 5.27.1, sentence-transformers 6.3.0, datasets 5.2.0, evaluate 0.4.6, accelerate 1.16.0.
 
