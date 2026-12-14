@@ -1,0 +1,57 @@
+{
+  "corpus": "treebank+brown_news",
+  "tagset": "universal",
+  "split": {
+    "train_sents": 7683,
+    "test_sents": 854,
+    "train_tokens": 175030,
+    "test_tokens": 19608,
+    "test_ratio": 0.1,
+    "seed": 42
+  },
+  "lowercase_augment": true,
+  "accuracy": {
+    "default": 0.302,
+    "regexp": 0.4637,
+    "unigram": 0.9378,
+    "bigram": 0.9432,
+    "trigram": 0.9421,
+    "brill": 0.9445,
+    "hmm": 0.9474
+  },
+  "accuracy_lowercased_test": {
+    "default": 0.302,
+    "regexp": 0.4637,
+    "unigram": 0.9369,
+    "bigram": 0.9429,
+    "trigram": 0.9419,
+    "brill": 0.9447,
+    "hmm": 0.9462
+  },
+  "best": "hmm",
+  "best_backoff": "brill",
+  "brill_rules": 100,
+  "hmm": {
+    "smoothing_k": 0.01,
+    "unk_classes": true,
+    "vocab_size": 18012,
+    "states": [
+      ".",
+      "ADJ",
+      "ADP",
+      "ADV",
+      "CONJ",
+      "DET",
+      "NOUN",
+      "NUM",
+      "PRON",
+      "PRT",
+      "VERB",
+      "X"
+    ]
+  },
+  "models": {
+    "backoff": "pos_backoff.pkl",
+    "hmm": "pos_hmm.pkl"
+  }
+}

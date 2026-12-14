@@ -95,14 +95,19 @@
     "normalizer": "lemma",
     "spell_correction": true,
     "spell_max_edit_distance": 2,
-    "spell_min_word_len": 4
+    "spell_min_word_len": 4,
+    "strip_emoji": true
   },
   "pos": {
     "tagger": "auto",
     "train_corpus": "treebank+brown_news",
     "tagset": "universal",
     "test_ratio": 0.1,
-    "hmm_smoothing_k": 0.01
+    "hmm_smoothing_k": 0.01,
+    "hmm_min_count": 2,
+    "hmm_unk_classes": true,
+    "lowercase_augment": true,
+    "brill_max_rules": 100
   },
   "word2vec": {
     "vector_size": 100,

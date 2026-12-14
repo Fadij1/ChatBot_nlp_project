@@ -64,16 +64,16 @@ Don't start a phase until the previous phase's ✔ acceptance criteria pass.
 - ✔ (done 2026-12-14: 148 tests pass) `data/processed/*` exist; intent counts printed; placeholder report saved; a no-leakage assertion passes (intent texts/groups, slot sources/texts disjoint)
 
 ## P2 — Pre-processing + POS
-- [ ] `preprocessing/regex_cleaner.py`: the PATTERNS, `mask_entities()` (`__EMAIL__` etc.), `clean()`
-- [ ] `preprocessing/tokenizer.py`: `word_tokens`, `sentences`, `ngrams`, `regexp_tokens`; placeholders survive as single tokens
-- [ ] `preprocessing/normalizer.py`: STOPWORDS minus keep_words, `remove_stopwords`, `stem` (porter/snowball/lancaster), `lemmatize` (POS→WordNet), `normalize_token` (contractions)
-- [ ] `preprocessing/spell.py`: `SpellCorrector` (fit/correct_token/correct, edit distance, frequency tie-break)
-- [ ] `tagging/backoff_tagger.py`: Default → Regexp → Unigram → Bigram → Trigram → Brill (treebank + brown news, universal tagset, 90/10 split) → `models/pos_backoff.pkl`
-- [ ] `tagging/hmm.py` **from scratch in numpy**: `fit_supervised` (add-k, `<UNK>` from hapax), `forward`, `backward`, `viterbi` (log space), `baum_welch` (toy), `tag`
-- [ ] `tagging/pos_service.py`: picks the best tagger (`auto`); placeholders → NOUN
-- [ ] `preprocessing/preprocessor.py`: `PreprocessedText` dataclass + `Preprocessor.process()`
-- [ ] `tests/test_preprocessing.py`, `tests/test_hmm.py` (ice-cream HMM, brute-force checks)
-- ✔ Tests pass; `reports/pos.json` lists every tagger; **HMM accuracy ≥ 0.90**
+- [x] `preprocessing/regex_cleaner.py`: the PATTERNS, `mask_entities()` (`__EMAIL__` etc.), `clean()`
+- [x] `preprocessing/tokenizer.py`: `word_tokens`, `sentences`, `ngrams`, `regexp_tokens`; placeholders survive as single tokens
+- [x] `preprocessing/normalizer.py`: STOPWORDS minus keep_words, `remove_stopwords`, `stem` (porter/snowball/lancaster), `lemmatize` (POS→WordNet), `normalize_token` (contractions)
+- [x] `preprocessing/spell.py`: `SpellCorrector` (fit/correct_token/correct, edit distance, frequency tie-break)
+- [x] `tagging/backoff_tagger.py`: Default → Regexp → Unigram → Bigram → Trigram → Brill (treebank + brown news, universal tagset, 90/10 split) → `models/pos_backoff.pkl`
+- [x] `tagging/hmm.py` **from scratch in numpy**: `fit_supervised` (add-k, `<UNK>` from hapax), `forward`, `backward`, `viterbi` (log space), `baum_welch` (toy), `tag`
+- [x] `tagging/pos_service.py`: picks the best tagger (`auto`); placeholders → NOUN
+- [x] `preprocessing/preprocessor.py`: `PreprocessedText` dataclass + `Preprocessor.process()`
+- [x] `tests/test_preprocessing.py`, `tests/test_hmm.py` (ice-cream HMM, brute-force checks)
+- ✔ (done 2026-12-14: 238 tests pass) Tests pass; `reports/pos.json` lists every tagger; **HMM accuracy ≥ 0.90** (0.947; Brill 0.945). Also `scripts/train_all.py` steps pos/spell/preprocess (D-027..D-030)
 
 ## P3 — Representations
 - [ ] `representation/bow.py`: one-hot, Count, TF-IDF word/char, FeatureUnion, `tf_idf_manual()` (course example 0.05 × 4 = 0.20)

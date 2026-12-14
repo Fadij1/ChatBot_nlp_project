@@ -98,6 +98,33 @@ The BIO data needs character offsets, and NLTK `word_tokenize` rewrites quotes a
 ## D-026 — Known bias of the synthetic TECH data (P1, for P4)
 TECH_SUPPORT utterances often contain product names (`NovaBook Pro 14`), while Bitext utterances never do, so a classifier may learn "product name → technical_issue / warranty_claim". About 28% of the TECH templates (41 of 145) use generic nouns ("my laptop"), and the TECH variants are de-duplicated on the template before filling. P4 error analysis should check product-name utterances of other intents (e.g. "I want to return my NovaBook").
 
+## D-027 — Cleaning, masking and contractions (P2, spec §7.2)
+- `mask_entities` resolves overlapping matches by priority: URL > EMAIL > INVOICE > SERIAL > explicit order ("ORD-100234", "ord100234", "#100234") > PHONE > bare 6-digit order. A phone match must have 7–15 digits (the §7.6 rule), so "+44 7700 900123" is one phone and years or prices are never masked. The spec's PHONE pattern is wrapped in look-arounds so it cannot start or end inside a longer number.
+- In "order 100234" only the number is masked ("order __ORDER__"): the word "order" is an intent signal. All bare 6-digit numbers are masked as `__ORDER__` for the intent models; the §7.6 context rule (accept as an order number only with an expected slot or an "order" / "#" cue) belongs to the P5 entity extractor, which reads the original from the mapping.
+- SERIAL is case-insensitive only with the hyphen ("sn-ab12cd34ef"); without it, uppercase is required, so words like "snowboarding" are not serials.
+- `mask_entities` returns `mapping: dict[placeholder, list[original]]` in order of appearance; `find_entities` also gives the character spans.
+- `clean()` also removes emoji (`preprocessing.strip_emoji`, default true). The raw text stays in `PreprocessedText.raw` for sentiment.
+- Contractions: the spec dictionary, plus the Treebank pieces `word_tokenize` produces ("ca"+"n't", "wo"+"n't", "wan"+"na", "gon"+"na", "got"+"ta"), plus a few informal spellings common in Bitext ("dont", "cant", "im", "wanna", "pls", "thx", "u"). `tokens_lower`, `corrected`, `pos` and `lemmas` are aligned with each other and can be longer than `tokens` because of the expansion.
+
+## D-028 — Spelling corrector details (P2, spec §7.2)
+- Distance is `nltk.edit_distance(..., transpositions=True)`, so an adjacent swap ("refnud") costs 1. The noisy test set uses swaps.
+- Speed: a vectorized letter-count lower bound (bag distance, never larger than the edit distance) filters the same-first-letter / length-window candidates before `nltk.edit_distance` runs. Results are cached per word. The 29k rows of train/val/test/noisy are preprocessed in about 12 s.
+- Vocabulary: train-split instructions + KB text + Brown words that are written in lowercase. Capitalized Brown tokens are mostly names ("Burton"), and with them "buton" was corrected to "burton" instead of "button".
+- The universal tagset has no PROPN, so "proper noun" means capitalized, not all-caps, and not sentence-initial.
+- Known limitation: the spec's same-first-letter rule cannot fix a typo in the first letter ("qhat" -> "quit", not "what"). Bitext's own deliberate typos are in the training vocabulary, so they are not corrected either. P4 measures the effect on the noisy test set.
+
+## D-029 — POS tagger training details (P2, spec §7.3)
+- The tagged sentences are shuffled with the seed before the 90/10 split, so treebank and Brown news are in both train and test. Treebank empty elements ("*T*-1", "*U*", "0", tagged X) are removed; they are not words and inflate accuracy.
+- Lowercase augmentation (`pos.lowercase_augment`): every training sentence with a capital letter is added again in lowercase. Chat messages and most Bitext instructions are lowercase. Without the copies, the HMM tagged "i wan na cancell my ordr" as all X and its accuracy on the lowercased test set was 0.917; with them it is 0.946, against 0.947 on the cased test set. `reports/pos.json` reports both test sets (`accuracy` and `accuracy_lowercased_test`).
+- The RegexpTagger gets one extra rule, `^[^\w\s]+$ -> "."`, because the universal tagset tags punctuation ".".
+- `pos.tagger = "auto"` picks the best cased-test accuracy among the HMM and the backoff family. Only the best backoff-family tagger is saved (`models/pos_backoff.pkl`), so any family member maps to that file.
+- NLTK bug: a pickled RegexpTagger fails after loading ("timeout not float or None"), because `nltk.redos.TimedPattern` compares its sentinel by identity. `backoff_tagger.load_tagger_file` recompiles the patterns after unpickling.
+- New config keys: `pos.hmm_min_count` (2: hapax legomena become <UNK>), `pos.hmm_unk_classes` (the spec's bonus suffix classes), `pos.lowercase_augment`, `pos.brill_max_rules` (100).
+- `scripts/train_all.py` starts here with the steps `pos`, `spell` and `preprocess` (spec §8 steps 1–3). Later phases add their steps. Artefacts go to `models/MANIFEST.json["artefacts"]` with date, config hash and metric.
+
+## D-030 — P2 runs on the CPU (P2, rule R4)
+P2 uses NLTK taggers, a numpy HMM (the spec requires "from scratch with numpy") and edit distance. None of these runs on CUDA. A GPU port would not be faster: the HMM has 12 states, and the whole POS step trains in about 30 s. The GPU is used from P-G1 on (transformer fine-tuning, batched encoding).
+
 ### Version pins
 None needed. On Python 3.13, pip resolved everything without the `numpy<2` / `scipy<1.14` fallback (2026-12-14). Resolved versions: torch 2.11.0+cu128, numpy 2.5.5, scipy 1.18.1, gensim 4.4.0, spacy 3.8.21, nltk 3.10.4, scikit-learn 1.10.0, transformers 5.27.1, sentence-transformers 6.3.0, datasets 5.2.0, evaluate 0.4.6, accelerate 1.16.0.
 

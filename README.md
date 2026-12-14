@@ -94,9 +94,12 @@ Every hyper-parameter and threshold is read from `config/config.json`. Nothing i
 | `preprocessing.keep_words` | Stopwords that are never removed (negations, wh-words, pronouns). |
 | `preprocessing.normalizer` | `"lemma"`, `"porter"`, `"snowball"`, `"lancaster"` or `"none"`. |
 | `preprocessing.spell_*` | Spelling correction on/off, max edit distance, minimum word length. |
-| `pos.tagger` | `"auto"` picks the best POS tagger by held-out accuracy. |
+| `preprocessing.strip_emoji` | Remove emoji in `clean()` (the raw text is kept for sentiment). |
+| `pos.tagger` | `"auto"` picks the best POS tagger by held-out accuracy in `reports/pos.json`; or `"hmm"`, `"backoff"`, `"nltk"`. |
 | `pos.train_corpus` / `tagset` / `test_ratio` | Tagger training corpus, universal tagset, test split. |
-| `pos.hmm_smoothing_k` | Add-k smoothing for the HMM tagger. |
+| `pos.hmm_smoothing_k` / `hmm_min_count` / `hmm_unk_classes` | HMM add-k smoothing; words seen fewer times become `<UNK>`; suffix-shaped `<UNK>` classes. |
+| `pos.lowercase_augment` | Also train every tagger on lowercased copies of the sentences (chat text is mostly lowercase). |
+| `pos.brill_max_rules` | Rules learned by the Brill tagger. |
 | `word2vec.*` | gensim Word2Vec settings (`sg=1` skip-gram, negative sampling, epochs, …). |
 | `intent.production_model` | CPU-profile intent model: `tfidf_svm`, `tfidf_lr`, `nb`, `w2v_lr`, `bigru`, `sbert_lr`, `distilbert` or `ensemble`. |
 | `intent.ensemble_members` | Members of the CPU soft-voting ensemble. |
@@ -157,6 +160,31 @@ python scripts/prepare_data.py                 # builds everything below (determ
 | `data/mock_backend/` | `orders.json` (60), `refunds.json` (20), `accounts.json` (40). The orders used by the golden dialogues are pinned. |
 
 `prepare_data.py` asserts that the 27 Bitext intents match the schema and that no text, source utterance or slot example is shared between train, val and test. It also asserts that no KB training question appears in the evaluation set and that the KB, eval and mock-backend files agree with each other. Evaluation files are never used for training.
+
+## Training
+
+```
+python scripts/train_all.py                    # all steps implemented so far
+python scripts/train_all.py --only pos spell   # or --skip preprocess
+```
+
+| Step | Output |
+|---|---|
+| `pos` | Default, Regexp, Unigram, Bigram, Trigram (backoff chain), Brill and the from-scratch HMM, trained on treebank + Brown news (universal tagset, 90/10 split) → `reports/pos.json`, `models/pos_backoff.pkl`, `models/pos_hmm.pkl` |
+| `spell` | Spelling-corrector vocabulary → `models/spell_vocab.json` |
+| `preprocess` | `Preprocessor` output for the intent splits and the noisy test set → `data/processed/pre_{train,val,test,noisy}.pkl` |
+
+POS tagging accuracy (E1, 854 test sentences, 19,608 tokens):
+
+| Tagger | Accuracy | Lowercased test |
+|---|---|---|
+| Default (NOUN) | 0.3020 | 0.3020 |
+| Regexp | 0.4637 | 0.4637 |
+| Unigram | 0.9378 | 0.9369 |
+| Bigram | 0.9432 | 0.9429 |
+| Trigram | 0.9421 | 0.9419 |
+| Brill (100 rules) | 0.9445 | 0.9447 |
+| **HMM (Viterbi)** | **0.9474** | **0.9462** |
 
 ## Running the bot
 
