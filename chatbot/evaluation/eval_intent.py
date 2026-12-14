@@ -2,7 +2,7 @@
 
 Course topic: Evaluation of classifiers — accuracy, precision / recall / F1
 (macro and weighted averages), confusion matrix; robustness on a noisy
-(typo) test set; inference speed.
+(typo) test set; inference speed; calibration (expected calibration error).
 
 * :func:`evaluate_model` — metrics of one model on one split, with the
   average inference time per utterance (pre-processing excluded: every model
@@ -10,6 +10,10 @@ Course topic: Evaluation of classifiers — accuracy, precision / recall / F1
 * :func:`oos_precision_recall` — precision / recall of the ``out_of_scope`` class.
 * :func:`confusion_dataframe`, :func:`top_confused_pairs` — error analysis.
 * :func:`upsert_report` — keeps one row per model in ``reports/intent_models.csv``.
+* :func:`proba_ece` — ECE (15 bins) of a probability matrix against gold labels.
+* :func:`intent_errors_frame` — ``reports/intent_errors.csv`` (spec §18.5):
+  every misclassified test example (text, gold, predicted, confidence,
+  top-3), then the 20 most confused pairs (``kind`` column tells them apart).
 """
 
 from __future__ import annotations
@@ -27,7 +31,10 @@ OOS_LABEL = "out_of_scope"
 REPORT_COLUMNS = ["model", "family", "val_macro_f1",
                   "clean_accuracy", "clean_macro_f1", "clean_weighted_f1",
                   "noisy_accuracy", "noisy_macro_f1", "noisy_weighted_f1",
-                  "oos_precision", "oos_recall", "train_time_sec", "infer_ms_per_utt", "device"]
+                  "oos_precision", "oos_recall", "train_time_sec", "infer_ms_per_utt", "device",
+                  # GPU profile (P-G1): mean ± std over the seeds, calibration
+                  "n_seeds", "clean_macro_f1_mean", "clean_macro_f1_std", "noisy_macro_f1_mean", "noisy_macro_f1_std",
+                  "ece_test"]
 
 
 def classification_metrics(gold: Sequence[str], pred: Sequence[str]) -> dict[str, float]:
@@ -87,3 +94,32 @@ def upsert_report(path: str | Path, rows: Sequence[dict[str, Any]]) -> pd.DataFr
     path.parent.mkdir(parents=True, exist_ok=True)
     table.to_csv(path, index=False)
     return table
+
+
+def proba_ece(proba: np.ndarray, labels: Sequence[str], gold: Sequence[str], n_bins: int = 15) -> float:
+    """Expected calibration error of ``proba`` (columns = ``labels``); unknown gold labels count as errors."""
+    from chatbot.training.calibration import expected_calibration_error
+
+    index = {lab: j for j, lab in enumerate(labels)}
+    return round(expected_calibration_error(proba, np.array([index.get(g, -1) for g in gold]), n_bins), 5)
+
+
+def intent_errors_frame(texts: Sequence[str], gold: Sequence[str], pred: Sequence[str], proba: np.ndarray,
+                        labels: Sequence[str], k_pairs: int = 20) -> pd.DataFrame:
+    """Error-analysis table: one ``error`` row per misclassified example, then ``confused_pair`` rows.
+
+    ``confidence`` / ``top3`` come from ``proba`` (the classifier's combined
+    probabilities); ``pred`` is the final label (after the OOS rule).
+    """
+    rows: list[dict[str, Any]] = []
+    for i, (g, p) in enumerate(zip(gold, pred)):
+        if g == p:
+            continue
+        order = np.argsort(-proba[i])[:3]
+        rows.append({"kind": "error", "text": texts[i], "gold": g, "pred": p,
+                     "confidence": round(float(proba[i].max()), 4),
+                     "top3": "; ".join(f"{labels[j]}:{proba[i, j]:.3f}" for j in order), "count": np.nan})
+    for pair in top_confused_pairs(gold, pred, k_pairs):
+        rows.append({"kind": "confused_pair", "text": "", "gold": pair["gold"], "pred": pair["pred"],
+                     "confidence": np.nan, "top3": "", "count": pair["count"]})
+    return pd.DataFrame(rows, columns=["kind", "text", "gold", "pred", "confidence", "top3", "count"])

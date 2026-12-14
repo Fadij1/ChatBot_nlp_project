@@ -94,25 +94,26 @@ Don't start a phase until the previous phase's ✔ acceptance criteria pass.
 - ✔ (done 2026-12-15: 306 tests pass, slow included) E2 CPU targets met by the ensemble: macro-F1 0.9866 clean, 0.9670 noisy, OOS recall 0.90 (P 1.00). The ensemble beats the best member on val (0.9778 vs sbert_lr 0.9692), so it stays the production model. RNNs use class-weighted CE (§14). DistilBERT was trained once with `--force-distilbert` (0.9732 clean) and stays disabled in the config; P-G1 replaces it. The README explains the transformer encoder (M4). Also `evaluation/eval_intent.py` and train_all steps `intent` + `ensemble` (D-035..D-037)
 
 ## P-G1 — Transformer intent models (after P4)
-- [ ] Special mask tokens `[ORDER] [EMAIL] …` + `resize_token_embeddings`; max_len = p99 rounded to a multiple of 8
-- [ ] RoBERTa-base (`roberta`): WeightedLossTrainer, LR search, then 3 seeds, augmentation, temperature calibration
-- [ ] DeBERTa-v3-base (`deberta`, `--max-quality`, bf16 only)
-- [ ] `nlu/joint_model.py`: `JointIntentSlotModel` (shared encoder, intent + slot heads, custom loop)
-- [ ] BiGRU with the GPU settings (300-d skip-gram init)
-- [ ] `ensemble_gpu`: calibrated weights + grid search on val; re-tune the OOS thresholds
-- [ ] `reports/intent_errors.csv` (misclassifications + top-20 confused pairs)
-- ✔ macro-F1 ≥ 0.985 clean, ≥ 0.93 noisy, OOS recall ≥ 0.90, ECE ≤ 0.03
+- [x] Special mask tokens `[ORDER] [EMAIL] …` + `resize_token_embeddings`; max_len = p99 rounded to a multiple of 8 (`nlu/intent_hf.py`)
+- [x] RoBERTa-base (`roberta`): WeightedLossTrainer, LR search, then 3 seeds, augmentation, temperature calibration (`nlu/intent_gpu.py` driver)
+- [x] DeBERTa-v3-base (`deberta`, `--max-quality`, bf16 only) — implemented; **training deferred** (run `train_all.py --profile gpu --only intent_deberta ensemble_gpu --max-quality`)
+- [x] `nlu/joint_model.py`: `JointIntentSlotModel` (shared encoder, intent + slot heads, custom loop)
+- [x] BiGRU with the GPU settings (300-d skip-gram init) → `bigru_gpu`
+- [x] `ensemble_gpu`: calibrated weights + grid search on val; re-tune the OOS thresholds (`reports/thresholds_gpu.json`)
+- [x] `reports/intent_errors.csv` (misclassifications + top-20 confused pairs)
+- ✔ (done 2026-12-15: 781 tests pass, slow + CUDA included) ensemble_gpu test macro-F1 0.9908 clean, 0.9681 noisy, OOS recall 0.90 (P 1.00), ECE 0.0095. RoBERTa 0.9898 ± 0.0023 over 3 seeds (ECE 0.077 → 0.002 with temperature); joint 0.9772 ± 0.0021 (slot entity-F1 0.9987). Hub kernels disabled (validation 12.3 s → 0.9 s). DECISIONS D-038..D-041
 
 ## P5 — Entities & slots (CPU baseline)
-- [ ] `nlu/regex_entities.py`: `Entity` dataclass + `extract_regex_entities` (email, EG/intl phone, order with the context rule, invoice, serial, payment, fuzzy device, money, dates)
-- [ ] `nlu/ner.py`: spaCy mapping + NLTK `ne_chunk` fallback + name heuristics
-- [ ] `nlu/slot_hmm.py`: BIO HMM using `tagging/hmm.py` (shape normalization)
-- [ ] `nlu/slot_rnn.py`: BiLSTM (word + shape embeddings), BIO repair, char-offset span joining
-- [ ] `dialogue/validators.py`: `validate(slot, value)` for every slot
-- [ ] `nlu/entity_extractor.py`: priority merge (regex > expected slot > tagger > NER > dictionary), validation, `invalid_entities`
+- [x] `nlu/regex_entities.py`: `Entity` dataclass + `extract_regex_entities` (email, EG/intl phone, order with the context rule, invoice, serial, payment, fuzzy device, money, dates)
+- [x] `nlu/ner.py`: spaCy mapping + NLTK `ne_chunk` fallback + name heuristics
+- [x] `nlu/slot_hmm.py`: BIO HMM using `tagging/hmm.py` (shape normalization, forward-backward confidences)
+- [x] `nlu/slot_rnn.py`: BiLSTM (word + shape embeddings), BIO repair, char-offset span joining (+ `bilstm_gpu`)
+- [x] `dialogue/validators.py`: `validate(slot, value)` for every slot
+- [x] `nlu/entity_extractor.py`: priority merge (regex > expected slot > tagger > NER > dictionary), validation, `invalid_entities`
+- [x] `evaluation/eval_slots.py` + `train_all.py --only slots` → `reports/slot_models.csv`, `reports/slots_eval.json`
 - [x] `evaluation/metrics.py`: entity-level P/R/F1 (no seqeval) — written early in P-G0 (DECISIONS D-013)
-- [ ] `tests/test_regex_entities.py` (30+ cases per pattern), `tests/test_validators.py`, `tests/test_slots.py`
-- ✔ BiLSTM entity F1 ≥ 0.90; regex tests 100%
+- [x] `tests/test_regex_entities.py` (30+ cases per pattern), `tests/test_validators.py`, `tests/test_slots.py`
+- ✔ (done 2026-12-15) BiLSTM test entity-F1 0.996 (HMM 0.952); regex tests 319/319; merged extractor value-F1 0.977. DECISIONS D-042..D-045
 
 ## P-G2 — Transformer slot tagger + Joint (after P5)
 - [ ] `nlu/slot_transformer.py`: BERT-base-cased token classification, `word_ids()` label alignment (**unit-tested**), dynamic re-filling, offset-mapping spans

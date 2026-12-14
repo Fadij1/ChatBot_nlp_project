@@ -5,4 +5,11 @@ tagging, text representations, intent classification, slot filling, text
 similarity, question answering, sentiment analysis and summarization.
 """
 
+import os
+
 __version__ = "0.1.0"
+
+# transformers >= 5 looks up optimized layers (e.g. GeLU) on the Hugging Face Hub
+# ("hub kernels") at inference time: ~4 HTTP requests per forward pass in eval
+# mode, and none of them load on this setup. Off unless the user enables them.
+os.environ.setdefault("USE_HUB_KERNELS", "NO")

@@ -1,0 +1,384 @@
+{
+  "models": {
+    "hmm": {
+      "val_entity_f1": 0.93173,
+      "train_time_sec": 0.6,
+      "device": "cpu",
+      "test": {
+        "precision": 0.93385,
+        "recall": 0.97074,
+        "f1": 0.95194,
+        "support": 1367,
+        "token_accuracy": 0.98328,
+        "per_slot": {
+          "account_type": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 196
+          },
+          "city": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 16
+          },
+          "country": {
+            "precision": 0.44898,
+            "recall": 0.88,
+            "f1": 0.59459,
+            "support": 25
+          },
+          "customer_name": {
+            "precision": 0.77165,
+            "recall": 0.94231,
+            "f1": 0.84848,
+            "support": 208
+          },
+          "device_model": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 204
+          },
+          "email": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 73
+          },
+          "invoice_number": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 2
+          },
+          "new_address": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 31
+          },
+          "order_number": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 465
+          },
+          "payment_method": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 15
+          },
+          "phone": {
+            "precision": 0.73529,
+            "recall": 1.0,
+            "f1": 0.84746,
+            "support": 25
+          },
+          "refund_amount": {
+            "precision": 1.0,
+            "recall": 0.72881,
+            "f1": 0.84314,
+            "support": 59
+          },
+          "serial_number": {
+            "precision": 1.0,
+            "recall": 0.8125,
+            "f1": 0.89655,
+            "support": 48
+          }
+        },
+        "ms_per_sentence": 0.2944,
+        "n": 1347
+      }
+    },
+    "bilstm": {
+      "val_entity_f1": 0.97179,
+      "train_time_sec": 34.7,
+      "device": "cuda",
+      "test": {
+        "precision": 0.99562,
+        "recall": 0.99707,
+        "f1": 0.99635,
+        "support": 1367,
+        "token_accuracy": 0.99936,
+        "per_slot": {
+          "account_type": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 196
+          },
+          "city": {
+            "precision": 0.94118,
+            "recall": 1.0,
+            "f1": 0.9697,
+            "support": 16
+          },
+          "country": {
+            "precision": 1.0,
+            "recall": 0.92,
+            "f1": 0.95833,
+            "support": 25
+          },
+          "customer_name": {
+            "precision": 0.99043,
+            "recall": 0.99519,
+            "f1": 0.99281,
+            "support": 208
+          },
+          "device_model": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 204
+          },
+          "email": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 73
+          },
+          "invoice_number": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 2
+          },
+          "new_address": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 31
+          },
+          "order_number": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 465
+          },
+          "payment_method": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 15
+          },
+          "phone": {
+            "precision": 0.96154,
+            "recall": 1.0,
+            "f1": 0.98039,
+            "support": 25
+          },
+          "refund_amount": {
+            "precision": 0.96667,
+            "recall": 0.98305,
+            "f1": 0.97479,
+            "support": 59
+          },
+          "serial_number": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 48
+          }
+        },
+        "ms_per_sentence": 0.0656,
+        "n": 1347
+      }
+    },
+    "bilstm_gpu": {
+      "val_entity_f1": 0.98898,
+      "train_time_sec": 20.6,
+      "device": "cuda",
+      "test": {
+        "precision": 0.99634,
+        "recall": 0.99634,
+        "f1": 0.99634,
+        "support": 1367,
+        "token_accuracy": 0.99945,
+        "per_slot": {
+          "account_type": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 196
+          },
+          "city": {
+            "precision": 0.94118,
+            "recall": 1.0,
+            "f1": 0.9697,
+            "support": 16
+          },
+          "country": {
+            "precision": 1.0,
+            "recall": 0.88,
+            "f1": 0.93617,
+            "support": 25
+          },
+          "customer_name": {
+            "precision": 0.99043,
+            "recall": 0.99519,
+            "f1": 0.99281,
+            "support": 208
+          },
+          "device_model": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 204
+          },
+          "email": {
+            "precision": 0.98649,
+            "recall": 1.0,
+            "f1": 0.9932,
+            "support": 73
+          },
+          "invoice_number": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 2
+          },
+          "new_address": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 31
+          },
+          "order_number": {
+            "precision": 0.99785,
+            "recall": 0.99785,
+            "f1": 0.99785,
+            "support": 465
+          },
+          "payment_method": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 15
+          },
+          "phone": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 25
+          },
+          "refund_amount": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 59
+          },
+          "serial_number": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 48
+          }
+        },
+        "ms_per_sentence": 0.0527,
+        "n": 1347
+      }
+    },
+    "joint": {
+      "test": {
+        "precision": 0.99927,
+        "recall": 0.99927,
+        "f1": 0.99927,
+        "support": 1367,
+        "token_accuracy": 0.99991,
+        "per_slot": {
+          "account_type": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 196
+          },
+          "city": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 16
+          },
+          "country": {
+            "precision": 0.96154,
+            "recall": 1.0,
+            "f1": 0.98039,
+            "support": 25
+          },
+          "customer_name": {
+            "precision": 1.0,
+            "recall": 0.99519,
+            "f1": 0.99759,
+            "support": 208
+          },
+          "device_model": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 204
+          },
+          "email": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 73
+          },
+          "invoice_number": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 2
+          },
+          "new_address": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 31
+          },
+          "order_number": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 465
+          },
+          "payment_method": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 15
+          },
+          "phone": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 25
+          },
+          "refund_amount": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 59
+          },
+          "serial_number": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 48
+          }
+        },
+        "ms_per_sentence": 0.4204,
+        "n": 1347
+      },
+      "device": "cuda"
+    }
+  },
+  "targets": {
+    "bilstm": 0.9
+  },
+  "pass": {
+    "bilstm": true
+  }
+}

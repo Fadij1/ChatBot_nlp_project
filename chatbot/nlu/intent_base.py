@@ -42,6 +42,12 @@ MODEL_CLASSES: dict[str, str] = {
     "sbert_lr": "chatbot.nlu.intent_transformer:SBERTIntentModel",
     "distilbert": "chatbot.nlu.intent_transformer:DistilBERTIntentModel",
     "ensemble": "chatbot.nlu.intent_ensemble:EnsembleIntentModel",
+    # GPU profile (P-G1, spec §18.5)
+    "bigru_gpu": "chatbot.nlu.intent_rnn:RNNIntentModel",
+    "roberta": "chatbot.nlu.intent_hf:HFIntentModel",
+    "deberta": "chatbot.nlu.intent_hf:HFIntentModel",
+    "joint": "chatbot.nlu.joint_model:JointIntentModel",
+    "ensemble_gpu": "chatbot.nlu.intent_ensemble:EnsembleIntentModel",
 }
 
 

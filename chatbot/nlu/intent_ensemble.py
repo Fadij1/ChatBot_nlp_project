@@ -26,9 +26,19 @@ Spec §7.5 M5:
 * Output: :class:`IntentPrediction` (intent, confidence, top-3, is_oos,
   per-member scores).
 
-:func:`load_intent_classifier` returns the production classifier from
-``intent.production_model``: the ensemble, or a single model wrapped as a
-one-member ensemble so callers always get :class:`IntentPrediction` objects.
+GPU profile (spec §18.5, "ensemble_gpu"): the same class named
+``ensemble_gpu``, with the members and start weights of
+``intent.gpu_ensemble_members`` (RoBERTa/DeBERTa + tfidf_svm + bigru_gpu,
+0.6 / 0.2 / 0.2). The members are temperature-calibrated, the weights are
+grid-searched on VAL (step 0.1; ties go to the weights closest to the start
+weights) and the OOS thresholds are re-tuned on the new probabilities
+(``reports/thresholds_gpu.json``).
+
+:func:`load_intent_classifier` returns the production classifier:
+``intent.gpu_production_model`` on the GPU profile when CUDA is present and
+the model is trained, otherwise ``intent.production_model`` (CPU fallback).
+A single model is wrapped as a one-member ensemble so callers always get
+:class:`IntentPrediction` objects.
 """
 
 from __future__ import annotations
@@ -54,6 +64,8 @@ OOS_LABEL = "out_of_scope"
 ENSEMBLE_FILE = "ensemble.json"
 SIM_FILE = "similarity.pkl"
 THRESHOLDS_REPORT = "thresholds.json"
+THRESHOLDS_REPORT_GPU = "thresholds_gpu.json"
+GPU_ENSEMBLE = "ensemble_gpu"
 TOP_K = 3
 
 
@@ -166,8 +178,12 @@ class EnsembleIntentModel(IntentModel):
                  weights: dict[str, float] | None = None) -> None:
         super().__init__(name, cfg)
         ic = self.cfg.get("intent", {})
-        self.member_names: list[str] = list(member_names or (members.keys() if members else ic.get("ensemble_members", [])))
+        default_members: Any = ic.get("gpu_ensemble_members", {}) if self.name == GPU_ENSEMBLE else ic.get("ensemble_members", [])
+        self.member_names: list[str] = list(member_names or (members.keys() if members else default_members))
         self.members: dict[str, IntentModel] = dict(members or {})
+        if weights is None and isinstance(default_members, dict) and not member_names and not members:
+            weights = {n: float(w) for n, w in default_members.items()}
+        self.initial_weights: dict[str, float] = dict(weights or {})   # start point of the weight search
         self.weights: dict[str, float] = dict(weights or {})
         self.thresholds = OOSThresholds(float(ic.get("oos_confidence_threshold", 0.45)),
                                         float(ic.get("oos_similarity_threshold", 0.35)))
@@ -279,7 +295,7 @@ class EnsembleIntentModel(IntentModel):
         if ecfg.get("tune_weights", True) and len(probas) > 1:
             self.weights, weight_f1 = self._tune_weights(probas, val.labels, float(ecfg.get("weight_step", 0.1)))
         else:
-            self.weights = {n: 1.0 for n in probas}
+            self.weights = {n: float(self.initial_weights.get(n, 1.0)) for n in probas}
             weight_f1 = float(f1_score(val.labels, np.asarray(self.labels)[self.combine(probas).argmax(1)], average="macro"))
         proba = self.combine(probas)
 
@@ -292,6 +308,7 @@ class EnsembleIntentModel(IntentModel):
         tf_sims = self.sim.max_sim_tfidf(val.pre)
         self.tfidf_thresholds, tuned_tfidf = tune_thresholds(proba, self.labels, tf_sims, val.labels, conf_grid, sim_grid, default)
         self.train_info = {"members": list(probas), "missing_members": self.missing, "weights": self.weights,
+                           "initial_weights": self.initial_weights,
                            "member_val_macro_f1": member_f1, "val_macro_f1_argmax": round(weight_f1, 5),
                            "similarity_kind": kind, "thresholds": asdict(self.thresholds), **tuned,
                            "tfidf_fallback": {"thresholds": asdict(self.tfidf_thresholds), **tuned_tfidf}}
@@ -324,7 +341,12 @@ class EnsembleIntentModel(IntentModel):
                 continue
             w = {n: c / n_steps for n, c in zip(names, combo)}
             f1 = float(f1_score(gold, labels[self.combine(probas, w).argmax(1)], average="macro"))
-            key = (round(f1, 6), -float(np.std(list(w.values()))))   # ties -> the most even weights
+            if self.initial_weights:   # ties -> the weights closest to the configured start weights
+                total = sum(self.initial_weights.get(n, 0.0) for n in names) or 1.0
+                tie = -sum(abs(w[n] - self.initial_weights.get(n, 0.0) / total) for n in names)
+            else:                      # ties -> the most even weights
+                tie = -float(np.std(list(w.values())))
+            key = (round(f1, 6), tie)
             if best_key is None or key > best_key:
                 best_key, best_w = key, w
         assert best_key is not None
@@ -364,7 +386,8 @@ class EnsembleIntentModel(IntentModel):
     def save_thresholds_report(self, path: Path | None = None) -> Path:
         from chatbot.config import get_path
 
-        path = path or get_path("reports", self.cfg) / THRESHOLDS_REPORT
+        default = THRESHOLDS_REPORT_GPU if self.name == GPU_ENSEMBLE else THRESHOLDS_REPORT
+        path = path or get_path("reports", self.cfg) / default
         return write_json(path, {"oos_confidence_threshold": self.thresholds.confidence,
                                  "oos_similarity_threshold": self.thresholds.similarity,
                                  "similarity_kind": self.sim_kind_tuned,
@@ -374,6 +397,7 @@ class EnsembleIntentModel(IntentModel):
 
     def _save(self, directory: Path) -> None:
         write_json(directory / ENSEMBLE_FILE, {"member_names": self.member_names, "weights": self.weights,
+                                               "initial_weights": self.initial_weights,
                                                "thresholds": asdict(self.thresholds),
                                                "tfidf_thresholds": asdict(self.tfidf_thresholds),
                                                "similarity_kind": self.sim_kind_tuned})
@@ -383,6 +407,7 @@ class EnsembleIntentModel(IntentModel):
     def _load(self, directory: Path) -> None:
         obj = read_json(directory / ENSEMBLE_FILE)
         self.member_names, self.weights = list(obj["member_names"]), dict(obj["weights"])
+        self.initial_weights = dict(obj.get("initial_weights", {}))
         self.thresholds = OOSThresholds(**obj["thresholds"])
         self.tfidf_thresholds = OOSThresholds(**obj.get("tfidf_thresholds", obj["thresholds"]))
         self.sim_kind_tuned = obj.get("similarity_kind", "tfidf")
@@ -405,15 +430,54 @@ class EnsembleIntentModel(IntentModel):
             self.labels = saved_labels
 
 
-def load_intent_classifier(cfg: dict[str, Any] | None = None, profile: str | None = None) -> EnsembleIntentModel:
-    """The production intent classifier (``intent.production_model``) as an :class:`EnsembleIntentModel`.
+def _wrap_single(name: str, base: EnsembleIntentModel, cfg: dict[str, Any]) -> EnsembleIntentModel:
+    """``name`` as a one-member ensemble that reuses ``base``'s tuned OOS thresholds and similarity index."""
+    single = EnsembleIntentModel(name=base.name, cfg=cfg, member_names=[name])
+    single.thresholds, single.tfidf_thresholds = base.thresholds, base.tfidf_thresholds
+    single.sim, single.sim_kind_tuned = base.sim, base.sim_kind_tuned
+    single.load_members()
+    return single
 
-    ``"ensemble"`` loads ``models/intent/ensemble/``; any single model name is
-    wrapped as a one-member ensemble that keeps the tuned OOS thresholds.
+
+def _load_gpu_classifier(cfg: dict[str, Any]) -> EnsembleIntentModel | None:
+    """``intent.gpu_production_model`` (default ``ensemble_gpu``), or None when it cannot be used."""
+    from chatbot import hw
+
+    name = cfg.get("intent", {}).get("gpu_production_model", GPU_ENSEMBLE)
+    if not hw.cuda_available():
+        logger.warning("GPU profile requested but CUDA is unavailable: using the CPU intent classifier")
+        return None
+    try:
+        model = load_intent_model(GPU_ENSEMBLE, cfg=cfg)
+        assert isinstance(model, EnsembleIntentModel)
+    except FileNotFoundError:
+        logger.warning("%s not trained (python scripts/train_all.py --profile gpu --only ensemble_gpu): "
+                       "using the CPU intent classifier", GPU_ENSEMBLE)
+        return None
+    except Exception as exc:  # noqa: BLE001 - fall back to the CPU profile (R6)
+        logger.warning("Loading %s failed (%s): using the CPU intent classifier", GPU_ENSEMBLE, exc)
+        return None
+    return model if name == GPU_ENSEMBLE else _wrap_single(name, model, cfg)
+
+
+def load_intent_classifier(cfg: dict[str, Any] | None = None, profile: str | None = None) -> EnsembleIntentModel:
+    """The production intent classifier as an :class:`EnsembleIntentModel`.
+
+    ``profile`` (default ``hardware.profile``) ``"gpu"`` loads
+    ``intent.gpu_production_model`` from ``models/intent/ensemble_gpu/``; it
+    falls back to the CPU classifier without CUDA or without the trained GPU
+    models. CPU: ``intent.production_model`` — ``"ensemble"`` loads
+    ``models/intent/ensemble/``; any single model name is wrapped as a
+    one-member ensemble that keeps the tuned OOS thresholds.
     """
     from chatbot.config import load_config
 
     cfg = cfg if cfg is not None else load_config()
+    profile = profile or cfg.get("hardware", {}).get("profile", "cpu")
+    if profile == "gpu":
+        gpu = _load_gpu_classifier(cfg)
+        if gpu is not None:
+            return gpu
     name = cfg.get("intent", {}).get("production_model", "ensemble")
     try:
         model = load_intent_model("ensemble", cfg=cfg)
@@ -424,9 +488,5 @@ def load_intent_classifier(cfg: dict[str, Any] | None = None, profile: str | Non
         model.load_members()
         return model
     if name != "ensemble":
-        single = EnsembleIntentModel(cfg=cfg, member_names=[name])
-        single.thresholds, single.tfidf_thresholds = model.thresholds, model.tfidf_thresholds
-        single.sim, single.sim_kind_tuned = model.sim, model.sim_kind_tuned
-        single.load_members()
-        return single
+        return _wrap_single(name, model, cfg)
     return model
