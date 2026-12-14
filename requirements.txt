@@ -1,0 +1,22 @@
+# Nova chatbot — allowed dependencies (spec §2.2).
+# torch is deliberately NOT listed: install the CUDA build first (README → Setup),
+# otherwise pip would replace it with a CPU-only wheel.
+nltk>=3.8.1
+spacy>=3.7
+scikit-learn>=1.3
+numpy
+scipy
+pandas
+gensim>=4.3
+transformers>=4.40
+datasets>=2.18
+evaluate>=0.4
+rouge_score
+sentence-transformers
+accelerate
+# Tokenizer back-ends for DeBERTa-v3 / T5 (see docs/DECISIONS.md)
+sentencepiece
+protobuf
+joblib
+# dev only
+pytest

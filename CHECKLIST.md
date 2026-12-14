@@ -19,19 +19,19 @@ Don't start a phase until the previous phase's ✔ acceptance criteria pass.
 ---
 
 ## P0 — Scaffold
-- [ ] Create the repository layout from §4 (`config/`, `data/{raw,synthetic,processed,kb,eval,mock_backend,sessions,handoff}`, `models/`, `reports/`, `docs/`, `chatbot/…`, `scripts/`, `tests/`)
-- [ ] `requirements.txt` (§2.2; **torch NOT listed**)
-- [ ] `.gitignore`: `.venv/`, `models/`, `data/sessions/`, `data/handoff/`, `data/raw/`, `logs/`, `*.runtime.json`, HF caches
-- [ ] `config/config.json`: the full block from §5 plus the `gpu` block from §18.4, with no comments
-- [ ] `config/company_info.json`: support phone/email/hours (Sun–Thu 9:00–17:00 Cairo), refund window 14 days, warranty 12 months, delivery 2–5 days (Egypt) / 7–14 days (international), product list, `intent_to_kb_docs`, `generic_placeholder_fallbacks`
-- [ ] `config/intents_schema.json`: all 35 intents with their type, required/optional slots, confirm, kb_docs and backend_action (table in §7.11)
-- [ ] `chatbot/config.py`: `load_config()` (cached), `get_path()`, `set_global_seed()`
-- [ ] `chatbot/utils/io.py` (json/jsonl, atomic writes), `seed.py`, `logging_setup.py` (RotatingFileHandler → `logs/chatbot.log`, `mask_pii()`)
-- [ ] README skeleton (with a "Configuration" section that explains the config keys), `docs/DECISIONS.md`
-- ✔ `pip install -r requirements.txt` works and `pytest` runs (0 tests is fine)
+- [x] Create the repository layout from §4 (`config/`, `data/{raw,synthetic,processed,kb,eval,mock_backend,sessions,handoff}`, `models/`, `reports/`, `docs/`, `chatbot/…`, `scripts/`, `tests/`)
+- [x] `requirements.txt` (§2.2; **torch NOT listed**)
+- [x] `.gitignore`: `.venv/`, `models/`, `data/sessions/`, `data/handoff/`, `data/raw/`, `logs/`, `*.runtime.json`, HF caches
+- [x] `config/config.json`: the full block from §5 plus the `gpu` block from §18.4, with no comments
+- [x] `config/company_info.json`: support phone/email/hours (Sun–Thu 9:00–17:00 Cairo), refund window 14 days, warranty 12 months, delivery 2–5 days (Egypt) / 7–14 days (international), product list, `intent_to_kb_docs`, `generic_placeholder_fallbacks`
+- [x] `config/intents_schema.json`: all 35 intents with their type, required/optional slots, confirm, kb_docs and backend_action (table in §7.11)
+- [x] `chatbot/config.py`: `load_config()` (cached), `get_path()`, `set_global_seed()`
+- [x] `chatbot/utils/io.py` (json/jsonl, atomic writes), `seed.py`, `logging_setup.py` (RotatingFileHandler → `logs/chatbot.log`, `mask_pii()`)
+- [x] README skeleton (with a "Configuration" section that explains the config keys), `docs/DECISIONS.md`
+- ✔ (done 2026-12-14: 32 tests pass) `pip install -r requirements.txt` works and `pytest` runs (0 tests is fine)
 
 ## P-G0 — GPU environment (right after P0)
-- [ ] Install the CUDA build of PyTorch in the venv (`pip install torch --index-url https://download.pytorch.org/whl/cu12x`)
+- [x] Install the CUDA build of PyTorch in the venv (torch 2.11.0+cu128) (`pip install torch --index-url https://download.pytorch.org/whl/cu12x`)
 - [ ] `chatbot/hw.py`: `get_device`, `get_amp_dtype`, `setup_backends` (TF32, cudnn.benchmark), `vram_report`, `free_gpu`
 - [ ] `scripts/check_gpu.py`: prints the torch/CUDA versions, device, VRAM and bf16 support, times a 4096² bf16 matmul, then prints "CUDA OK"
 - [ ] `chatbot/training/loop.py`: `train_amp()` with AdamW, warmup + linear decay, autocast, accumulation, clipping, early stopping, best checkpoint, and **OOM recovery** (halve the batch, double accumulation, turn on grad checkpointing, fall back to CPU)

@@ -1,0 +1,120 @@
+# Nova — Customer-Support Chatbot with Human Handoff
+
+NLP course project 1 (Chatbot). **Nova** is a task-oriented support bot for the fictional tech retailer **NovaTech**. It greets the customer and collects their details. It then classifies the request (35 intents), extracts slots (order number, email, device, …), and asks for anything still missing. Policy questions are answered from a knowledge base and simple actions run against a mock backend. When a human is needed, Nova hands the conversation to a customer-care executive along with a ticket and an automatic summary.
+
+The full specification is in [chatbot_project_spec.txt](chatbot_project_spec.txt) and the progress tracker is [CHECKLIST.md](CHECKLIST.md). Every design decision or deviation goes in [docs/DECISIONS.md](docs/DECISIONS.md).
+
+> **Status:** P0 (scaffold) done. Later sections are filled in as each phase lands.
+
+---
+
+## Setup
+
+Requires Python ≥ 3.10 (developed on 3.13) and, for the GPU profile, an NVIDIA GPU (target: RTX 4060 Laptop, 8 GB).
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+# 1) CUDA build of PyTorch FIRST (get the exact command from pytorch.org; cu128 shown)
+pip install torch --index-url https://download.pytorch.org/whl/cu128
+# 2) everything else (torch is intentionally NOT in requirements.txt)
+pip install -r requirements.txt
+python -m spacy download en_core_web_sm
+pytest
+```
+
+Later phases add: `scripts/check_gpu.py`, `scripts/download_resources.py`, `scripts/prepare_data.py`, `scripts/train_all.py`, `scripts/evaluate_all.py`.
+
+### Laptop GPU tips
+- Keep the charger plugged in and use Windows power mode "Best performance".
+- On Optimus laptops, set `python.exe` to "High performance NVIDIA processor".
+- Close GPU-accelerated apps while training, and watch `nvidia-smi -l 2` in another terminal.
+- Set `HF_HOME` to a drive with ≥ 20 GB free.
+
+## Repository layout
+
+```
+config/        config.json (all hyper-parameters), company_info.json, intents_schema.json
+data/          raw/ synthetic/ processed/ kb/ eval/ mock_backend/ sessions/ handoff/
+models/        trained artefacts (git-ignored)
+reports/       evaluation outputs
+docs/          DECISIONS.md, COURSE_MAPPING.md
+chatbot/       the Python package (one sub-package per pipeline stage)
+scripts/       CLIs: data prep, training, evaluation, chat, agent console
+tests/         pytest suite
+```
+
+## Configuration
+
+Every hyper-parameter and threshold is read from `config/config.json`. Nothing is hard-coded (rule R5). JSON allows no comments, so the keys are documented here.
+
+| Key | Meaning |
+|---|---|
+| `seed` | Global seed (42) for `random`, numpy, torch, sklearn and gensim. |
+| `hardware.profile` | `"gpu"` or `"cpu"`. `gpu` falls back to `cpu` with a WARNING when CUDA is missing. |
+| `hardware.device` | `"auto"`, `"cuda"` or `"cpu"`. |
+| `hardware.precision` | `"bf16"`, `"fp16"` or `"fp32"`. RTX 40xx supports bf16; fp16 needs a GradScaler. |
+| `hardware.allow_tf32` | Enable TF32 matmuls/cuDNN on Ampere+ GPUs. |
+| `hardware.vram_gb` | VRAM budget used when sizing batches. |
+| `hardware.dataloader_num_workers` | 0 on Windows; 2–4 on Linux. |
+| `hardware.inference_half_precision` | Run inference in half precision on GPU. |
+| `paths.*` | Folder of each artefact type, relative to the project root (`data`, `models`, `reports`, `raw`, `synthetic`, `processed`, `kb`, `eval`, `mock_backend`, `sessions`, `handoff`, `config_dir`, `docs`, `logs`). Read with `chatbot.config.get_path(key)`. |
+| `logging.*` | Log level, file name, rotation size/backups and `mask_pii` (mask e-mails/phones in logs). |
+| `dataset.hf_name` | Hugging Face id of the Bitext customer-support dataset. |
+| `dataset.local_csv_fallback` | Offline cached copy of the dataset. |
+| `dataset.split` | Stratified train/val/test ratios (80/10/10 by intent). |
+| `preprocessing.lowercase` | Lower-case text for the classical models. |
+| `preprocessing.remove_stopwords_for_classical` | Drop stopwords for TF-IDF/NB models. Transformers always keep them. |
+| `preprocessing.keep_words` | Stopwords that are never removed (negations, wh-words, pronouns). |
+| `preprocessing.normalizer` | `"lemma"`, `"porter"`, `"snowball"`, `"lancaster"` or `"none"`. |
+| `preprocessing.spell_*` | Spelling correction on/off, max edit distance, minimum word length. |
+| `pos.tagger` | `"auto"` picks the best POS tagger by held-out accuracy. |
+| `pos.train_corpus` / `tagset` / `test_ratio` | Tagger training corpus, universal tagset, test split. |
+| `pos.hmm_smoothing_k` | Add-k smoothing for the HMM tagger. |
+| `word2vec.*` | gensim Word2Vec settings (`sg=1` skip-gram, negative sampling, epochs, …). |
+| `intent.production_model` | CPU-profile intent model: `tfidf_svm`, `tfidf_lr`, `nb`, `w2v_lr`, `bigru`, `sbert_lr`, `distilbert` or `ensemble`. |
+| `intent.ensemble_members` | Members of the CPU soft-voting ensemble. |
+| `intent.tfidf` | Word/char n-gram ranges, `min_df`, sublinear TF. |
+| `intent.rnn` | BiGRU hyper-parameters (CPU profile). |
+| `intent.distilbert` | Optional DistilBERT fine-tune (CPU profile only, off by default). |
+| `intent.gpu_production_model` / `gpu_ensemble_members` | GPU-profile ensemble and its member weights. |
+| `intent.oos_confidence_threshold` / `oos_similarity_threshold` | Below these, the message counts as out-of-scope. |
+| `intent.switch_intent_confidence` | Confidence needed to switch intent while collecting slots. |
+| `slots.production_tagger` | `bilstm` or `hmm` (GPU profile: `transformer` / `joint`). |
+| `slots.rnn` | BiLSTM slot-tagger hyper-parameters. |
+| `slots.max_attempts_per_slot` | Invalid answers allowed before escalating. |
+| `similarity.weights` | Weights of the 7 similarity measures. `learn_weights` refits them on held-out questions. |
+| `similarity.lsa_components` | SVD dimensions for LSA. |
+| `kb_qa.*` | Passages/sentences retrieved, minimum answer score, maximum answer length. |
+| `sentiment.hf_model` / `use_transformer` | CPU sentiment model; the lexicon fallback is used when it is disabled or missing. |
+| `sentiment.frustration_weights` | Mix of negative probability, lexicon, CAPS and `!` in the frustration score. |
+| `escalation.always_escalate_intents` | Intents handed to a human once their details are collected. |
+| `escalation.max_consecutive_fallbacks` | Misunderstood turns in a row before handoff. |
+| `escalation.frustration_single_turn` / `frustration_two_turns` | Frustration thresholds (one turn / two turns in a row). |
+| `escalation.low_confidence_sensitive` / `sensitive_intents` | Below this confidence, sensitive intents get a clarifying question first. |
+| `response.max_sentences` | Trim retrieved responses to this many sentences. |
+| `response.randomize_templates` | Pick template variants with the seeded RNG. |
+| `handoff.summary_sentences` | Sentences in the extractive ticket summary. |
+| `handoff.poll_interval_sec` | How often the CLIs poll the message channel. |
+| `gpu.seeds` | Seeds for multi-seed GPU runs (mean ± std reported). |
+| `gpu.word2vec_vector_size` | 300-d word2vec for the GPU RNNs. |
+| `gpu.bigru` / `gpu.bilstm_slots` | Larger RNN settings for the GPU profile. |
+| `gpu.intent_roberta` / `gpu.intent_deberta` | Transformer intent classifiers (LR grid, epochs, warmup, label smoothing, augmentation). |
+| `gpu.slots_bert` / `gpu.joint` | BERT slot tagger and the joint intent+slot model. |
+| `gpu.biencoder` / `gpu.reranker` / `gpu.reader` | Fine-tuned retrieval stack for KB QA. |
+| `gpu.generator` | FLAN-T5 response generator plus its guardrail thresholds. |
+| `gpu.sentiment` / `gpu.summarizer` | GPU sentiment model and DistilBART abstractive summarizer. |
+
+`config/company_info.json` holds the company facts used in responses and the KB: support contacts and hours, policies, products, `intent_to_kb_docs`, Bitext `placeholder_values` and `generic_placeholder_fallbacks`. `config/intents_schema.json` is the single source of truth for canonical slot names and for each intent's type, slots, confirmation, KB docs and backend action.
+
+## Privacy
+
+`data/sessions/` and `data/handoff/` contain customer PII (names, e-mails, phones, transcripts) and are git-ignored. Log files mask e-mails and phone numbers (`s***@gmail.com`, `+2010*****678`).
+
+## Running the bot
+
+*(P9: `scripts/chat.py` and `scripts/agent.py` — two-terminal demo.)*
+
+## Results
+
+*(P10: tables from `reports/SUMMARY.md`.)*

@@ -1,0 +1,168 @@
+{
+  "version": 1,
+  "slots": {
+    "customer_name":     { "kind": "structured" },
+    "email":             { "kind": "structured" },
+    "phone":             { "kind": "structured" },
+    "order_number":      { "kind": "structured" },
+    "invoice_number":    { "kind": "structured" },
+    "new_address":       { "kind": "structured" },
+    "city":              { "kind": "structured" },
+    "country":           { "kind": "structured" },
+    "refund_reason":     { "kind": "free_text" },
+    "refund_amount":     { "kind": "structured" },
+    "payment_method":    { "kind": "structured" },
+    "issue_description": { "kind": "free_text" },
+    "device_model":      { "kind": "structured" },
+    "serial_number":     { "kind": "structured" },
+    "account_type":      { "kind": "enum", "values": ["free", "premium", "business", "student"] },
+    "account_field":     { "kind": "enum", "values": ["name", "email", "phone", "address", "password", "payment_method"] },
+    "change_details":    { "kind": "free_text" },
+    "review_text":       { "kind": "free_text" }
+  },
+  "intents": {
+    "track_order": {
+      "type": "ACTION", "required_slots": ["order_number"], "optional_slots": [],
+      "confirm": false, "kb_docs": ["shipping_and_delivery"], "backend_action": "get_order_status"
+    },
+    "cancel_order": {
+      "type": "ACTION", "required_slots": ["order_number"], "optional_slots": [],
+      "confirm": true, "kb_docs": ["cancellation_policy"], "backend_action": "cancel_order"
+    },
+    "change_order": {
+      "type": "TICKET", "required_slots": ["order_number", "change_details"], "optional_slots": [],
+      "confirm": false, "kb_docs": ["cancellation_policy", "shipping_and_delivery"], "backend_action": null
+    },
+    "change_shipping_address": {
+      "type": "ACTION", "required_slots": ["order_number", "new_address"], "optional_slots": [],
+      "confirm": true, "kb_docs": ["shipping_and_delivery"], "backend_action": "update_address"
+    },
+    "set_up_shipping_address": {
+      "type": "ACTION", "required_slots": ["new_address"], "optional_slots": [],
+      "confirm": true, "kb_docs": ["shipping_and_delivery", "account_management"], "backend_action": "save_default_address"
+    },
+    "check_invoice": {
+      "type": "ACTION", "required_slots": ["order_number"], "optional_slots": [],
+      "confirm": false, "kb_docs": ["invoices_and_billing"], "backend_action": "get_invoice_info"
+    },
+    "get_invoice": {
+      "type": "ACTION", "required_slots": ["order_number"], "optional_slots": [],
+      "confirm": false, "kb_docs": ["invoices_and_billing"], "backend_action": "send_invoice"
+    },
+    "check_cancellation_fee": {
+      "type": "INFO", "required_slots": [], "optional_slots": [],
+      "confirm": false, "kb_docs": ["cancellation_policy"], "backend_action": null
+    },
+    "check_payment_methods": {
+      "type": "INFO", "required_slots": [], "optional_slots": [],
+      "confirm": false, "kb_docs": ["payment_methods"], "backend_action": null
+    },
+    "check_refund_policy": {
+      "type": "INFO", "required_slots": [], "optional_slots": [],
+      "confirm": false, "kb_docs": ["refund_policy", "return_policy"], "backend_action": null
+    },
+    "delivery_options": {
+      "type": "INFO", "required_slots": [], "optional_slots": [],
+      "confirm": false, "kb_docs": ["shipping_and_delivery"], "backend_action": null
+    },
+    "delivery_period": {
+      "type": "INFO", "required_slots": [], "optional_slots": ["order_number"],
+      "confirm": false, "kb_docs": ["shipping_and_delivery"], "backend_action": "get_order_status"
+    },
+    "place_order": {
+      "type": "INFO", "required_slots": [], "optional_slots": ["device_model"],
+      "confirm": false, "kb_docs": ["shipping_and_delivery", "payment_methods"], "backend_action": null
+    },
+    "get_refund": {
+      "type": "TICKET", "required_slots": ["order_number", "refund_reason"], "optional_slots": ["refund_amount"],
+      "confirm": false, "kb_docs": ["refund_policy", "return_policy"], "backend_action": null
+    },
+    "track_refund": {
+      "type": "ACTION", "required_slots": ["order_number"], "optional_slots": [],
+      "confirm": false, "kb_docs": ["refund_policy"], "backend_action": "get_refund_status"
+    },
+    "create_account": {
+      "type": "INFO", "required_slots": [], "optional_slots": [],
+      "confirm": false, "kb_docs": ["account_management"], "backend_action": null
+    },
+    "edit_account": {
+      "type": "TICKET", "required_slots": ["account_field"], "optional_slots": [],
+      "confirm": false, "kb_docs": ["account_management"], "backend_action": null
+    },
+    "switch_account": {
+      "type": "INFO", "required_slots": [], "optional_slots": ["account_type"],
+      "confirm": false, "kb_docs": ["account_management"], "backend_action": null
+    },
+    "delete_account": {
+      "type": "ESCALATE", "required_slots": [], "optional_slots": [],
+      "confirm": false, "kb_docs": ["account_management", "newsletter_and_privacy"], "backend_action": null
+    },
+    "recover_password": {
+      "type": "ACTION", "required_slots": [], "optional_slots": [],
+      "confirm": false, "kb_docs": ["password_and_security"], "backend_action": "send_password_reset",
+      "uses_customer_email": true
+    },
+    "registration_problems": {
+      "type": "TICKET", "required_slots": ["issue_description"], "optional_slots": [],
+      "confirm": false, "kb_docs": ["account_management", "password_and_security"], "backend_action": null
+    },
+    "newsletter_subscription": {
+      "type": "ACTION", "required_slots": [], "optional_slots": [],
+      "confirm": true, "kb_docs": ["newsletter_and_privacy"], "backend_action": "toggle_newsletter",
+      "uses_customer_email": true
+    },
+    "review": {
+      "type": "TICKET", "required_slots": ["review_text"], "optional_slots": [],
+      "confirm": false, "kb_docs": [], "backend_action": null
+    },
+    "contact_customer_service": {
+      "type": "INFO", "required_slots": [], "optional_slots": [],
+      "confirm": false, "kb_docs": ["contact_and_support_hours"], "backend_action": null
+    },
+    "contact_human_agent": {
+      "type": "ESCALATE", "required_slots": [], "optional_slots": [],
+      "confirm": false, "kb_docs": [], "backend_action": null
+    },
+    "complaint": {
+      "type": "ESCALATE", "required_slots": ["issue_description"], "optional_slots": ["order_number"],
+      "confirm": false, "kb_docs": [], "backend_action": null
+    },
+    "payment_issue": {
+      "type": "ESCALATE", "required_slots": ["issue_description"], "optional_slots": ["order_number", "payment_method"],
+      "confirm": false, "kb_docs": ["payment_methods", "invoices_and_billing"], "backend_action": null
+    },
+    "technical_issue": {
+      "type": "TICKET", "required_slots": ["device_model", "issue_description"], "optional_slots": ["serial_number"],
+      "confirm": false, "kb_docs": ["technical_troubleshooting"], "backend_action": null,
+      "kb_tips_first": true
+    },
+    "warranty_claim": {
+      "type": "ESCALATE", "required_slots": ["device_model", "serial_number"], "optional_slots": ["order_number"],
+      "confirm": false, "kb_docs": ["warranty_policy"], "backend_action": null
+    },
+    "greeting": {
+      "type": "META", "required_slots": [], "optional_slots": [],
+      "confirm": false, "kb_docs": [], "backend_action": null
+    },
+    "goodbye": {
+      "type": "META", "required_slots": [], "optional_slots": [],
+      "confirm": false, "kb_docs": [], "backend_action": null
+    },
+    "thanks": {
+      "type": "META", "required_slots": [], "optional_slots": [],
+      "confirm": false, "kb_docs": [], "backend_action": null
+    },
+    "affirm": {
+      "type": "META", "required_slots": [], "optional_slots": [],
+      "confirm": false, "kb_docs": [], "backend_action": null
+    },
+    "deny": {
+      "type": "META", "required_slots": [], "optional_slots": [],
+      "confirm": false, "kb_docs": [], "backend_action": null
+    },
+    "out_of_scope": {
+      "type": "META", "required_slots": [], "optional_slots": [],
+      "confirm": false, "kb_docs": [], "backend_action": null
+    }
+  }
+}

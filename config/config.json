@@ -1,0 +1,286 @@
+{
+  "seed": 42,
+  "hardware": {
+    "profile": "gpu",
+    "device": "auto",
+    "precision": "bf16",
+    "allow_tf32": true,
+    "vram_gb": 8,
+    "dataloader_num_workers": 0,
+    "inference_half_precision": true
+  },
+  "paths": {
+    "data": "data",
+    "models": "models",
+    "reports": "reports",
+    "raw": "data/raw",
+    "synthetic": "data/synthetic",
+    "processed": "data/processed",
+    "kb": "data/kb",
+    "eval": "data/eval",
+    "mock_backend": "data/mock_backend",
+    "sessions": "data/sessions",
+    "handoff": "data/handoff",
+    "config_dir": "config",
+    "docs": "docs",
+    "logs": "logs"
+  },
+  "logging": {
+    "level": "INFO",
+    "file": "chatbot.log",
+    "max_bytes": 2000000,
+    "backup_count": 3,
+    "mask_pii": true
+  },
+  "dataset": {
+    "hf_name": "bitext/Bitext-customer-support-llm-chatbot-training-dataset",
+    "local_csv_fallback": "data/raw/bitext.csv",
+    "split": { "train": 0.8, "val": 0.1, "test": 0.1, "stratify_by": "intent" }
+  },
+  "preprocessing": {
+    "lowercase": true,
+    "remove_stopwords_for_classical": true,
+    "keep_words": ["not", "no", "nor", "don't", "can't", "won't", "didn't", "isn't",
+                   "wasn't", "haven't", "hasn't", "doesn't", "what", "when", "where",
+                   "why", "how", "which", "who", "my", "me", "i"],
+    "normalizer": "lemma",
+    "spell_correction": true,
+    "spell_max_edit_distance": 2,
+    "spell_min_word_len": 4
+  },
+  "pos": {
+    "tagger": "auto",
+    "train_corpus": "treebank+brown_news",
+    "tagset": "universal",
+    "test_ratio": 0.1,
+    "hmm_smoothing_k": 0.01
+  },
+  "word2vec": {
+    "vector_size": 100,
+    "window": 5,
+    "min_count": 2,
+    "sg": 1,
+    "negative": 5,
+    "epochs": 15,
+    "workers": 4
+  },
+  "intent": {
+    "production_model": "ensemble",
+    "ensemble_members": ["tfidf_svm", "bigru", "sbert_lr"],
+    "tfidf": {
+      "word_ngram_range": [1, 2],
+      "char_ngram_range": [2, 5],
+      "min_df": 2,
+      "sublinear_tf": true
+    },
+    "rnn": {
+      "embedding_dim": 100,
+      "hidden_dim": 128,
+      "num_layers": 1,
+      "bidirectional": true,
+      "cell": "gru",
+      "dropout": 0.3,
+      "lr": 0.001,
+      "batch_size": 64,
+      "epochs": 12,
+      "patience": 3,
+      "clip_grad_norm": 5.0,
+      "max_len": 40,
+      "init_from_word2vec": true
+    },
+    "distilbert": {
+      "enabled": false,
+      "epochs": 2,
+      "lr": 5e-5,
+      "batch_size": 16,
+      "max_len": 64,
+      "train_subset": 8000
+    },
+    "gpu_production_model": "ensemble_gpu",
+    "gpu_ensemble_members": { "roberta": 0.6, "tfidf_svm": 0.2, "bigru": 0.2 },
+    "oos_confidence_threshold": 0.45,
+    "oos_similarity_threshold": 0.35,
+    "switch_intent_confidence": 0.80
+  },
+  "slots": {
+    "production_tagger": "bilstm",
+    "rnn": {
+      "embedding_dim": 100,
+      "hidden_dim": 128,
+      "dropout": 0.3,
+      "lr": 0.001,
+      "batch_size": 32,
+      "epochs": 15,
+      "patience": 3,
+      "clip_grad_norm": 5.0
+    },
+    "max_attempts_per_slot": 3
+  },
+  "similarity": {
+    "weights": {
+      "char": 0.05,
+      "term": 0.10,
+      "tfidf": 0.25,
+      "lsa": 0.10,
+      "wordnet": 0.05,
+      "w2v": 0.15,
+      "sbert": 0.30
+    },
+    "learn_weights": true,
+    "lsa_components": 150
+  },
+  "kb_qa": {
+    "top_k_passages": 3,
+    "top_k_sentences": 2,
+    "min_answer_score": 0.40,
+    "max_answer_sentences": 3
+  },
+  "sentiment": {
+    "hf_model": "distilbert/distilbert-base-uncased-finetuned-sst-2-english",
+    "use_transformer": true,
+    "frustration_weights": { "neg_prob": 0.6, "lexicon": 0.2, "caps": 0.1, "exclaim": 0.1 }
+  },
+  "escalation": {
+    "always_escalate_intents": ["contact_human_agent", "complaint", "payment_issue", "warranty_claim"],
+    "max_consecutive_fallbacks": 2,
+    "frustration_single_turn": 0.90,
+    "frustration_two_turns": 0.75,
+    "low_confidence_sensitive": 0.60,
+    "sensitive_intents": ["delete_account", "get_refund", "cancel_order", "payment_issue"]
+  },
+  "response": { "max_sentences": 6, "randomize_templates": true },
+  "handoff": { "summary_sentences": 3, "poll_interval_sec": 1.0 },
+  "gpu": {
+    "seeds": [42, 1337, 2026],
+    "word2vec_vector_size": 300,
+    "bigru": {
+      "embedding_dim": 300,
+      "hidden_dim": 256,
+      "num_layers": 2,
+      "dropout": 0.35,
+      "batch_size": 128,
+      "epochs": 25,
+      "patience": 4,
+      "lr": 0.001,
+      "clip_grad_norm": 5.0
+    },
+    "bilstm_slots": {
+      "embedding_dim": 300,
+      "hidden_dim": 256,
+      "num_layers": 2,
+      "dropout": 0.35,
+      "batch_size": 64,
+      "epochs": 25,
+      "patience": 4,
+      "lr": 0.001,
+      "clip_grad_norm": 5.0
+    },
+    "intent_roberta": {
+      "model": "FacebookAI/roberta-base",
+      "max_len": 64,
+      "batch_size": 32,
+      "grad_accum": 1,
+      "lr_grid": [1e-5, 2e-5, 3e-5],
+      "epochs": 6,
+      "patience": 2,
+      "warmup_ratio": 0.06,
+      "weight_decay": 0.01,
+      "label_smoothing": 0.1,
+      "augment_prob": 0.3,
+      "gradient_checkpointing": false
+    },
+    "intent_deberta": {
+      "enabled": false,
+      "model": "microsoft/deberta-v3-base",
+      "max_len": 64,
+      "batch_size": 16,
+      "grad_accum": 2,
+      "lr_grid": [1e-5, 2e-5, 3e-5],
+      "epochs": 6,
+      "patience": 2,
+      "warmup_ratio": 0.1,
+      "weight_decay": 0.01,
+      "label_smoothing": 0.1,
+      "augment_prob": 0.3,
+      "precision": "bf16"
+    },
+    "slots_bert": {
+      "model": "google-bert/bert-base-cased",
+      "max_len": 96,
+      "batch_size": 32,
+      "grad_accum": 1,
+      "lr_grid": [2e-5, 3e-5, 5e-5],
+      "epochs": 8,
+      "patience": 2,
+      "warmup_ratio": 0.1,
+      "weight_decay": 0.01,
+      "dynamic_refill": true
+    },
+    "joint": {
+      "encoder": "google-bert/bert-base-cased",
+      "max_len": 96,
+      "batch_size": 32,
+      "lr": 3e-5,
+      "epochs": 8,
+      "patience": 2,
+      "slot_loss_weight": 1.0,
+      "dropout": 0.1,
+      "warmup_ratio": 0.1
+    },
+    "biencoder": {
+      "model": "sentence-transformers/all-mpnet-base-v2",
+      "max_seq_length": 128,
+      "batch_size": 32,
+      "epochs": 2,
+      "lr": 2e-5,
+      "warmup_ratio": 0.1,
+      "n_paraphrase_pairs": 30000,
+      "n_instr_response_pairs": 20000,
+      "use_hard_negatives": true,
+      "hybrid_weight_dense": 0.7
+    },
+    "reranker": {
+      "model": "cross-encoder/ms-marco-MiniLM-L6-v2",
+      "finetune": true,
+      "epochs": 2,
+      "lr": 2e-5,
+      "batch_size": 16,
+      "rerank_top_n": 20,
+      "keep_top_k": 3
+    },
+    "reader": {
+      "model": "deepset/roberta-base-squad2",
+      "max_seq_len": 384,
+      "doc_stride": 128,
+      "min_span_score": 0.25,
+      "top_k_passages": 3
+    },
+    "generator": {
+      "enabled": true,
+      "model": "google/flan-t5-base",
+      "max_source_len": 128,
+      "max_target_len": 256,
+      "batch_size": 8,
+      "grad_accum": 4,
+      "lr": 3e-4,
+      "epochs": 3,
+      "patience": 1,
+      "precision": "bf16",
+      "gradient_checkpointing": true,
+      "num_beams": 4,
+      "no_repeat_ngram_size": 3,
+      "max_new_tokens": 200,
+      "val_generate_samples": 500,
+      "use_for_types": ["INFO"],
+      "min_similarity_to_retrieved": 0.5
+    },
+    "sentiment": { "model": "cardiffnlp/twitter-roberta-base-sentiment-latest" },
+    "summarizer": {
+      "model": "sshleifer/distilbart-cnn-12-6",
+      "min_length": 30,
+      "max_length": 90,
+      "num_beams": 4,
+      "device": "cuda"
+    }
+  }
+}
