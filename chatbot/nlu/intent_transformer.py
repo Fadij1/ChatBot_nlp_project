@@ -15,7 +15,9 @@ end to end for sequence classification.
   ``intent.distilbert.enabled``): ``distilbert-base-uncased`` +
   ``AutoModelForSequenceClassification``, fine-tuned with
   :func:`chatbot.training.loop.train_amp` (AdamW, warmup + linear decay,
-  bf16 autocast on CUDA) on a stratified ``train_subset``. On the GPU profile
+  bf16 autocast on CUDA) on a stratified ``train_subset``. It is skipped
+  automatically without CUDA unless ``--force-distilbert`` is given
+  (:func:`distilbert_plan`). On the GPU profile
   the fine-tuned RoBERTa / DeBERTa models of P-G1 replace it.
 
 Both use ``PreprocessedText.text_for_neural`` (spell-corrected, lowercase,
@@ -136,6 +138,24 @@ class SBERTIntentModel(IntentModel):
 
 # --- DistilBERT (optional) ---------------------------------------------------------------
 
+def distilbert_plan(cfg: dict[str, Any], force: bool = False, cuda: bool | None = None) -> tuple[bool, str]:
+    """Whether the training pipeline should fine-tune DistilBERT, and why (spec §7.5 M4b).
+
+    ``force`` (``train_all.py --force-distilbert``) trains it even when it is
+    disabled in the config or no GPU is present; otherwise it needs
+    ``intent.distilbert.enabled`` and CUDA.
+    """
+    if force:
+        return True, "forced with --force-distilbert"
+    if not cfg.get("intent", {}).get("distilbert", {}).get("enabled", False):
+        return False, "intent.distilbert.enabled is false"
+    if cuda is None:
+        cuda = hw.cuda_available()
+    if not cuda:
+        return False, "no CUDA device (pass --force-distilbert to fine-tune on the CPU)"
+    return True, "enabled, CUDA available"
+
+
 class _TextDataset(torch.utils.data.Dataset):
     def __init__(self, texts: list[str], labels: list[int]) -> None:
         self.texts, self.labels = texts, labels
@@ -156,7 +176,8 @@ class DistilBERTIntentModel(IntentModel):
         super().__init__(name, cfg)
         self.hp: dict[str, Any] = {"model": "distilbert/distilbert-base-uncased", "epochs": 2, "lr": 5e-5,
                                    "batch_size": 16, "max_len": 64, "train_subset": 8000, "warmup_ratio": 0.1,
-                                   "weight_decay": 0.01, "patience": 1, "clip_grad_norm": 1.0}
+                                   "weight_decay": 0.01, "patience": 1, "clip_grad_norm": 1.0,
+                                   "predict_batch_size": 128}
         self.hp.update(self.cfg.get("intent", {}).get("distilbert", {}))
         self.tokenizer: Any = None
         self.net: Any = None
@@ -215,7 +236,8 @@ class DistilBERTIntentModel(IntentModel):
         return self
 
     @torch.inference_mode()
-    def predict_proba(self, pre: Sequence[Any], batch_size: int = 128) -> np.ndarray:
+    def predict_proba(self, pre: Sequence[Any], batch_size: int | None = None) -> np.ndarray:
+        batch_size = int(batch_size or self.hp.get("predict_batch_size", 128))
         if self.net is None:
             raise RuntimeError("distilbert is not fitted")
         if len(pre) == 0:

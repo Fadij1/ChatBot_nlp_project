@@ -15,7 +15,8 @@ Steps implemented so far (later phases add theirs to ``STEPS``):
                   sample, sentence-vector demo -> models/w2v_*.model,
                   reports/w2v.json
    5. intent      intent models nb, tfidf_lr, tfidf_svm, w2v_lr, simple_rnn,
-                  bigru, sbert_lr (+ distilbert if enabled) -> models/intent/<name>/,
+                  bigru, sbert_lr (+ distilbert if enabled and CUDA is present,
+                  or with --force-distilbert) -> models/intent/<name>/,
                   clean + noisy test scores -> reports/intent_models.csv
    6. ensemble    soft-voting ensemble: weights + OOS thresholds tuned on val
                   -> models/intent/ensemble/, reports/thresholds.json,
@@ -58,6 +59,7 @@ from chatbot.evaluation.eval_intent import (  # noqa: E402
 from chatbot.hw import free_gpu, get_device  # noqa: E402
 from chatbot.nlu.intent_base import IntentData, create_intent_model, intent_models_dir, load_split  # noqa: E402
 from chatbot.nlu.intent_ensemble import EnsembleIntentModel, load_intent_classifier  # noqa: E402
+from chatbot.nlu.intent_transformer import distilbert_plan  # noqa: E402
 from chatbot.preprocessing.preprocessor import SPELL_VOCAB_FILE, Preprocessor  # noqa: E402
 from chatbot.preprocessing.spell import SpellCorrector, default_corpus  # noqa: E402
 from chatbot.representation import word2vec as w2v  # noqa: E402
@@ -228,8 +230,13 @@ def _intent_splits(cfg: dict[str, Any]) -> dict[str, IntentData]:
 def intent_model_names(cfg: dict[str, Any]) -> list[str]:
     ic = cfg.get("intent", {})
     names = list(ic.get("train_models", ["nb", "tfidf_lr", "tfidf_svm", "w2v_lr", "simple_rnn", "bigru", "sbert_lr"]))
-    if ic.get("distilbert", {}).get("enabled", False) and "distilbert" not in names:
+    names = [n for n in names if n != "distilbert"]
+    train_it, why = distilbert_plan(cfg, force=bool(ic.get("distilbert", {}).get("force", False)))
+    if train_it:
         names.append("distilbert")
+    elif ic.get("distilbert", {}).get("enabled", False):
+        logger.warning("distilbert skipped: %s", why)
+        print(f"  distilbert  SKIPPED: {why}")
     return names
 
 
@@ -352,6 +359,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--skip", nargs="+", choices=list(STEPS), default=[], help="skip these steps")
     p.add_argument("--profile", choices=["cpu", "gpu"], default=None,
                    help="training profile (default: config hardware.profile); no GPU step yet")
+    p.add_argument("--force-distilbert", action="store_true",
+                   help="intent step: also fine-tune DistilBERT, even if disabled in the config or without a GPU")
     p.add_argument("--debug", action="store_true", help="DEBUG logging on the console")
     return p.parse_args(argv)
 
@@ -362,6 +371,8 @@ def main(argv: list[str] | None = None) -> int:
     cfg = load_config()
     if args.profile:
         cfg.setdefault("hardware", {})["profile"] = args.profile
+    if args.force_distilbert:
+        cfg.setdefault("intent", {}).setdefault("distilbert", {})["force"] = True
     set_global_seed(cfg.get("seed", 42))
     steps = [s for s in (args.only or list(STEPS)) if s not in args.skip]
     failures = 0

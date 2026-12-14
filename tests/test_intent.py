@@ -365,3 +365,81 @@ def test_production_classifier_on_real_messages() -> None:
     preds = clf.predict_intents([pre.process(t) for t in cases])
     got = {t: p.intent for t, p in zip(cases, preds)}
     assert sum(got[t] == want for t, want in cases.items()) >= 5, got
+
+
+# --- class weights (spec §14) ---------------------------------------------------------
+
+def test_class_weight_tensor() -> None:
+    from chatbot.nlu.intent_rnn import class_weight_tensor
+
+    labels = [0] * 100 + [1] * 25
+    assert class_weight_tensor(labels, 2, "none") is None
+    sq = class_weight_tensor(labels, 2, "sqrt_inv")
+    bal = class_weight_tensor(labels, 2, "balanced")
+    assert sq is not None and bal is not None
+    assert torch.isclose(sq[1] / sq[0], torch.tensor(2.0)) and torch.isclose(bal[1] / bal[0], torch.tensor(4.0))
+    assert torch.isclose(sq.mean(), torch.tensor(1.0)) and torch.isclose(bal.mean(), torch.tensor(1.0))
+    with pytest.raises(ValueError):
+        class_weight_tensor(labels, 2, "bogus")
+
+
+def test_class_weights_change_loss_but_not_state_dict() -> None:
+    torch.manual_seed(0)
+    net = RNNClassifier(20, 2, embedding_dim=8, hidden_dim=6)
+    batch = collate([([4, 5], 0), ([6], 1)])
+    plain = net(**batch)["loss"].item()
+    net.set_class_weights(torch.tensor([1.0, 5.0]))
+    assert net(**batch)["loss"].item() != pytest.approx(plain)
+    assert "class_weights" not in net.state_dict()          # training-only, checkpoints unchanged
+
+
+def test_bigru_records_class_weights(bigru) -> None:
+    w = bigru.train_info["class_weights"]
+    assert w is not None and len(w) == len(bigru.labels)
+
+
+# --- DistilBERT -----------------------------------------------------------------------
+
+def test_distilbert_plan() -> None:
+    from chatbot.nlu.intent_transformer import distilbert_plan
+
+    off = {"intent": {"distilbert": {"enabled": False}}}
+    on = {"intent": {"distilbert": {"enabled": True}}}
+    assert distilbert_plan(off, cuda=True)[0] is False
+    assert distilbert_plan(on, cuda=True)[0] is True
+    ok, why = distilbert_plan(on, cuda=False)
+    assert ok is False and "--force-distilbert" in why
+    assert distilbert_plan(off, force=True, cuda=False)[0] is True
+
+
+def test_train_all_distilbert_flag() -> None:
+    import importlib.util
+    from pathlib import Path
+
+    spec = importlib.util.spec_from_file_location("train_all", Path(__file__).resolve().parents[1] / "scripts" / "train_all.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)  # type: ignore[union-attr]
+    assert mod.parse_args(["--force-distilbert"]).force_distilbert is True
+    c = {"intent": {"train_models": ["nb", "distilbert"], "distilbert": {"enabled": False}}}
+    assert mod.intent_model_names(c) == ["nb"]
+    c["intent"]["distilbert"]["force"] = True
+    assert mod.intent_model_names(c) == ["nb", "distilbert"]
+
+
+@pytest.mark.slow
+def test_distilbert_tiny_fit(cfg: dict, train: IntentData, val: IntentData, tmp_path) -> None:
+    from chatbot.nlu.intent_transformer import DistilBERTIntentModel
+
+    c = copy.deepcopy(cfg)
+    c["intent"]["distilbert"].update({"epochs": 1, "train_subset": None, "batch_size": 16})
+    try:
+        from transformers import AutoTokenizer
+
+        AutoTokenizer.from_pretrained(c["intent"]["distilbert"]["model"], local_files_only=True)
+    except Exception:  # noqa: BLE001
+        pytest.skip("DistilBERT not downloaded (scripts/download_resources.py)")
+    model = DistilBERTIntentModel(cfg=c).fit(train, val)
+    proba = model.predict_proba(val.pre)
+    assert proba.shape == (len(val), 4) and np.allclose(proba.sum(axis=1), 1.0, atol=1e-4)
+    model.save(tmp_path / "db")
+    assert np.allclose(load_intent_model(tmp_path / "db", c).predict_proba(val.pre), proba, atol=1e-4)

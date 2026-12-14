@@ -1,5 +1,5 @@
 {
-  "oos_confidence_threshold": 0.5,
+  "oos_confidence_threshold": 0.4,
   "oos_similarity_threshold": 0.4,
   "similarity_kind": "sbert",
   "tfidf_fallback": {
@@ -7,9 +7,9 @@
     "similarity": 0.6
   },
   "weights": {
-    "tfidf_svm": 0.4,
-    "bigru": 0.3,
-    "sbert_lr": 0.3
+    "tfidf_svm": 0.0,
+    "bigru": 0.5,
+    "sbert_lr": 0.5
   },
   "members": [
     "tfidf_svm",
@@ -17,7 +17,7 @@
     "sbert_lr"
   ],
   "val": {
-    "val_macro_f1": 0.977015,
-    "val_oos_recall": 1.0
+    "val_macro_f1": 0.977827,
+    "val_oos_recall": 0.956522
   }
 }

@@ -17,7 +17,10 @@ Model (spec §7.5 M3), built from ``intent.rnn`` (and ``intent.simple_rnn``):
 * Pooling ``last_max``: concat [final forward hidden, final backward hidden,
   max-pool over time] -> dropout 0.3 -> Linear(n_labels). ``last`` uses only the
   final hidden state (the classic many-to-one read-out).
-* CrossEntropy, Adam (AdamW with weight decay 0), lr 1e-3, batch 64, up to 12
+* Class-weighted CrossEntropy (``class_weights``: ``sqrt_inv`` = 1/sqrt(freq),
+  ``balanced`` = 1/freq, both normalized to mean 1, or ``none``): the synthetic
+  META intents have ~200 training rows against ~790 for the Bitext intents
+  (spec §14). Adam (AdamW with weight decay 0), lr 1e-3, batch 64, up to 12
   epochs, early stopping on val macro-F1 (patience 3), ``clip_grad_norm_(5.0)``.
   Training goes through :func:`chatbot.training.loop.train_amp`, so it runs on
   CUDA with bf16 autocast when available and falls back to the CPU (rule R4).
@@ -100,6 +103,12 @@ class RNNClassifier(nn.Module):
         n_feat = hidden_dim * dirs * (2 if pooling == "last_max" else 1)
         self.dropout = nn.Dropout(dropout)
         self.out = nn.Linear(n_feat, n_labels)
+        # training-only loss weights; not part of the saved state dict
+        self.register_buffer("class_weights", torch.ones(n_labels), persistent=False)
+
+    def set_class_weights(self, weights: torch.Tensor | None) -> None:
+        w = torch.ones_like(self.class_weights) if weights is None else weights.to(self.class_weights)
+        self.class_weights.copy_(w)
 
     def forward(self, ids: torch.Tensor, lengths: torch.Tensor, labels: torch.Tensor | None = None) -> Any:
         emb = self.embedding(ids)
@@ -116,7 +125,7 @@ class RNNClassifier(nn.Module):
         logits = self.out(self.dropout(torch.cat(feats, dim=1)))
         if labels is None:
             return logits
-        return {"loss": F.cross_entropy(logits.float(), labels), "logits": logits}
+        return {"loss": F.cross_entropy(logits.float(), labels, weight=self.class_weights.float()), "logits": logits}
 
 
 class _Encoded(Dataset):
@@ -147,6 +156,22 @@ def _macro_f1_metric(model: nn.Module, loader: DataLoader, device: torch.device)
         gold.append(batch["labels"])
     y_pred, y_true = torch.cat(preds).numpy(), torch.cat(gold).numpy()
     return {"metric": float(f1_score(y_true, y_pred, average="macro")), "accuracy": float((y_pred == y_true).mean())}
+
+
+def class_weight_tensor(labels: Sequence[int], n_labels: int, kind: str) -> torch.Tensor | None:
+    """Loss weights per class: ``sqrt_inv`` (1/sqrt(freq)), ``balanced`` (1/freq) or ``none`` (None)."""
+    if kind in ("none", "", None):
+        return None
+    if kind == "sqrt_inv":
+        from chatbot.training.hf_utils import class_weights_sqrt_inv
+
+        return class_weights_sqrt_inv(labels, n_labels)
+    if kind == "balanced":   # sklearn's n / (k * count), rescaled to mean 1
+        counts = np.bincount(np.asarray(labels, dtype=np.int64), minlength=n_labels).astype(np.float64)
+        w = np.where(counts > 0, 1.0 / np.maximum(counts, 1.0), 0.0)
+        w[counts == 0] = w.max()
+        return torch.tensor(w / w[counts > 0].mean(), dtype=torch.float32)
+    raise ValueError(f"class_weights must be 'sqrt_inv', 'balanced' or 'none', got {kind!r}")
 
 
 def init_from_vectors(embedding: nn.Embedding, vocab: Sequence[str], kv: Any, seed: int = 42) -> int:
@@ -195,7 +220,8 @@ class RNNIntentModel(IntentModel):
         hp: dict[str, Any] = {"embedding_dim": 100, "hidden_dim": 128, "num_layers": 1, "bidirectional": True,
                               "cell": "gru", "dropout": 0.3, "lr": 1e-3, "batch_size": 64, "epochs": 12,
                               "patience": 3, "clip_grad_norm": 5.0, "max_len": 40, "init_from_word2vec": True,
-                              "min_freq": 2, "pooling": "last_max", "weight_decay": 0.0, "amp": True}
+                              "min_freq": 2, "pooling": "last_max", "weight_decay": 0.0, "amp": True,
+                              "class_weights": "sqrt_inv", "predict_batch_size": 512}
         hp.update(ic.get("rnn", {}))
         if name != "bigru":
             hp.update(ic.get(name, {}))
@@ -242,6 +268,8 @@ class RNNIntentModel(IntentModel):
             logger.info("[%s] %d/%d embedding rows initialized from word2vec", self.name, n_init, len(self.vocab))
 
         train_ds = _Encoded(self._encode(train.pre), [label_index[y] for y in train.labels])
+        weights = class_weight_tensor(train_ds.labels, len(self.labels), str(hp.get("class_weights", "none")))
+        self.net.set_class_weights(weights)
         val_ds = _Encoded(self._encode(val.pre), [label_index.get(y, 0) for y in val.labels])
         loop_cfg = LoopConfig.from_dicts(self.name, hp, self.cfg.get("hardware", {}), seed=seed, save_best=False,
                                          weight_decay=float(hp.get("weight_decay", 0.0)), warmup_ratio=0.0)
@@ -251,13 +279,15 @@ class RNNIntentModel(IntentModel):
         self.net.eval()
         self.train_info = {"val_macro_f1": round(result.best_metric, 5), "best_epoch": result.best_epoch,
                            "epochs_run": result.epochs_run, "device": result.device, "peak_vram_gb": round(result.peak_vram_gb, 3),
-                           "vocab_size": len(self.vocab), "w2v_init_rows": n_init, "hyper_parameters": hp,
+                           "vocab_size": len(self.vocab), "w2v_init_rows": n_init,
+                           "class_weights": None if weights is None else [round(float(w), 4) for w in weights], "hyper_parameters": hp,
                            "history": [{k: r[k] for k in ("epoch", "train_loss", "val_metric", "epoch_time_sec")} for r in result.history],
                            "fit_seconds": round(time.perf_counter() - t0, 2)}
         return self
 
     @torch.inference_mode()
-    def predict_proba(self, pre: Sequence[Any], batch_size: int = 512) -> np.ndarray:
+    def predict_proba(self, pre: Sequence[Any], batch_size: int | None = None) -> np.ndarray:
+        batch_size = int(batch_size or self.hp.get("predict_batch_size", 512))
         if self.net is None:
             raise RuntimeError(f"{self.name} is not fitted")
         if len(pre) == 0:

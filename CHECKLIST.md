@@ -91,7 +91,7 @@ Don't start a phase until the previous phase's ✔ acceptance criteria pass.
 - [x] `nlu/intent_ensemble.py`: soft voting, OOS detection, threshold tuning → `reports/thresholds.json`, `IntentPrediction`
 - [x] `reports/intent_models.csv` (clean + noisy, timings); ensemble within 0.5 F1 of the best single model, otherwise switch and log
 - [x] `tests/test_intent.py`
-- ✔ (done 2026-12-14: 300 tests pass, slow included) E2 CPU targets met by the ensemble: macro-F1 0.9715 clean, 0.9620 noisy, OOS recall 0.80 (P 1.00). The ensemble beats the best member on val (0.9770 vs sbert_lr 0.9692), so it stays the production model. DistilBERT is implemented but off (`intent.distilbert.enabled`); P-G1 replaces it with RoBERTa. Also `evaluation/eval_intent.py` and train_all steps `intent` + `ensemble` (D-035, D-036)
+- ✔ (done 2026-12-15: 306 tests pass, slow included) E2 CPU targets met by the ensemble: macro-F1 0.9866 clean, 0.9670 noisy, OOS recall 0.90 (P 1.00). The ensemble beats the best member on val (0.9778 vs sbert_lr 0.9692), so it stays the production model. RNNs use class-weighted CE (§14). DistilBERT was trained once with `--force-distilbert` (0.9732 clean) and stays disabled in the config; P-G1 replaces it. The README explains the transformer encoder (M4). Also `evaluation/eval_intent.py` and train_all steps `intent` + `ensemble` (D-035..D-037)
 
 ## P-G1 — Transformer intent models (after P4)
 - [ ] Special mask tokens `[ORDER] [EMAIL] …` + `resize_token_embeddings`; max_len = p99 rounded to a multiple of 8

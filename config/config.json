@@ -47,7 +47,8 @@
     "sbert_model": "sentence-transformers/all-MiniLM-L6-v2",
     "hf_models_cpu": {
       "sbert": "resources.sbert_model",
-      "sentiment_cpu": "sentiment.hf_model"
+      "sentiment_cpu": "sentiment.hf_model",
+      "intent_distilbert": "intent.distilbert.model"
     },
     "hf_models_gpu": {
       "intent_roberta": "gpu.intent_roberta.model",
@@ -160,7 +161,9 @@
       "min_freq": 2,
       "pooling": "last_max",
       "weight_decay": 0.0,
-      "amp": true
+      "amp": true,
+      "class_weights": "sqrt_inv",
+      "predict_batch_size": 512
     },
     "train_models": ["nb", "tfidf_lr", "tfidf_svm", "w2v_lr", "simple_rnn", "bigru", "sbert_lr"],
     "classical": { "C_grid": [0.1, 0.5, 1, 2, 5], "alpha_grid": [0.1, 0.5, 1.0], "max_iter": 3000,
@@ -174,6 +177,8 @@
                   "max_gap_to_best_member": 0.005 },
     "distilbert": {
       "enabled": false,
+      "model": "distilbert/distilbert-base-uncased",
+      "predict_batch_size": 128,
       "epochs": 2,
       "lr": 5e-5,
       "batch_size": 16,

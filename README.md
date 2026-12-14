@@ -108,12 +108,12 @@ Every hyper-parameter and threshold is read from `config/config.json`. Nothing i
 | `intent.tfidf` | Word/char n-gram ranges, `min_df`, sublinear TF. |
 | `intent.train_models` | Intent models the `intent` training step builds (`distilbert` is added when enabled). |
 | `intent.classical` | TF-IDF / NB models: `C_grid` (LR and SVM), `alpha_grid` (NB), `max_iter`, SVM calibration folds, `class_weight` (`balanced`), `nb_fit_prior` (false = uniform priors), `n_jobs` of the grid search. Also used by `w2v_lr`. |
-| `intent.rnn` | BiGRU hyper-parameters (CPU profile): sizes, dropout, lr, batch, epochs, patience, clipping, `max_len`, `init_from_word2vec`, `min_freq` (vocabulary), `pooling` (`last_max` = final states + max-pool; `last`), `weight_decay` (0 = Adam), `amp` (bf16 autocast on CUDA). |
+| `intent.rnn` | BiGRU hyper-parameters (CPU profile): sizes, dropout, lr, batch, epochs, patience, clipping, `max_len`, `init_from_word2vec`, `min_freq` (vocabulary), `pooling` (`last_max` = final states + max-pool; `last`), `weight_decay` (0 = Adam), `amp` (bf16 autocast on CUDA), `class_weights` (`sqrt_inv`, `balanced` or `none`), `predict_batch_size`. |
 | `intent.simple_rnn` | Overrides of `intent.rnn` for the plain-RNN comparison model (unidirectional `nn.RNN`, last state). |
 | `intent.w2v` | `vectors`: which saved word2vec model `w2v_lr` averages (`sg`, `cbow`). |
 | `intent.sbert_lr` | `C_grid` of the LR on SBERT embeddings (unit-length vectors need larger C). |
 | `intent.ensemble` | Ensemble tuning: `tune_weights` + `weight_step` (simplex grid on val), `similarity` (`sbert`, TF-IDF fallback) for the OOS test, `confidence_grid` / `similarity_grid` (`[start, stop, step]`), `max_gap_to_best_member` (0.005 = the spec's 0.5 F1 points). |
-| `intent.distilbert` | Optional DistilBERT fine-tune (CPU profile only, off by default). |
+| `intent.distilbert` | Optional DistilBERT fine-tune (CPU profile only, off by default): `model`, epochs, lr, batch, `max_len`, `train_subset`, `predict_batch_size`. When enabled, it is skipped without CUDA unless `train_all.py --force-distilbert` is given. The flag also trains it when disabled. |
 | `intent.gpu_production_model` / `gpu_ensemble_members` | GPU-profile ensemble and its member weights. |
 | `intent.oos_confidence_threshold` / `oos_similarity_threshold` | Defaults of the out-of-scope rule (below both -> OOS); the tuned values are in `reports/thresholds.json` and `models/intent/ensemble/`. |
 | `intent.switch_intent_confidence` | Confidence needed to switch intent while collecting slots. |
@@ -174,6 +174,7 @@ python scripts/prepare_data.py                 # builds everything below (determ
 ```
 python scripts/train_all.py                    # all steps implemented so far
 python scripts/train_all.py --only pos spell   # or --skip preprocess
+python scripts/train_all.py --only intent ensemble --force-distilbert   # also fine-tune DistilBERT
 ```
 
 | Step | Output |
@@ -213,16 +214,38 @@ Intent classification (E2, P4 CPU baseline, `reports/intent_models.csv`; test = 
 
 | Model | Val macro-F1 | Test macro-F1 | Noisy macro-F1 | OOS recall | Train | ms/utt | Device |
 |---|---|---|---|---|---|---|---|
-| `nb` (counts + MultinomialNB) | 0.9464 | 0.9485 | 0.9230 | 0.45 | 4.3 s | 0.006 | CPU |
-| `tfidf_lr` | 0.9583 | 0.9579 | 0.9496 | 0.75 | 13.4 s | 0.037 | CPU |
-| `tfidf_svm` (calibrated) | 0.9596 | 0.9503 | 0.9433 | 0.45 | 16.9 s | 0.044 | CPU |
-| `w2v_lr` (TF-IDF-weighted skip-gram) | 0.9546 | 0.9478 | 0.9084 | 0.50 | 6.9 s | 0.021 | CPU |
-| `simple_rnn` (unidirectional, last state) | 0.9674 | 0.9484 | 0.9269 | 0.30 | 16.2 s | 0.030 | RTX 4060 |
-| `bigru` | 0.9576 | 0.9559 | 0.9360 | 0.55 | 29.2 s | 0.021 | RTX 4060 |
-| `sbert_lr` | 0.9692 | **0.9731** | 0.9391 | 0.80 | 7.3 s | 0.156 | RTX 4060 |
-| **`ensemble`** (production) | **0.9770** | 0.9715 | **0.9620** | **0.80** | +4.7 s tuning | 0.308 | CPU + GPU |
+| `nb` (counts + MultinomialNB) | 0.9464 | 0.9485 | 0.9230 | 0.45 | 7.3 s | 0.007 | CPU |
+| `tfidf_lr` | 0.9583 | 0.9579 | 0.9496 | 0.75 | 19.9 s | 0.035 | CPU |
+| `tfidf_svm` (calibrated) | 0.9596 | 0.9503 | 0.9433 | 0.45 | 18.0 s | 0.041 | CPU |
+| `w2v_lr` (TF-IDF-weighted skip-gram) | 0.9546 | 0.9478 | 0.9084 | 0.50 | 8.0 s | 0.021 | CPU |
+| `simple_rnn` (unidirectional, last state) | 0.9665 | 0.9392 | 0.9149 | 0.55 | 18.5 s | 0.046 | RTX 4060 |
+| `bigru` | 0.9578 | 0.9562 | 0.9362 | 0.55 | 43.0 s | 0.023 | RTX 4060 |
+| `sbert_lr` | 0.9692 | 0.9731 | 0.9391 | 0.80 | 6.4 s | 0.230 | RTX 4060 |
+| `distilbert` (8,000-row subset, 2 epochs; off by default) | 0.9686 | 0.9732 | 0.9487 | 0.80 | 82.1 s | 0.131 | RTX 4060 |
+| **`ensemble`** (production) | **0.9778** | **0.9866** | **0.9670** | **0.90** | +9.7 s tuning | ~0.3 | CPU + GPU |
 
-The ensemble uses weights tfidf_svm 0.4 / bigru 0.3 / sbert_lr 0.3. A message is out of scope when the top probability is < 0.50 and its SBERT similarity to every in-scope training utterance is < 0.40, or when the predicted label is `out_of_scope`. All three CPU-profile E2 targets are met: macro-F1 0.9715 ≥ 0.95 (clean), 0.9620 ≥ 0.85 (noisy) and OOS recall 0.80 ≥ 0.80. The OOS recall rests on only 20 test examples, and the 4 misses come from two unseen phrasings ("fix a leaking tap", "sing me a song"). OOS precision is 1.00. The most frequent errors are deny → affirm and greeting → goodbye (7 each). The plain RNN scores the best val F1 of the non-SBERT models, but it generalizes worse to test and noisy text than the BiGRU.
+The RNNs use class-weighted cross-entropy (1/√freq), because the meta intents have ~200 training rows against ~790 for the others. Validation weight tuning gives the ensemble bigru 0.5 / sbert_lr 0.5 / tfidf_svm 0.0: the SVM adds nothing on val, so it is still loaded but gets zero weight. A message is out of scope when the top probability is < 0.40 and its SBERT similarity to every in-scope training utterance is < 0.40, or when the predicted label is `out_of_scope`. All CPU-profile E2 targets are met: macro-F1 0.9866 ≥ 0.95 (clean), 0.9670 ≥ 0.85 (noisy) and OOS recall 0.90 ≥ 0.80, with OOS precision 1.00.
+
+Compared with the first P4 run (no RNN class weights, weights 0.4/0.3/0.3), the test macro-F1 rose from 0.9715 to 0.9866, mostly on the small meta intents (affirm, deny, greeting, goodbye). On val the ensemble moved only from 0.9770 to 0.9778, and those intents have 16–30 test examples each, so part of the test gain is noise. The remaining errors are greeting → goodbye (3), deny → affirm, get_invoice → check_invoice and greeting → affirm (2 each). The plain RNN has a high val F1 but generalizes worse to test and noisy text than the BiGRU.
+
+## How the transformer encoder works
+
+Course topic: Transformers. The `sbert_lr` and `distilbert` intent models (and RoBERTa / DeBERTa in P-G1) are BERT-style **encoders**. This is what happens inside one.
+
+1. **Token IDs → embeddings.** A subword tokenizer (WordPiece for BERT/DistilBERT, byte-level BPE for RoBERTa) turns the message into token IDs. For example, "cancelling" becomes `cancel ##ling`, so typos and rare words still map to known pieces. An embedding table maps each ID to a vector of size `d_model`: 384 in all-MiniLM-L6-v2, 768 in DistilBERT and RoBERTa-base.
+2. **Positional encoding.** Self-attention by itself ignores word order (the same problem as averaged word2vec, where "man bites dog" = "dog bites man"). So a position vector is added to each token vector. The original Transformer uses fixed sinusoids:
+
+   PE(pos, 2i) = sin(pos / 10000^(2i/d_model)),  PE(pos, 2i+1) = cos(pos / 10000^(2i/d_model))
+
+   Each dimension pair is a wave with its own wavelength, from 2π up to 10000·2π. A shift by k positions is then a linear function of PE(pos), so the model can learn relative offsets. BERT-family models, including the ones used here, *learn* their position vectors instead (one trainable vector per position, up to 512). The role is the same.
+3. **Self-attention.** Each token vector *x* is projected into a query *Q = xW_Q*, a key *K = xW_K* and a value *V = xW_V*:
+
+   Attention(Q, K, V) = softmax(Q Kᵀ / √d_k) V
+
+   Row *i* of the softmax says how much token *i* attends to every other token, and the output is the matching weighted mix of value vectors. In "I did **not** get my refund", the vector for "refund" can take in "not" and "get". Dividing by √d_k keeps the dot products from growing with the dimension, which would saturate the softmax and kill its gradients.
+4. **Multi-head attention.** *h* heads (12 in these models) each run attention in their own *d_model / h*-dimensional subspace. Their outputs are concatenated and projected back to *d_model*, so different heads can track different relations (negation, the object of a verb, an entity placeholder).
+5. **The encoder layer.** Attention → residual connection + LayerNorm → a position-wise feed-forward network (two linear layers with a GELU, 4·d_model wide) → residual + LayerNorm. The layer is stacked N times: 6 in MiniLM and DistilBERT, 12 in RoBERTa-base. Unlike an RNN, every token is processed in parallel, which is what makes GPUs so effective here.
+6. **Why an encoder suits classification.** Classification reads a whole, already-written message, so every token may attend to both its left and right context (bidirectional). A decoder (as in GPT or the generator of P-G4) masks future tokens because it produces text one token at a time. A classifier needs no masked decoder. The sentence is summarized as one vector, either the `[CLS]` token's output (DistilBERT, fine-tuned with a linear softmax head) or the mean of all token outputs (Sentence-BERT, whose frozen 384-d vectors feed the logistic regression in `sbert_lr`). That vector goes to a softmax over the 35 intents. Fine-tuning updates all encoder weights for the task. In P4 the fine-tuned DistilBERT (0.9732 test macro-F1, 0.9487 noisy) and the much cheaper frozen SBERT + LR (0.9731 / 0.9391) are the two strongest single models.
 
 ## Running the bot
 
