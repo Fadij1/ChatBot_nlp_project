@@ -96,7 +96,8 @@ Don't start a phase until the previous phase's ✔ acceptance criteria pass.
 ## P-G1 — Transformer intent models (after P4)
 - [x] Special mask tokens `[ORDER] [EMAIL] …` + `resize_token_embeddings`; max_len = p99 rounded to a multiple of 8 (`nlu/intent_hf.py`)
 - [x] RoBERTa-base (`roberta`): WeightedLossTrainer, LR search, then 3 seeds, augmentation, temperature calibration (`nlu/intent_gpu.py` driver)
-- [x] DeBERTa-v3-base (`deberta`, `--max-quality`, bf16 only) — implemented; **training deferred** (run `train_all.py --profile gpu --only intent_deberta ensemble_gpu --max-quality`)
+- [x] DeBERTa-v3-base (`deberta`, `--max-quality`, bf16 only): code implemented and unit-tested
+- [ ] **DeBERTa NOT TRAINED YET** (optional in the spec, off by default; RoBERTa already reaches 0.9924 val / 0.9898 test). To train it (~1–1.5 h): `python scripts/train_all.py --profile gpu --only intent_deberta ensemble_gpu --max-quality`
 - [x] `nlu/joint_model.py`: `JointIntentSlotModel` (shared encoder, intent + slot heads, custom loop)
 - [x] BiGRU with the GPU settings (300-d skip-gram init) → `bigru_gpu`
 - [x] `ensemble_gpu`: calibrated weights + grid search on val; re-tune the OOS thresholds (`reports/thresholds_gpu.json`)
