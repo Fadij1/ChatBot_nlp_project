@@ -116,7 +116,23 @@
     "sg": 1,
     "negative": 5,
     "epochs": 15,
-    "workers": 4
+    "workers": 4,
+    "backend": "torch",
+    "torch": { "batch_size": 8192, "alpha_sg": 0.025, "alpha_cbow": 0.05, "min_alpha": 0.0001,
+               "sample": 0.001, "ns_exponent": 0.75,
+               "average_duplicates_sg": false, "average_duplicates_cbow": true },
+    "corpus": { "bitext_responses": true, "kb": true, "brown": true },
+    "probe_words": ["refund", "order", "password", "laptop", "cancel"],
+    "doesnt_match": ["refund", "cancel", "return", "keyboard"],
+    "report_topn": 10,
+    "acceptance_neighbours": {
+      "refund": ["refunds", "refunded", "refunding", "reimbursement", "reimburse", "reimbursed",
+                 "money", "compensation", "rebate", "repayment", "credit", "chargeback", "return", "returns"]
+    }
+  },
+  "representation": {
+    "cooccurrence": { "window": 2, "vocab_size": 5000, "svd_components": 100, "ppmi": true },
+    "sbert_batch_size": 64
   },
   "intent": {
     "production_model": "ensemble",

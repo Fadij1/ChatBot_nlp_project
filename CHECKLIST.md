@@ -76,11 +76,11 @@ Don't start a phase until the previous phase's ✔ acceptance criteria pass.
 - ✔ (done 2026-12-14: 238 tests pass) Tests pass; `reports/pos.json` lists every tagger; **HMM accuracy ≥ 0.90** (0.947; Brill 0.945). Also `scripts/train_all.py` steps pos/spell/preprocess (D-027..D-030)
 
 ## P3 — Representations
-- [ ] `representation/bow.py`: one-hot, Count, TF-IDF word/char, FeatureUnion, `tf_idf_manual()` (course example 0.05 × 4 = 0.20)
-- [ ] `representation/cooccurrence.py`: `build_cooccurrence`, `reduce_svd`
-- [ ] `representation/word2vec.py`: skip-gram + CBOW (gensim), `load_pretrained_sample()` → `reports/w2v.json` (most_similar, doesnt_match)
-- [ ] `representation/sentence_vectors.py`: `mean_vector`, `tfidf_weighted_vector`, `SBERTEncoder` (lazy, with `available` flag)
-- ✔ `reports/w2v.json` produced; `most_similar("refund")` returns sensible words
+- [x] `representation/bow.py`: one-hot, Count, TF-IDF word/char, FeatureUnion, `tf_idf_manual()` (course example 0.05 × 4 = 0.20)
+- [x] `representation/cooccurrence.py`: `build_cooccurrence`, `ppmi`, `reduce_svd` (sklearn on the CPU or `torch.svd_lowrank` on the GPU)
+- [x] `representation/word2vec.py`: skip-gram + CBOW, `load_pretrained_sample()` → `reports/w2v.json` (most_similar, doesnt_match); trained on the GPU by `representation/w2v_torch.py` (PyTorch SGNS), gensim as the CPU fallback (D-034)
+- [x] `representation/sentence_vectors.py`: `mean_vector`, `tfidf_weighted_vector`, `SBERTEncoder` (lazy, CUDA, with `available` flag, `.npy` cache)
+- ✔ (done 2026-12-14: 274 tests pass) `reports/w2v.json` produced; `most_similar("refund")` → reimbursement, rebate, reimbursements, restitution, compensation (skip-gram trained on the RTX 4060 in 16.7 s vs 33.1 s for gensim on the CPU; D-031..D-034)
 
 ## P4 — Intent classification (CPU baseline)
 - [ ] `nlu/intent_base.py`: `IntentModel` ABC

@@ -1,0 +1,1352 @@
+{
+  "corpus": {
+    "train_utterances": {
+      "sentences": 21361,
+      "tokens": 184697
+    },
+    "bitext_responses": {
+      "sentences": 20642,
+      "tokens": 2150892
+    },
+    "kb_sentences": {
+      "sentences": 240,
+      "tokens": 4257
+    },
+    "brown": {
+      "sentences": 57159,
+      "tokens": 1013319
+    },
+    "total": {
+      "sentences": 99402,
+      "tokens": 3353165
+    }
+  },
+  "config": {
+    "backend": "torch",
+    "vector_size": 100,
+    "window": 5,
+    "min_count": 2,
+    "negative": 5,
+    "epochs": 15
+  },
+  "training": {
+    "skipgram": {
+      "file": "w2v_sg.model",
+      "backend": "torch",
+      "device": "cuda",
+      "seconds": 16.7,
+      "vocab_size": 29307,
+      "vector_size": 100,
+      "epoch_loss": [
+        2.513,
+        2.303,
+        2.2172,
+        2.1495,
+        2.0993,
+        2.0558,
+        2.0166,
+        1.9866,
+        1.9617,
+        1.9407,
+        1.9236,
+        1.912,
+        1.9026,
+        1.8956,
+        1.8894
+      ],
+      "examples_per_epoch": [
+        12855655,
+        12852137,
+        12843742,
+        12853145,
+        12847660,
+        12851176,
+        12856741,
+        12862217,
+        12858378,
+        12851692,
+        12857582,
+        12847538,
+        12850814,
+        12851989,
+        12854996
+      ]
+    },
+    "cbow": {
+      "file": "w2v_cbow.model",
+      "backend": "torch",
+      "device": "cuda",
+      "seconds": 11.1,
+      "vocab_size": 29307,
+      "vector_size": 100,
+      "epoch_loss": [
+        3.8109,
+        2.6267,
+        2.5843,
+        2.4328,
+        2.1447,
+        1.9873,
+        1.8905,
+        1.827,
+        1.781,
+        1.7473,
+        1.722,
+        1.7032,
+        1.6884,
+        1.6803,
+        1.6755
+      ],
+      "examples_per_epoch": [
+        2367768,
+        2366959,
+        2366679,
+        2366675,
+        2367022,
+        2367054,
+        2367499,
+        2367255,
+        2366697,
+        2367799,
+        2366812,
+        2366746,
+        2367929,
+        2367918,
+        2365890
+      ]
+    },
+    "skipgram_gpu": {
+      "file": "w2v_sg_300.model",
+      "backend": "torch",
+      "device": "cuda",
+      "seconds": 47.7,
+      "vocab_size": 29307,
+      "vector_size": 300,
+      "epoch_loss": [
+        2.5163,
+        2.287,
+        2.2022,
+        2.1324,
+        2.0746,
+        2.0281,
+        1.984,
+        1.949,
+        1.9184,
+        1.8929,
+        1.8708,
+        1.8545,
+        1.8412,
+        1.8305,
+        1.821
+      ],
+      "examples_per_epoch": [
+        12855655,
+        12852137,
+        12843742,
+        12853145,
+        12847660,
+        12851176,
+        12856741,
+        12862217,
+        12858378,
+        12851692,
+        12857582,
+        12847538,
+        12850814,
+        12851989,
+        12854996
+      ]
+    }
+  },
+  "cooccurrence": {
+    "window": 2,
+    "vocab_size": 5000,
+    "svd_components": 100,
+    "ppmi": true,
+    "seconds": 2.8
+  },
+  "models": {
+    "skipgram": {
+      "vocab_size": 29307,
+      "vector_size": 100,
+      "most_similar": {
+        "refund": [
+          [
+            "reimbursement",
+            0.956
+          ],
+          [
+            "rebate",
+            0.7748
+          ],
+          [
+            "reimbursements",
+            0.7314
+          ],
+          [
+            "restitution",
+            0.7223
+          ],
+          [
+            "compensation",
+            0.7187
+          ],
+          [
+            "refunds",
+            0.7118
+          ],
+          [
+            "guideline",
+            0.6645
+          ],
+          [
+            "rebates",
+            0.6317
+          ],
+          [
+            "unavailability",
+            0.627
+          ],
+          [
+            "disputing",
+            0.625
+          ]
+        ],
+        "order": [
+          [
+            "purchase",
+            0.8283
+          ],
+          [
+            "__ORDER__",
+            0.6978
+          ],
+          [
+            "purchase00123842",
+            0.6747
+          ],
+          [
+            "purchaes",
+            0.66
+          ],
+          [
+            "purcahse",
+            0.6589
+          ],
+          [
+            "icant",
+            0.6587
+          ],
+          [
+            "orfer",
+            0.6528
+          ],
+          [
+            "purcjase",
+            0.6523
+          ],
+          [
+            "orer",
+            0.6505
+          ],
+          [
+            "purchase113542617735902",
+            0.6503
+          ]
+        ],
+        "password": [
+          [
+            "pin",
+            0.8627
+          ],
+          [
+            "key",
+            0.8124
+          ],
+          [
+            "reset",
+            0.7957
+          ],
+          [
+            "code",
+            0.7194
+          ],
+          [
+            "user",
+            0.7059
+          ],
+          [
+            "resetting",
+            0.6847
+          ],
+          [
+            "passcode",
+            0.6765
+          ],
+          [
+            "recover",
+            0.6599
+          ],
+          [
+            "retrieval",
+            0.6401
+          ],
+          [
+            "keyof",
+            0.6399
+          ]
+        ],
+        "laptop": [
+          [
+            "disconnects",
+            0.746
+          ],
+          [
+            "restarts",
+            0.704
+          ],
+          [
+            "novatab",
+            0.6954
+          ],
+          [
+            "crackle",
+            0.6936
+          ],
+          [
+            "novabuds",
+            0.6926
+          ],
+          [
+            "novadock",
+            0.6922
+          ],
+          [
+            "novacharger",
+            0.6894
+          ],
+          [
+            "novamouse",
+            0.6893
+          ],
+          [
+            "usb-c",
+            0.6842
+          ],
+          [
+            "disconnecting",
+            0.6842
+          ]
+        ],
+        "cancel": [
+          [
+            "canceling",
+            0.6947
+          ],
+          [
+            "delete",
+            0.6884
+          ],
+          [
+            "change",
+            0.6554
+          ],
+          [
+            "cancelling",
+            0.6424
+          ],
+          [
+            "cancellation",
+            0.6196
+          ],
+          [
+            "cancle",
+            0.6095
+          ],
+          [
+            "hav",
+            0.6078
+          ],
+          [
+            "close",
+            0.6074
+          ],
+          [
+            "switch",
+            0.5976
+          ],
+          [
+            "purchzse",
+            0.5967
+          ]
+        ]
+      },
+      "doesnt_match": {
+        "words": [
+          "refund",
+          "cancel",
+          "return",
+          "keyboard"
+        ],
+        "in_vocab": [
+          "refund",
+          "cancel",
+          "return",
+          "keyboard"
+        ],
+        "answer": "keyboard"
+      }
+    },
+    "cbow": {
+      "vocab_size": 29307,
+      "vector_size": 100,
+      "most_similar": {
+        "refund": [
+          [
+            "reimbursement",
+            0.972
+          ],
+          [
+            "request",
+            0.9282
+          ],
+          [
+            "eligible",
+            0.9029
+          ],
+          [
+            "eligibility",
+            0.9025
+          ],
+          [
+            "entitled",
+            0.8858
+          ],
+          [
+            "refunds",
+            0.8744
+          ],
+          [
+            "processed",
+            0.8689
+          ],
+          [
+            "qualify",
+            0.8587
+          ],
+          [
+            "refunded",
+            0.8569
+          ],
+          [
+            "requesting",
+            0.8481
+          ]
+        ],
+        "order": [
+          [
+            "purchase",
+            0.981
+          ],
+          [
+            "__ORDER__",
+            0.9512
+          ],
+          [
+            "number",
+            0.9425
+          ],
+          [
+            "ordr",
+            0.9096
+          ],
+          [
+            "oforder",
+            0.8921
+          ],
+          [
+            "eta",
+            0.8892
+          ],
+          [
+            "tracking",
+            0.8812
+          ],
+          [
+            "placing",
+            0.8649
+          ],
+          [
+            "purcahse",
+            0.8631
+          ],
+          [
+            "associated",
+            0.857
+          ]
+        ],
+        "password": [
+          [
+            "pin",
+            0.972
+          ],
+          [
+            "key",
+            0.9649
+          ],
+          [
+            "user",
+            0.9494
+          ],
+          [
+            "reset",
+            0.942
+          ],
+          [
+            "recover",
+            0.9236
+          ],
+          [
+            "ipn",
+            0.9211
+          ],
+          [
+            "restore",
+            0.9163
+          ],
+          [
+            "passcode",
+            0.9146
+          ],
+          [
+            "retrieval",
+            0.9115
+          ],
+          [
+            "create",
+            0.9109
+          ]
+        ],
+        "laptop": [
+          [
+            "restarts",
+            0.9368
+          ],
+          [
+            "disconnects",
+            0.9214
+          ],
+          [
+            "crackle",
+            0.9134
+          ],
+          [
+            "microphone",
+            0.8984
+          ],
+          [
+            "novamouse",
+            0.8842
+          ],
+          [
+            "k1",
+            0.8824
+          ],
+          [
+            "overheats",
+            0.8803
+          ],
+          [
+            "keyboard",
+            0.8764
+          ],
+          [
+            "keeps",
+            0.8743
+          ],
+          [
+            "disconnecting",
+            0.8743
+          ]
+        ],
+        "cancel": [
+          [
+            "decide",
+            0.8465
+          ],
+          [
+            "purchase",
+            0.838
+          ],
+          [
+            "purchzse",
+            0.8333
+          ],
+          [
+            "change",
+            0.8293
+          ],
+          [
+            "subscription",
+            0.8245
+          ],
+          [
+            "canceling",
+            0.821
+          ],
+          [
+            "cancelling",
+            0.8083
+          ],
+          [
+            "oredr",
+            0.795
+          ],
+          [
+            "delete",
+            0.7942
+          ],
+          [
+            "hav",
+            0.7928
+          ]
+        ]
+      },
+      "doesnt_match": {
+        "words": [
+          "refund",
+          "cancel",
+          "return",
+          "keyboard"
+        ],
+        "in_vocab": [
+          "refund",
+          "cancel",
+          "return",
+          "keyboard"
+        ],
+        "answer": "keyboard"
+      }
+    },
+    "skipgram_gpu": {
+      "vocab_size": 29307,
+      "vector_size": 300,
+      "most_similar": {
+        "refund": [
+          [
+            "reimbursement",
+            0.8581
+          ],
+          [
+            "guideline",
+            0.6052
+          ],
+          [
+            "rebate",
+            0.5858
+          ],
+          [
+            "unavailability",
+            0.5792
+          ],
+          [
+            "disputing",
+            0.5722
+          ],
+          [
+            "customer-friendly",
+            0.5719
+          ],
+          [
+            "reimbursements",
+            0.565
+          ],
+          [
+            "misdelivered",
+            0.5584
+          ],
+          [
+            "reufnd",
+            0.5583
+          ],
+          [
+            "refunds",
+            0.5579
+          ]
+        ],
+        "order": [
+          [
+            "purchase",
+            0.6612
+          ],
+          [
+            "purchase00123842",
+            0.5923
+          ],
+          [
+            "purcjase",
+            0.5858
+          ],
+          [
+            "purchaes",
+            0.5853
+          ],
+          [
+            "__ORDER__",
+            0.5845
+          ],
+          [
+            "orer",
+            0.5842
+          ],
+          [
+            "orfer",
+            0.5828
+          ],
+          [
+            "icant",
+            0.5784
+          ],
+          [
+            "roder",
+            0.5723
+          ],
+          [
+            "purcahse",
+            0.5679
+          ]
+        ],
+        "password": [
+          [
+            "pin",
+            0.7096
+          ],
+          [
+            "reset",
+            0.6427
+          ],
+          [
+            "key",
+            0.634
+          ],
+          [
+            "code",
+            0.5742
+          ],
+          [
+            "passcode",
+            0.558
+          ],
+          [
+            "keyof",
+            0.5507
+          ],
+          [
+            "passwodr",
+            0.5403
+          ],
+          [
+            "resetting",
+            0.5349
+          ],
+          [
+            "regenerate",
+            0.5173
+          ],
+          [
+            "ipn",
+            0.5048
+          ]
+        ],
+        "laptop": [
+          [
+            "disconnects",
+            0.717
+          ],
+          [
+            "restarts",
+            0.7069
+          ],
+          [
+            "disconnecting",
+            0.6871
+          ],
+          [
+            "crackle",
+            0.6838
+          ],
+          [
+            "novadock",
+            0.6804
+          ],
+          [
+            "novatab",
+            0.6766
+          ],
+          [
+            "novacharger",
+            0.6682
+          ],
+          [
+            "usb-c",
+            0.6674
+          ],
+          [
+            "m1",
+            0.6655
+          ],
+          [
+            "novamouse",
+            0.6616
+          ]
+        ],
+        "cancel": [
+          [
+            "canceling",
+            0.5947
+          ],
+          [
+            "cancelling",
+            0.5575
+          ],
+          [
+            "delete",
+            0.5433
+          ],
+          [
+            "cancle",
+            0.5417
+          ],
+          [
+            "casncel",
+            0.5338
+          ],
+          [
+            "hav",
+            0.5327
+          ],
+          [
+            "purchzse",
+            0.5184
+          ],
+          [
+            "trackng",
+            0.5135
+          ],
+          [
+            "neswletter",
+            0.5055
+          ],
+          [
+            "cancelin",
+            0.5003
+          ]
+        ]
+      },
+      "doesnt_match": {
+        "words": [
+          "refund",
+          "cancel",
+          "return",
+          "keyboard"
+        ],
+        "in_vocab": [
+          "refund",
+          "cancel",
+          "return",
+          "keyboard"
+        ],
+        "answer": "return"
+      }
+    },
+    "cooc_svd": {
+      "vocab_size": 5000,
+      "vector_size": 100,
+      "most_similar": {
+        "refund": [
+          [
+            "reimbursement",
+            0.9629
+          ],
+          [
+            "timeline",
+            0.8769
+          ],
+          [
+            "rebate",
+            0.8498
+          ],
+          [
+            "eligibility",
+            0.8288
+          ],
+          [
+            "refunds",
+            0.8266
+          ],
+          [
+            "request",
+            0.8246
+          ],
+          [
+            "compensation",
+            0.788
+          ],
+          [
+            "reimbursements",
+            0.7856
+          ],
+          [
+            "cancellation",
+            0.7803
+          ],
+          [
+            "product/service",
+            0.7792
+          ]
+        ],
+        "order": [
+          [
+            "purchase",
+            0.9233
+          ],
+          [
+            "__ORDER__",
+            0.8531
+          ],
+          [
+            "invoice",
+            0.7896
+          ],
+          [
+            "desired",
+            0.7873
+          ],
+          [
+            "item",
+            0.7847
+          ],
+          [
+            "address",
+            0.7756
+          ],
+          [
+            "subscription",
+            0.7748
+          ],
+          [
+            "product",
+            0.7595
+          ],
+          [
+            "invoices",
+            0.7502
+          ],
+          [
+            "proceed",
+            0.7499
+          ]
+        ],
+        "password": [
+          [
+            "pin",
+            0.9733
+          ],
+          [
+            "key",
+            0.9121
+          ],
+          [
+            "reset",
+            0.8863
+          ],
+          [
+            "user",
+            0.8816
+          ],
+          [
+            "access",
+            0.8714
+          ],
+          [
+            "profile",
+            0.8653
+          ],
+          [
+            "retrieval",
+            0.864
+          ],
+          [
+            "recovery",
+            0.8312
+          ],
+          [
+            "code",
+            0.8202
+          ],
+          [
+            "account",
+            0.8161
+          ]
+        ],
+        "laptop": [
+          [
+            "novacharger",
+            0.8766
+          ],
+          [
+            "novabuds",
+            0.8657
+          ],
+          [
+            "novaphone",
+            0.8648
+          ],
+          [
+            "novawatch",
+            0.8631
+          ],
+          [
+            "novamouse",
+            0.8568
+          ],
+          [
+            "novatab",
+            0.8546
+          ],
+          [
+            "novakeys",
+            0.8484
+          ],
+          [
+            "x2",
+            0.8446
+          ],
+          [
+            "keyboard",
+            0.8329
+          ],
+          [
+            "lite",
+            0.8251
+          ]
+        ],
+        "cancel": [
+          [
+            "delete",
+            0.9328
+          ],
+          [
+            "modify",
+            0.9201
+          ],
+          [
+            "edit",
+            0.8882
+          ],
+          [
+            "cancelling",
+            0.8717
+          ],
+          [
+            "remove",
+            0.8667
+          ],
+          [
+            "acount",
+            0.8329
+          ],
+          [
+            "info",
+            0.8246
+          ],
+          [
+            "deleting",
+            0.8138
+          ],
+          [
+            "create",
+            0.804
+          ],
+          [
+            "bloody",
+            0.8013
+          ]
+        ]
+      },
+      "doesnt_match": {
+        "words": [
+          "refund",
+          "cancel",
+          "return",
+          "keyboard"
+        ],
+        "in_vocab": [
+          "refund",
+          "cancel",
+          "return",
+          "keyboard"
+        ],
+        "answer": "keyboard"
+      }
+    },
+    "pretrained_sample": {
+      "vocab_size": 43981,
+      "vector_size": 300,
+      "most_similar": {
+        "refund": [
+          [
+            "refunded",
+            0.7144
+          ],
+          [
+            "Refunds",
+            0.6245
+          ],
+          [
+            "Refund",
+            0.6199
+          ],
+          [
+            "reimburse",
+            0.5643
+          ],
+          [
+            "payment",
+            0.5333
+          ],
+          [
+            "overpayment",
+            0.527
+          ],
+          [
+            "reimbursed",
+            0.5044
+          ],
+          [
+            "repayment",
+            0.469
+          ],
+          [
+            "deduct",
+            0.4686
+          ],
+          [
+            "owed",
+            0.4487
+          ]
+        ],
+        "order": [
+          [
+            "orders",
+            0.5589
+          ],
+          [
+            "ordering",
+            0.4941
+          ],
+          [
+            "ordered",
+            0.462
+          ],
+          [
+            "necessary",
+            0.416
+          ],
+          [
+            "directive",
+            0.4151
+          ],
+          [
+            "injunction",
+            0.4076
+          ],
+          [
+            "must",
+            0.4059
+          ],
+          [
+            "Order",
+            0.4008
+          ],
+          [
+            "directives",
+            0.3896
+          ],
+          [
+            "need",
+            0.3739
+          ]
+        ],
+        "password": null,
+        "laptop": null,
+        "cancel": [
+          [
+            "canceled",
+            0.7923
+          ],
+          [
+            "canceling",
+            0.7858
+          ],
+          [
+            "cancellation",
+            0.7324
+          ],
+          [
+            "postpone",
+            0.7119
+          ],
+          [
+            "suspend",
+            0.6467
+          ],
+          [
+            "cancels",
+            0.6329
+          ],
+          [
+            "terminate",
+            0.5714
+          ],
+          [
+            "rescind",
+            0.5648
+          ],
+          [
+            "discontinue",
+            0.5525
+          ],
+          [
+            "postponement",
+            0.5514
+          ]
+        ]
+      },
+      "doesnt_match": {
+        "words": [
+          "refund",
+          "cancel",
+          "return",
+          "keyboard"
+        ],
+        "in_vocab": [
+          "refund",
+          "cancel",
+          "return",
+          "keyboard"
+        ],
+        "answer": "keyboard"
+      }
+    }
+  },
+  "acceptance": {
+    "skipgram": {
+      "refund": {
+        "word": "refund",
+        "topn": 10,
+        "neighbours": [
+          "reimbursement",
+          "rebate",
+          "reimbursements",
+          "restitution",
+          "compensation",
+          "refunds",
+          "guideline",
+          "rebates",
+          "unavailability",
+          "disputing"
+        ],
+        "expected_any": [
+          "refunds",
+          "refunded",
+          "refunding",
+          "reimbursement",
+          "reimburse",
+          "reimbursed",
+          "money",
+          "compensation",
+          "rebate",
+          "repayment",
+          "credit",
+          "chargeback",
+          "return",
+          "returns"
+        ],
+        "found": [
+          "reimbursement",
+          "rebate",
+          "compensation",
+          "refunds"
+        ],
+        "pass": true
+      }
+    },
+    "cbow": {
+      "refund": {
+        "word": "refund",
+        "topn": 10,
+        "neighbours": [
+          "reimbursement",
+          "request",
+          "eligible",
+          "eligibility",
+          "entitled",
+          "refunds",
+          "processed",
+          "qualify",
+          "refunded",
+          "requesting"
+        ],
+        "expected_any": [
+          "refunds",
+          "refunded",
+          "refunding",
+          "reimbursement",
+          "reimburse",
+          "reimbursed",
+          "money",
+          "compensation",
+          "rebate",
+          "repayment",
+          "credit",
+          "chargeback",
+          "return",
+          "returns"
+        ],
+        "found": [
+          "reimbursement",
+          "refunds",
+          "refunded"
+        ],
+        "pass": true
+      }
+    }
+  },
+  "sentence_demo": {
+    "pairs": [
+      {
+        "a": "man bites dog",
+        "b": "dog bites man",
+        "w2v_mean": 1.0,
+        "w2v_tfidf": 1.0,
+        "sbert": 0.9073
+      },
+      {
+        "a": "i want my money back",
+        "b": "how do i get a refund",
+        "w2v_mean": 0.7383,
+        "w2v_tfidf": 0.6906,
+        "sbert": 0.6062
+      },
+      {
+        "a": "i want my money back",
+        "b": "my laptop screen is broken",
+        "w2v_mean": 0.5697,
+        "w2v_tfidf": 0.4866,
+        "sbert": 0.2106
+      }
+    ],
+    "sbert_available": true,
+    "sbert_device": "cuda"
+  }
+}

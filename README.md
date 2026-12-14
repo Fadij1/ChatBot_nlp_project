@@ -100,7 +100,9 @@ Every hyper-parameter and threshold is read from `config/config.json`. Nothing i
 | `pos.hmm_smoothing_k` / `hmm_min_count` / `hmm_unk_classes` | HMM add-k smoothing; words seen fewer times become `<UNK>`; suffix-shaped `<UNK>` classes. |
 | `pos.lowercase_augment` | Also train every tagger on lowercased copies of the sentences (chat text is mostly lowercase). |
 | `pos.brill_max_rules` | Rules learned by the Brill tagger. |
-| `word2vec.*` | gensim Word2Vec settings (`sg=1` skip-gram, negative sampling, epochs, …). |
+| `word2vec.*` | Word2vec settings (`sg=1` skip-gram, negative sampling, epochs, …). `backend`: `"torch"` trains SGNS on the GPU (`word2vec.torch.*`: batch size, learning rates for SG / CBOW, sub-sampling, noise exponent, duplicate averaging); without CUDA, or with `"gensim"`, gensim trains on the CPU (`workers`). `corpus` turns the Bitext-response / KB / Brown sources on or off; `probe_words`, `doesnt_match`, `report_topn` and `acceptance_neighbours` drive the intrinsic report `reports/w2v.json`. |
+| `representation.cooccurrence` | Co-occurrence baseline: window, vocabulary size, SVD dimensions, PPMI re-weighting. |
+| `representation.sbert_batch_size` | Batch size of the SBERT sentence encoder. |
 | `intent.production_model` | CPU-profile intent model: `tfidf_svm`, `tfidf_lr`, `nb`, `w2v_lr`, `bigru`, `sbert_lr`, `distilbert` or `ensemble`. |
 | `intent.ensemble_members` | Members of the CPU soft-voting ensemble. |
 | `intent.tfidf` | Word/char n-gram ranges, `min_df`, sublinear TF. |
@@ -173,6 +175,7 @@ python scripts/train_all.py --only pos spell   # or --skip preprocess
 | `pos` | Default, Regexp, Unigram, Bigram, Trigram (backoff chain), Brill and the from-scratch HMM, trained on treebank + Brown news (universal tagset, 90/10 split) → `reports/pos.json`, `models/pos_backoff.pkl`, `models/pos_hmm.pkl` |
 | `spell` | Spelling-corrector vocabulary → `models/spell_vocab.json` |
 | `preprocess` | `Preprocessor` output for the intent splits and the noisy test set → `data/processed/pre_{train,val,test,noisy}.pkl` |
+| `w2v` | Word2vec skip-gram and CBOW trained on the GPU with PyTorch (100-d; plus 300-d skip-gram on the GPU profile; gensim on the CPU without CUDA) on train utterances + their Bitext responses + KB + Brown, a co-occurrence → PPMI → SVD baseline, the NLTK pretrained sample and a sentence-vector demo → `models/w2v_{sg,cbow}.model`, `reports/w2v.json` |
 
 POS tagging accuracy (E1, 854 test sentences, 19,608 tokens):
 
@@ -185,6 +188,18 @@ POS tagging accuracy (E1, 854 test sentences, 19,608 tokens):
 | Trigram | 0.9421 | 0.9419 |
 | Brill (100 rules) | 0.9445 | 0.9447 |
 | **HMM (Viterbi)** | **0.9474** | **0.9462** |
+
+Word embeddings (P3, `reports/w2v.json`; 3.35M-token corpus, 15 epochs, 29,307-word vocabulary):
+
+| Model | Trainer | Time | `most_similar("refund")` (top 5) | `doesnt_match(refund, cancel, return, keyboard)` |
+|---|---|---|---|---|
+| Skip-gram 100-d | PyTorch SGNS, RTX 4060 | 16.7 s (gensim CPU: 33.1 s) | reimbursement, rebate, reimbursements, restitution, compensation | keyboard |
+| CBOW 100-d | PyTorch SGNS, RTX 4060 | 11.1 s (gensim CPU: 11.2 s) | reimbursement, request, eligible, eligibility, entitled | keyboard |
+| Skip-gram 300-d (GPU profile) | PyTorch SGNS, RTX 4060 | 47.7 s (gensim CPU: 60.2 s) | — | return |
+| Co-occurrence → PPMI → SVD 100-d | `torch.svd_lowrank`, RTX 4060 | 3.1 s | reimbursement, timeline, rebate, eligibility, refunds | keyboard |
+| Google-News sample 300-d (NLTK) | pretrained | — | refunded, Refunds, Refund, reimburse, payment | keyboard |
+
+Sentence vectors (cosine): "man bites dog" vs "dog bites man" = 1.0 for averaged word2vec (word order is lost) but 0.91 for SBERT. "i want my money back" vs "how do i get a refund" = 0.73 (mean w2v) / 0.61 (SBERT), vs the unrelated "my laptop screen is broken" = 0.57 / 0.21.
 
 ## Running the bot
 
