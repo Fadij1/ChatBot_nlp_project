@@ -1,0 +1,20 @@
+{
+  "_doc": "Frustration lexicon for the sentiment fallback (spec §7.9). Single words are matched after Porter stemming; phrases are matched as lower-cased substrings. lexicon score = min(1, hits / 2).",
+  "words": [
+    "ridiculous", "worst", "useless", "angry", "furious", "scam", "unacceptable", "terrible", "horrible", "awful",
+    "pathetic", "disgusting", "disgraceful", "incompetent", "joke", "nonsense", "frustrated", "frustrating", "annoyed",
+    "annoying", "upset", "outraged", "fed", "waste", "never", "again", "rubbish", "garbage", "trash",
+    "fraud", "cheated", "lied", "liar", "lies", "hopeless", "unbelievable", "shameful", "disappointed", "disappointing",
+    "sick", "tired", "hate", "stupid", "idiot", "idiots", "clueless", "ignored", "ignoring", "nobody", "seriously",
+    "lawyer", "sue", "broken", "stolen", "robbed", "damn", "hell", "crap", "wtf", "bloody"
+  ],
+  "phrases": [
+    "still waiting", "fed up", "waste of time", "waste of money", "no one", "nobody answers", "not acceptable",
+    "this is a joke", "sick of", "tired of", "had enough", "never again", "worst service", "worst company",
+    "what a joke", "how many times", "for the third time", "for the last time", "third time", "i want my money back",
+    "give me my money back", "you people", "are you kidding", "are you serious", "not happy", "very unhappy",
+    "extremely disappointed", "totally unacceptable", "nobody helps", "doesn't work again", "still not fixed",
+    "charged twice", "charged me twice", "this is ridiculous", "i'm done with", "i am done with", "cancel everything"
+  ],
+  "profanity_stems": ["damn", "hell", "crap", "wtf", "bloody", "shit", "fuck", "bullshit"]
+}

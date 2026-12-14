@@ -83,6 +83,12 @@ Every hyper-parameter and threshold is read from `config/config.json`. Nothing i
 | `dataset.hf_name` | Hugging Face id of the Bitext customer-support dataset. |
 | `dataset.local_csv_fallback` | Offline cached copy of the dataset. |
 | `dataset.split` | Stratified train/val/test ratios (80/10/10 by intent). |
+| `dataset.expected_n_intents` | Number of Bitext intents `prepare_data.py` asserts (27). |
+| `resources.nltk_packages` / `spacy_model` | What `download_resources.py` installs. |
+| `resources.sbert_model` | CPU-profile SBERT encoder (all-MiniLM-L6-v2). |
+| `resources.hf_models_cpu` / `hf_models_gpu` | Hugging Face models to pre-download, given as dotted config keys (e.g. `gpu.reader.model`) so each id is written in one place only. |
+| `resources.hf_model_aliases` | Older ids to try when a model id is not found on the Hub. |
+| `data_prep.*` | `prepare_data.py` settings: synthetic utterances per META / tech intent, typo rate and prefix/suffix probability, BIO fillings per utterance, answer-only examples, noisy-test edits, KB doc length limits, eval-file sizes and the mock-backend sizes and reference date. |
 | `preprocessing.lowercase` | Lower-case text for the classical models. |
 | `preprocessing.remove_stopwords_for_classical` | Drop stopwords for TF-IDF/NB models. Transformers always keep them. |
 | `preprocessing.keep_words` | Stopwords that are never removed (negations, wh-words, pronouns). |
@@ -130,6 +136,27 @@ Every hyper-parameter and threshold is read from `config/config.json`. Nothing i
 ## Privacy
 
 `data/sessions/` and `data/handoff/` contain customer PII (names, e-mails, phones, transcripts) and are git-ignored. Log files mask e-mails and phone numbers (`s***@gmail.com`, `+2010*****678`).
+
+## Data
+
+```
+python scripts/download_resources.py           # NLTK packages, spaCy model, Bitext, HF models (--profile cpu for the light set)
+python scripts/prepare_data.py                 # builds everything below (deterministic, seed 42)
+```
+
+| File | Content |
+|---|---|
+| `data/raw/bitext.csv` | Cached Bitext dataset (26,872 rows, 27 intents). Git-ignored. |
+| `data/processed/intent_{train,val,test}.csv` | 35 intents (27 Bitext + 6 META + 2 TECH_SUPPORT), split 80/10/10 by source utterance and stratified by intent. Columns `text, intent, category, source, template, group`. Placeholders in `text` are filled with sampled values; `template` keeps the original. Git-ignored (regenerated). |
+| `data/processed/slots_{train,val,test}.jsonl` | BIO slot data: 2 fillings per Bitext/TECH utterance + 3,000 answer-only replies. Fields `tokens, tags, intent, source, id, src, text, spans`. Git-ignored. |
+| `data/processed/placeholders_report.json` | Placeholder frequencies in instructions vs responses, with the slot mapping. |
+| `data/processed/prepare_report.json` | Counts of every generated file. |
+| `data/synthetic/` | `templates_meta.json`, `templates_tech.json`, `templates_answers.json`, `slot_values.json` (value pools), `frustration_lexicon.json`. |
+| `data/kb/*.txt` | 12 NovaTech policy documents (first line = title, blank-line paragraphs → ids `doc#1`, `doc#2`, …) and `kb_train_questions.json` (251 retriever training questions). |
+| `data/eval/` | `kb_qa_eval.json` (80 questions: 50 for weight fitting, 30 held-out), `dialogues_eval.json` (40 scripted dialogues), `handoff_summaries_ref.json` (20 reference summaries), `noisy_test.csv` (typo version of the intent test split, git-ignored). |
+| `data/mock_backend/` | `orders.json` (60), `refunds.json` (20), `accounts.json` (40). The orders used by the golden dialogues are pinned. |
+
+`prepare_data.py` asserts that the 27 Bitext intents match the schema and that no text, source utterance or slot example is shared between train, val and test. It also asserts that no KB training question appears in the evaluation set and that the KB, eval and mock-backend files agree with each other. Evaluation files are never used for training.
 
 ## Running the bot
 

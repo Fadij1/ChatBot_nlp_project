@@ -1,0 +1,725 @@
+{
+  "_doc": "KB question-answering evaluation set (spec §6.7, E4/E5). Written by hand; NEVER used for training. relevance_score = human-style judgement (1-5) of how well the answer_sentence / paragraph answers the question, used for Pearson / MAE / QWK. split 'fit' (50) may be used ONLY to fit the similarity weights (spec §7.7); 'heldout' (30) is for reporting. Paragraph ids are '<doc_id>#<n>', n counted from 1 after the title.",
+  "questions": [
+    {
+      "id": "kbq-001",
+      "question": "How long do I have to send back a laptop I don't like?",
+      "doc_id": "return_policy",
+      "paragraph_id": "return_policy#1",
+      "answer_sentence": "You can return most products within 14 days of delivery as long as they are in their original condition and packaging.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-002",
+      "question": "Can I get my money back if I'm not happy with my purchase?",
+      "doc_id": "refund_policy",
+      "paragraph_id": "refund_policy#1",
+      "answer_sentence": "If something is not right, you can ask for a refund within 14 days of delivery.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-003",
+      "question": "When does the 14-day refund period begin?",
+      "doc_id": "refund_policy",
+      "paragraph_id": "refund_policy#1",
+      "answer_sentence": "The refund window starts on the day the courier hands the package to you, not on the day you placed the order.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-004",
+      "question": "What condition must the product be in to get a refund?",
+      "doc_id": "refund_policy",
+      "paragraph_id": "refund_policy#2",
+      "answer_sentence": "To be refunded, the product must be returned in its original condition and packaging, with all accessories, cables and manuals included.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-005",
+      "question": "How many days until the refunded amount reaches me?",
+      "doc_id": "refund_policy",
+      "paragraph_id": "refund_policy#4",
+      "answer_sentence": "Approved refunds are processed within 5–7 business days and always go back to the original payment method.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-006",
+      "question": "I paid cash when the parcel arrived, how will I get refunded?",
+      "doc_id": "refund_policy",
+      "paragraph_id": "refund_policy#4",
+      "answer_sentence": "Orders paid with cash on delivery or Fawry are refunded by bank transfer, so we will ask for your bank details.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-007",
+      "question": "Is there a fee to cancel my order?",
+      "doc_id": "cancellation_policy",
+      "paragraph_id": "cancellation_policy#1",
+      "answer_sentence": "There is no cancellation fee as long as the order status is still placed or processing.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-008",
+      "question": "Can I still cancel an order that has already been dispatched?",
+      "doc_id": "cancellation_policy",
+      "paragraph_id": "cancellation_policy#1",
+      "answer_sentence": "Once an order has shipped, it can no longer be cancelled.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-009",
+      "question": "What are my options if my package is already on the way and I no longer want it?",
+      "doc_id": "cancellation_policy",
+      "paragraph_id": "cancellation_policy#3",
+      "answer_sentence": "In that case, you can refuse the delivery when the courier arrives, or accept it and request a return within 14 days of delivery instead.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-010",
+      "question": "Is it possible to remove just one item from my order?",
+      "doc_id": "cancellation_policy",
+      "paragraph_id": "cancellation_policy#5",
+      "answer_sentence": "If an order contains several items, you can remove one item while the order is still processing, and only that item is refunded.",
+      "relevance_score": 4,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-011",
+      "question": "Why would NovaTech cancel my order?",
+      "doc_id": "cancellation_policy",
+      "paragraph_id": "cancellation_policy#6",
+      "answer_sentence": "NovaTech may cancel an order if a product is out of stock, if the payment could not be verified or if the delivery address is incomplete.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-012",
+      "question": "What payment options do you have?",
+      "doc_id": "payment_methods",
+      "paragraph_id": "payment_methods#1",
+      "answer_sentence": "We accept credit and debit cards, PayPal, Fawry, Apple Pay, bank transfer and cash on delivery.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-013",
+      "question": "Do you price match other stores?",
+      "doc_id": "payment_methods",
+      "paragraph_id": "payment_methods#1",
+      "answer_sentence": "All prices on our website are shown in Egyptian pounds (EGP) and include VAT.",
+      "relevance_score": 1,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-014",
+      "question": "How long is the Fawry reference valid?",
+      "doc_id": "payment_methods",
+      "paragraph_id": "payment_methods#3",
+      "answer_sentence": "After placing the order you receive a Fawry reference number, which is valid for 48 hours.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-015",
+      "question": "Is there a maximum amount for paying cash to the courier?",
+      "doc_id": "payment_methods",
+      "paragraph_id": "payment_methods#4",
+      "answer_sentence": "Cash on delivery is available for orders in Egypt up to EGP 30,000.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-016",
+      "question": "Can I split the price of a laptop into monthly payments?",
+      "doc_id": "payment_methods",
+      "paragraph_id": "payment_methods#5",
+      "answer_sentence": "Installment plans are available on credit cards from participating Egyptian banks for orders above EGP 5,000, in 6, 12 or 18 monthly payments.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-017",
+      "question": "I see the same charge two times on my card, what should I do?",
+      "doc_id": "payment_methods",
+      "paragraph_id": "payment_methods#6",
+      "answer_sentence": "If you were charged but your order does not appear in your account, or if you were charged twice, do not pay again.",
+      "relevance_score": 4,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-018",
+      "question": "How long does delivery take inside Egypt?",
+      "doc_id": "shipping_and_delivery",
+      "paragraph_id": "shipping_and_delivery#1",
+      "answer_sentence": "Standard delivery inside Egypt takes 2–5 business days.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-019",
+      "question": "How many days for shipping to Germany?",
+      "doc_id": "shipping_and_delivery",
+      "paragraph_id": "shipping_and_delivery#1",
+      "answer_sentence": "International delivery takes 7–14 business days, depending on the destination and on customs clearance.",
+      "relevance_score": 4,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-020",
+      "question": "Do I pay for delivery?",
+      "doc_id": "shipping_and_delivery",
+      "paragraph_id": "shipping_and_delivery#2",
+      "answer_sentence": "Standard delivery in Egypt is free for orders over EGP 1,500; smaller orders pay a delivery fee of EGP 60.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-021",
+      "question": "Can I get my order tomorrow in Cairo?",
+      "doc_id": "shipping_and_delivery",
+      "paragraph_id": "shipping_and_delivery#2",
+      "answer_sentence": "Express delivery is available in Cairo and Giza for EGP 150 and arrives on the next business day if you order before 1 pm.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-022",
+      "question": "Who pays the import taxes on international orders?",
+      "doc_id": "shipping_and_delivery",
+      "paragraph_id": "shipping_and_delivery#2",
+      "answer_sentence": "Customs duties and import taxes for international orders are paid by the customer.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-023",
+      "question": "Is it possible to update where my parcel goes after it left the warehouse?",
+      "doc_id": "shipping_and_delivery",
+      "paragraph_id": "shipping_and_delivery#4",
+      "answer_sentence": "Once an order has shipped, the address can no longer be changed from our side, but you can contact the courier with your tracking number to redirect it.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-024",
+      "question": "What happens if I'm not home when the courier comes?",
+      "doc_id": "shipping_and_delivery",
+      "paragraph_id": "shipping_and_delivery#5",
+      "answer_sentence": "If nobody is available, the courier tries again on the next business day.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-025",
+      "question": "How long is the warranty on your devices?",
+      "doc_id": "warranty_policy",
+      "paragraph_id": "warranty_policy#1",
+      "answer_sentence": "Every NovaTech device comes with a 12-month warranty from the date of delivery.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-026",
+      "question": "Does the warranty cover a cracked screen after I dropped my phone?",
+      "doc_id": "warranty_policy",
+      "paragraph_id": "warranty_policy#3",
+      "answer_sentence": "The warranty does not cover accidental damage, such as cracked screens from drops, liquid damage, damage caused by unauthorised repairs or modifications, normal wear and tear such as scratches, or loss and theft.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-027",
+      "question": "Where do I find my device's serial number?",
+      "doc_id": "warranty_policy",
+      "paragraph_id": "warranty_policy#4",
+      "answer_sentence": "The serial number starts with \"SN-\" and is printed on the back of the device, on the original box and in Settings under About.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-028",
+      "question": "How long does a warranty repair take?",
+      "doc_id": "warranty_policy",
+      "paragraph_id": "warranty_policy#5",
+      "answer_sentence": "Repairs usually take 7–10 business days from the day we receive the device.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-029",
+      "question": "Will you give me a new device if it can't be fixed?",
+      "doc_id": "warranty_policy",
+      "paragraph_id": "warranty_policy#5",
+      "answer_sentence": "If a device cannot be repaired, or if the same fault happens three times, we replace it with a new device of the same model or an equivalent one.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-030",
+      "question": "Is creating an account free?",
+      "doc_id": "account_management",
+      "paragraph_id": "account_management#1",
+      "answer_sentence": "Creating an account is free.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-031",
+      "question": "What do I get with a premium account?",
+      "doc_id": "account_management",
+      "paragraph_id": "account_management#2",
+      "answer_sentence": "A premium account costs EGP 99 per month and adds free express delivery, priority support and an extra 6 months of warranty on new devices.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-032",
+      "question": "Is there a student discount?",
+      "doc_id": "account_management",
+      "paragraph_id": "account_management#2",
+      "answer_sentence": "A student account gives a 10% discount on laptops and tablets after we verify a valid student email or ID.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-033",
+      "question": "Do you offer gift wrapping?",
+      "doc_id": "shipping_and_delivery",
+      "paragraph_id": "shipping_and_delivery#2",
+      "answer_sentence": "Standard delivery in Egypt is free for orders over EGP 1,500; smaller orders pay a delivery fee of EGP 60.",
+      "relevance_score": 1,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-034",
+      "question": "What's the address I send my return to?",
+      "doc_id": "return_policy",
+      "paragraph_id": "return_policy#3",
+      "answer_sentence": "We will email you a prepaid return label and a return number.",
+      "relevance_score": 2,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-035",
+      "question": "I forgot my password, what do I do?",
+      "doc_id": "password_and_security",
+      "paragraph_id": "password_and_security#1",
+      "answer_sentence": "If you forgot your password, choose \"Forgot password\" on the login page and enter the email address of your account.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-036",
+      "question": "For how long does the password reset link work?",
+      "doc_id": "password_and_security",
+      "paragraph_id": "password_and_security#1",
+      "answer_sentence": "We send you a password reset link that is valid for 24 hours.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-037",
+      "question": "Can I pay with cryptocurrency?",
+      "doc_id": "payment_methods",
+      "paragraph_id": "payment_methods#1",
+      "answer_sentence": "We accept credit and debit cards, PayPal, Fawry, Apple Pay, bank transfer and cash on delivery.",
+      "relevance_score": 3,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-038",
+      "question": "Why can't I sign up?",
+      "doc_id": "password_and_security",
+      "paragraph_id": "password_and_security#4",
+      "answer_sentence": "If you have trouble creating an account, the most common causes are an email address that is already registered, a password that does not meet the rules, or a confirmation email that went to the spam folder.",
+      "relevance_score": 4,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-039",
+      "question": "Where can I download the bill for my purchase?",
+      "doc_id": "invoices_and_billing",
+      "paragraph_id": "invoices_and_billing#1",
+      "answer_sentence": "We email the invoice as a PDF as soon as the order ships, and you can download it at any time from the Orders section of your account.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-040",
+      "question": "Is VAT included in the price?",
+      "doc_id": "invoices_and_billing",
+      "paragraph_id": "invoices_and_billing#2",
+      "answer_sentence": "All prices include 14% VAT, which is shown as a separate line on the invoice.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-041",
+      "question": "Can I get an invoice with my company details?",
+      "doc_id": "invoices_and_billing",
+      "paragraph_id": "invoices_and_billing#3",
+      "answer_sentence": "If you need a tax invoice for an order placed from a personal account, ask our support team within 30 days of delivery and include your company details, and we will issue a corrected invoice.",
+      "relevance_score": 4,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-042",
+      "question": "What name shows on my bank statement for your charges?",
+      "doc_id": "invoices_and_billing",
+      "paragraph_id": "invoices_and_billing#6",
+      "answer_sentence": "Charges from NovaTech appear on your statement as \"NOVATECH EG\".",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-043",
+      "question": "How often will I receive your newsletter?",
+      "doc_id": "newsletter_and_privacy",
+      "paragraph_id": "newsletter_and_privacy#1",
+      "answer_sentence": "It is sent at most twice a month.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-044",
+      "question": "How do I stop getting promotional emails?",
+      "doc_id": "newsletter_and_privacy",
+      "paragraph_id": "newsletter_and_privacy#2",
+      "answer_sentence": "You can unsubscribe at any time by clicking \"Unsubscribe\" at the bottom of any newsletter, by turning newsletters off in Account Settings, or by asking Nova.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-045",
+      "question": "Do you sell my personal information to other companies?",
+      "doc_id": "newsletter_and_privacy",
+      "paragraph_id": "newsletter_and_privacy#4",
+      "answer_sentence": "We never sell your personal data.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-046",
+      "question": "What are your opening hours for customer support?",
+      "doc_id": "contact_and_support_hours",
+      "paragraph_id": "contact_and_support_hours#1",
+      "answer_sentence": "Our customer care team is available Sunday to Thursday, 9:00–17:00 (Cairo time).",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-047",
+      "question": "What's your support phone number?",
+      "doc_id": "contact_and_support_hours",
+      "paragraph_id": "contact_and_support_hours#1",
+      "answer_sentence": "During these hours you can chat with a customer care executive, call us on +20 2 2345 6789 or email support@novatech.example.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-048",
+      "question": "How long until someone answers my ticket?",
+      "doc_id": "contact_and_support_hours",
+      "paragraph_id": "contact_and_support_hours#3",
+      "answer_sentence": "You receive an email whenever your ticket is updated, and we reply to tickets within 1 business day.",
+      "relevance_score": 4,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-049",
+      "question": "My laptop gets really hot, how can I fix it?",
+      "doc_id": "technical_troubleshooting",
+      "paragraph_id": "technical_troubleshooting#2",
+      "answer_sentence": "If your laptop keeps overheating, keep the vents clear, update the BIOS from Settings > Update, and close heavy background apps.",
+      "relevance_score": 5,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-050",
+      "question": "My phone won't connect to the internet at home, any tips?",
+      "doc_id": "technical_troubleshooting",
+      "paragraph_id": "technical_troubleshooting#4",
+      "answer_sentence": "If Wi-Fi does not connect or keeps dropping, restart the device and the router, then forget the network and join it again with the correct password.",
+      "relevance_score": 4,
+      "split": "fit"
+    },
+    {
+      "id": "kbq-051",
+      "question": "Can I return something I bought from another shop?",
+      "doc_id": "return_policy",
+      "paragraph_id": "return_policy#1",
+      "answer_sentence": "Products bought from other retailers must be returned to the store where you bought them.",
+      "relevance_score": 4,
+      "split": "heldout"
+    },
+    {
+      "id": "kbq-052",
+      "question": "Do I have to remove my accounts from the phone before sending it back?",
+      "doc_id": "return_policy",
+      "paragraph_id": "return_policy#2",
+      "answer_sentence": "Before you return a device, back up your data and sign out of all accounts on it.",
+      "relevance_score": 5,
+      "split": "heldout"
+    },
+    {
+      "id": "kbq-053",
+      "question": "Is sending a product back free?",
+      "doc_id": "return_policy",
+      "paragraph_id": "return_policy#4",
+      "answer_sentence": "Returns are free of charge for customers in Egypt.",
+      "relevance_score": 5,
+      "split": "heldout"
+    },
+    {
+      "id": "kbq-054",
+      "question": "The box arrived crushed and the item is broken, what now?",
+      "doc_id": "return_policy",
+      "paragraph_id": "return_policy#5",
+      "answer_sentence": "If you received the wrong item or a damaged package, contact us within 48 hours of delivery and include a photo of the package and the item.",
+      "relevance_score": 5,
+      "split": "heldout"
+    },
+    {
+      "id": "kbq-055",
+      "question": "Are delivery charges refunded if I just changed my mind?",
+      "doc_id": "refund_policy",
+      "paragraph_id": "refund_policy#6",
+      "answer_sentence": "If you simply changed your mind, the original delivery fee is not refunded, but the return shipping is still free.",
+      "relevance_score": 5,
+      "split": "heldout"
+    },
+    {
+      "id": "kbq-056",
+      "question": "Which stages does a refund go through?",
+      "doc_id": "refund_policy",
+      "paragraph_id": "refund_policy#5",
+      "answer_sentence": "A refund moves through these stages: requested, approved, processing and paid.",
+      "relevance_score": 4,
+      "split": "heldout"
+    },
+    {
+      "id": "kbq-057",
+      "question": "Can I get a refund for opened earphones?",
+      "doc_id": "refund_policy",
+      "paragraph_id": "refund_policy#2",
+      "answer_sentence": "Software, gift cards and opened earbuds or other in-ear products are excluded for hygiene and licensing reasons unless they arrived faulty.",
+      "relevance_score": 4,
+      "split": "heldout"
+    },
+    {
+      "id": "kbq-058",
+      "question": "How soon do I get confirmation that my order was cancelled?",
+      "doc_id": "cancellation_policy",
+      "paragraph_id": "cancellation_policy#2",
+      "answer_sentence": "You receive a cancellation confirmation by email within a few minutes.",
+      "relevance_score": 4,
+      "split": "heldout"
+    },
+    {
+      "id": "kbq-059",
+      "question": "Do you accept Meeza cards?",
+      "doc_id": "payment_methods",
+      "paragraph_id": "payment_methods#2",
+      "answer_sentence": "Visa, Mastercard and Meeza cards are accepted, both credit and debit.",
+      "relevance_score": 5,
+      "split": "heldout"
+    },
+    {
+      "id": "kbq-060",
+      "question": "Do you keep my card number on file?",
+      "doc_id": "payment_methods",
+      "paragraph_id": "payment_methods#2",
+      "answer_sentence": "NovaTech never stores your full card number; cards are saved by our payment provider, and you can remove a saved card at any time from the Payments section of your account.",
+      "relevance_score": 4,
+      "split": "heldout"
+    },
+    {
+      "id": "kbq-061",
+      "question": "When can I pay by wire transfer?",
+      "doc_id": "payment_methods",
+      "paragraph_id": "payment_methods#4",
+      "answer_sentence": "Bank transfer is available for business accounts and for orders above EGP 30,000; the order is processed once the transfer reaches our account, which usually takes 1–2 business days.",
+      "relevance_score": 4,
+      "split": "heldout"
+    },
+    {
+      "id": "kbq-062",
+      "question": "How do I know where my parcel is?",
+      "doc_id": "shipping_and_delivery",
+      "paragraph_id": "shipping_and_delivery#3",
+      "answer_sentence": "You can track your order at any time in the Orders section of your NovaTech account, or by giving Nova your order number.",
+      "relevance_score": 5,
+      "split": "heldout"
+    },
+    {
+      "id": "kbq-063",
+      "question": "Can my brother pick up the package for me?",
+      "doc_id": "shipping_and_delivery",
+      "paragraph_id": "shipping_and_delivery#6",
+      "answer_sentence": "Someone else can receive the parcel for you if they show a copy of your ID and the order number.",
+      "relevance_score": 5,
+      "split": "heldout"
+    },
+    {
+      "id": "kbq-064",
+      "question": "What times of day do you deliver?",
+      "doc_id": "shipping_and_delivery",
+      "paragraph_id": "shipping_and_delivery#5",
+      "answer_sentence": "Deliveries are made between 9 am and 9 pm, Saturday to Thursday.",
+      "relevance_score": 5,
+      "split": "heldout"
+    },
+    {
+      "id": "kbq-065",
+      "question": "Is battery wear covered under warranty?",
+      "doc_id": "warranty_policy",
+      "paragraph_id": "warranty_policy#2",
+      "answer_sentence": "Batteries are covered if they fall below 80% of their original capacity within the warranty period.",
+      "relevance_score": 5,
+      "split": "heldout"
+    },
+    {
+      "id": "kbq-066",
+      "question": "If I sell my tablet, does the new owner keep the warranty?",
+      "doc_id": "warranty_policy",
+      "paragraph_id": "warranty_policy#1",
+      "answer_sentence": "It applies to laptops, phones, tablets, watches, earbuds and accessories sold by NovaTech, and it moves with the device if you sell or give it to someone else.",
+      "relevance_score": 4,
+      "split": "heldout"
+    },
+    {
+      "id": "kbq-067",
+      "question": "Do you fix things that the warranty doesn't cover?",
+      "doc_id": "warranty_policy",
+      "paragraph_id": "warranty_policy#6",
+      "answer_sentence": "For damage that is not covered by the warranty, we can offer a paid repair; we always send you a quote first, and nothing is repaired without your approval.",
+      "relevance_score": 4,
+      "split": "heldout"
+    },
+    {
+      "id": "kbq-068",
+      "question": "Can I change the language of the website?",
+      "doc_id": "newsletter_and_privacy",
+      "paragraph_id": "newsletter_and_privacy#6",
+      "answer_sentence": "Our website uses cookies to keep you signed in and to remember your cart.",
+      "relevance_score": 1,
+      "split": "heldout"
+    },
+    {
+      "id": "kbq-069",
+      "question": "How long does it take to verify a business account?",
+      "doc_id": "account_management",
+      "paragraph_id": "account_management#3",
+      "answer_sentence": "Switching to a business or student account requires verification, which takes up to 2 business days.",
+      "relevance_score": 5,
+      "split": "heldout"
+    },
+    {
+      "id": "kbq-070",
+      "question": "Would you ever text me asking for my password?",
+      "doc_id": "password_and_security",
+      "paragraph_id": "password_and_security#5",
+      "answer_sentence": "NovaTech will never call you, send you a text message or email you to ask for your password, your card number or a one-time code.",
+      "relevance_score": 5,
+      "split": "heldout"
+    },
+    {
+      "id": "kbq-071",
+      "question": "How can I make my account more secure?",
+      "doc_id": "password_and_security",
+      "paragraph_id": "password_and_security#3",
+      "answer_sentence": "We recommend turning on two-step verification in Account Settings under Security.",
+      "relevance_score": 3,
+      "split": "heldout"
+    },
+    {
+      "id": "kbq-072",
+      "question": "My invoice has the wrong address on it, can you fix it?",
+      "doc_id": "invoices_and_billing",
+      "paragraph_id": "invoices_and_billing#4",
+      "answer_sentence": "If a detail on your invoice is wrong, such as your name or billing address, you can ask for a corrected invoice.",
+      "relevance_score": 5,
+      "split": "heldout"
+    },
+    {
+      "id": "kbq-073",
+      "question": "When exactly is my card charged?",
+      "doc_id": "invoices_and_billing",
+      "paragraph_id": "invoices_and_billing#5",
+      "answer_sentence": "You are charged when you place the order for card, PayPal and Apple Pay payments, when you pay at the Fawry outlet, when the transfer arrives for bank transfer payments, or when the parcel is delivered for cash on delivery.",
+      "relevance_score": 4,
+      "split": "heldout"
+    },
+    {
+      "id": "kbq-074",
+      "question": "How long do you keep my chats with Nova?",
+      "doc_id": "newsletter_and_privacy",
+      "paragraph_id": "newsletter_and_privacy#3",
+      "answer_sentence": "Conversations with Nova are stored for 90 days to improve our service and to give our support agents the full context of your request.",
+      "relevance_score": 5,
+      "split": "heldout"
+    },
+    {
+      "id": "kbq-075",
+      "question": "Do you have a loyalty points program?",
+      "doc_id": "account_management",
+      "paragraph_id": "account_management#2",
+      "answer_sentence": "A premium account costs EGP 99 per month and adds free express delivery, priority support and an extra 6 months of warranty on new devices.",
+      "relevance_score": 2,
+      "split": "heldout"
+    },
+    {
+      "id": "kbq-076",
+      "question": "How long will I wait to talk to a real person?",
+      "doc_id": "contact_and_support_hours",
+      "paragraph_id": "contact_and_support_hours#2",
+      "answer_sentence": "During working hours the estimated wait for a live agent is about 2 minutes.",
+      "relevance_score": 5,
+      "split": "heldout"
+    },
+    {
+      "id": "kbq-077",
+      "question": "Do you have a physical store I can visit?",
+      "doc_id": "contact_and_support_hours",
+      "paragraph_id": "contact_and_support_hours#6",
+      "answer_sentence": "You can also find us at the NovaTech experience stores in Cairo Festival City and San Stefano Mall in Alexandria, open every day from 10:00 to 22:00, where you can try devices, collect orders and drop off returns.",
+      "relevance_score": 4,
+      "split": "heldout"
+    },
+    {
+      "id": "kbq-078",
+      "question": "My earbuds keep losing the bluetooth connection",
+      "doc_id": "technical_troubleshooting",
+      "paragraph_id": "technical_troubleshooting#4",
+      "answer_sentence": "For Bluetooth earbuds, put them back in the case for 10 seconds and pair them again.",
+      "relevance_score": 3,
+      "split": "heldout"
+    },
+    {
+      "id": "kbq-079",
+      "question": "What should I do if my laptop is stuck on the startup logo?",
+      "doc_id": "technical_troubleshooting",
+      "paragraph_id": "technical_troubleshooting#6",
+      "answer_sentence": "If the device is stuck on the logo during boot, hold the power button for 15 seconds, then start it again while holding the volume-down button to open the recovery menu.",
+      "relevance_score": 5,
+      "split": "heldout"
+    },
+    {
+      "id": "kbq-080",
+      "question": "Do you sell gaming consoles?",
+      "doc_id": "account_management",
+      "paragraph_id": "account_management#1",
+      "answer_sentence": "A NovaTech account lets you track orders, download invoices, save addresses and manage your warranty claims.",
+      "relevance_score": 1,
+      "split": "heldout"
+    }
+  ]
+}

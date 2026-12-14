@@ -1,0 +1,1009 @@
+{
+  "_doc": "Training questions for the bi-encoder and cross-encoder (spec §18.7): 3-4 per KB paragraph. Hand-written with different wording from data/eval/kb_qa_eval.json; prepare_data.py asserts (normalized-text hash) that no question appears in the eval file. A 20% hold-out of THIS file is used for checkpoint selection.",
+  "questions": [
+    {
+      "question": "What is your refund policy?",
+      "paragraph_id": "refund_policy#1"
+    },
+    {
+      "question": "Within how many days can I request a refund?",
+      "paragraph_id": "refund_policy#1"
+    },
+    {
+      "question": "Can I still get a refund after three weeks?",
+      "paragraph_id": "refund_policy#1"
+    },
+    {
+      "question": "Is the refund period counted from the order date?",
+      "paragraph_id": "refund_policy#1"
+    },
+    {
+      "question": "Do I need the original box to get refunded?",
+      "paragraph_id": "refund_policy#2"
+    },
+    {
+      "question": "Can I get a refund for a phone with water damage?",
+      "paragraph_id": "refund_policy#2"
+    },
+    {
+      "question": "Are gift cards refundable?",
+      "paragraph_id": "refund_policy#2"
+    },
+    {
+      "question": "Which products can't be refunded?",
+      "paragraph_id": "refund_policy#2"
+    },
+    {
+      "question": "How do I request a refund?",
+      "paragraph_id": "refund_policy#3"
+    },
+    {
+      "question": "Where in my account do I ask for a refund?",
+      "paragraph_id": "refund_policy#3"
+    },
+    {
+      "question": "How quickly do you answer a refund request?",
+      "paragraph_id": "refund_policy#3"
+    },
+    {
+      "question": "Will you send me a return label for my refund?",
+      "paragraph_id": "refund_policy#3"
+    },
+    {
+      "question": "How long does it take to process a refund?",
+      "paragraph_id": "refund_policy#4"
+    },
+    {
+      "question": "Where will my refund be sent?",
+      "paragraph_id": "refund_policy#4"
+    },
+    {
+      "question": "Why hasn't my card refund appeared yet?",
+      "paragraph_id": "refund_policy#4"
+    },
+    {
+      "question": "How are Fawry payments refunded?",
+      "paragraph_id": "refund_policy#4"
+    },
+    {
+      "question": "How can I check the status of my refund?",
+      "paragraph_id": "refund_policy#5"
+    },
+    {
+      "question": "What does it mean when my refund is processing?",
+      "paragraph_id": "refund_policy#5"
+    },
+    {
+      "question": "Why would a refund be rejected?",
+      "paragraph_id": "refund_policy#5"
+    },
+    {
+      "question": "Can I get a partial refund?",
+      "paragraph_id": "refund_policy#5"
+    },
+    {
+      "question": "Do you refund the shipping fee?",
+      "paragraph_id": "refund_policy#6"
+    },
+    {
+      "question": "Is the return shipping free if I changed my mind?",
+      "paragraph_id": "refund_policy#6"
+    },
+    {
+      "question": "Will I get the delivery cost back if the item was faulty?",
+      "paragraph_id": "refund_policy#6"
+    },
+    {
+      "question": "What is your return policy?",
+      "paragraph_id": "return_policy#1"
+    },
+    {
+      "question": "Can I return a smartwatch?",
+      "paragraph_id": "return_policy#1"
+    },
+    {
+      "question": "How many days do I have to return an item?",
+      "paragraph_id": "return_policy#1"
+    },
+    {
+      "question": "I bought it at an electronics store, can I return it to you?",
+      "paragraph_id": "return_policy#1"
+    },
+    {
+      "question": "What should I do with my data before returning a laptop?",
+      "paragraph_id": "return_policy#2"
+    },
+    {
+      "question": "Do I need to turn off Find My Device before a return?",
+      "paragraph_id": "return_policy#2"
+    },
+    {
+      "question": "Why was my returned phone not accepted?",
+      "paragraph_id": "return_policy#2"
+    },
+    {
+      "question": "How do I start a return?",
+      "paragraph_id": "return_policy#3"
+    },
+    {
+      "question": "Where do I drop off a return parcel?",
+      "paragraph_id": "return_policy#3"
+    },
+    {
+      "question": "How long do I have to hand the parcel to the courier?",
+      "paragraph_id": "return_policy#3"
+    },
+    {
+      "question": "Can Nova start a return for me?",
+      "paragraph_id": "return_policy#3"
+    },
+    {
+      "question": "Do returns cost anything?",
+      "paragraph_id": "return_policy#4"
+    },
+    {
+      "question": "Do international customers pay for return shipping?",
+      "paragraph_id": "return_policy#4"
+    },
+    {
+      "question": "Should I keep the courier receipt for my return?",
+      "paragraph_id": "return_policy#4"
+    },
+    {
+      "question": "I got the wrong product, what should I do?",
+      "paragraph_id": "return_policy#5"
+    },
+    {
+      "question": "How quickly must I report a damaged delivery?",
+      "paragraph_id": "return_policy#5"
+    },
+    {
+      "question": "Will you replace an item that arrived damaged?",
+      "paragraph_id": "return_policy#5"
+    },
+    {
+      "question": "How do I exchange an item for another colour?",
+      "paragraph_id": "return_policy#6"
+    },
+    {
+      "question": "Can I swap my phone for a different model?",
+      "paragraph_id": "return_policy#6"
+    },
+    {
+      "question": "How does an exchange work?",
+      "paragraph_id": "return_policy#6"
+    },
+    {
+      "question": "Which countries do you ship to?",
+      "paragraph_id": "shipping_and_delivery#1"
+    },
+    {
+      "question": "Do you deliver to Aswan?",
+      "paragraph_id": "shipping_and_delivery#1"
+    },
+    {
+      "question": "How long does international shipping take?",
+      "paragraph_id": "shipping_and_delivery#1"
+    },
+    {
+      "question": "How fast is delivery to Cairo?",
+      "paragraph_id": "shipping_and_delivery#1"
+    },
+    {
+      "question": "How much does delivery cost?",
+      "paragraph_id": "shipping_and_delivery#2"
+    },
+    {
+      "question": "Is there free shipping?",
+      "paragraph_id": "shipping_and_delivery#2"
+    },
+    {
+      "question": "Do you offer express shipping?",
+      "paragraph_id": "shipping_and_delivery#2"
+    },
+    {
+      "question": "Do I have to pay customs on international orders?",
+      "paragraph_id": "shipping_and_delivery#2"
+    },
+    {
+      "question": "When will my order be shipped?",
+      "paragraph_id": "shipping_and_delivery#3"
+    },
+    {
+      "question": "Will I get a tracking number?",
+      "paragraph_id": "shipping_and_delivery#3"
+    },
+    {
+      "question": "Where can I track my order?",
+      "paragraph_id": "shipping_and_delivery#3"
+    },
+    {
+      "question": "What are the different order statuses?",
+      "paragraph_id": "shipping_and_delivery#3"
+    },
+    {
+      "question": "Can I change my delivery address?",
+      "paragraph_id": "shipping_and_delivery#4"
+    },
+    {
+      "question": "My order already shipped, can I change the address?",
+      "paragraph_id": "shipping_and_delivery#4"
+    },
+    {
+      "question": "How do I save a default shipping address?",
+      "paragraph_id": "shipping_and_delivery#4"
+    },
+    {
+      "question": "What are your delivery hours?",
+      "paragraph_id": "shipping_and_delivery#5"
+    },
+    {
+      "question": "Do you deliver on Friday?",
+      "paragraph_id": "shipping_and_delivery#5"
+    },
+    {
+      "question": "Will the courier call before coming?",
+      "paragraph_id": "shipping_and_delivery#5"
+    },
+    {
+      "question": "What happens after several failed delivery attempts?",
+      "paragraph_id": "shipping_and_delivery#5"
+    },
+    {
+      "question": "Can someone else receive my order?",
+      "paragraph_id": "shipping_and_delivery#6"
+    },
+    {
+      "question": "What does my friend need to collect my parcel?",
+      "paragraph_id": "shipping_and_delivery#6"
+    },
+    {
+      "question": "Who pays the courier for a cash on delivery order?",
+      "paragraph_id": "shipping_and_delivery#6"
+    },
+    {
+      "question": "Can I cancel my order?",
+      "paragraph_id": "cancellation_policy#1"
+    },
+    {
+      "question": "Is cancelling free?",
+      "paragraph_id": "cancellation_policy#1"
+    },
+    {
+      "question": "Until when can I cancel an order?",
+      "paragraph_id": "cancellation_policy#1"
+    },
+    {
+      "question": "How do I cancel an order?",
+      "paragraph_id": "cancellation_policy#2"
+    },
+    {
+      "question": "Will I get an email after cancelling?",
+      "paragraph_id": "cancellation_policy#2"
+    },
+    {
+      "question": "Can Nova cancel my order?",
+      "paragraph_id": "cancellation_policy#2"
+    },
+    {
+      "question": "My order has shipped, can I still cancel?",
+      "paragraph_id": "cancellation_policy#3"
+    },
+    {
+      "question": "Can I refuse the delivery?",
+      "paragraph_id": "cancellation_policy#3"
+    },
+    {
+      "question": "What happens if I refuse the parcel at the door?",
+      "paragraph_id": "cancellation_policy#3"
+    },
+    {
+      "question": "When will I get my money back after cancelling?",
+      "paragraph_id": "cancellation_policy#4"
+    },
+    {
+      "question": "Do I get a refund if I cancel a cash on delivery order?",
+      "paragraph_id": "cancellation_policy#4"
+    },
+    {
+      "question": "How is a Fawry order refunded after cancellation?",
+      "paragraph_id": "cancellation_policy#4"
+    },
+    {
+      "question": "Can I cancel only one item in my order?",
+      "paragraph_id": "cancellation_policy#5"
+    },
+    {
+      "question": "Can I change a partly shipped order?",
+      "paragraph_id": "cancellation_policy#5"
+    },
+    {
+      "question": "How do I remove an item from my order?",
+      "paragraph_id": "cancellation_policy#5"
+    },
+    {
+      "question": "Why was my order cancelled by NovaTech?",
+      "paragraph_id": "cancellation_policy#6"
+    },
+    {
+      "question": "Will you tell me if you cancel my order?",
+      "paragraph_id": "cancellation_policy#6"
+    },
+    {
+      "question": "Can you refuse cash on delivery for me?",
+      "paragraph_id": "cancellation_policy#6"
+    },
+    {
+      "question": "Can I change the colour in my order instead of cancelling?",
+      "paragraph_id": "cancellation_policy#7"
+    },
+    {
+      "question": "How do I modify my order?",
+      "paragraph_id": "cancellation_policy#7"
+    },
+    {
+      "question": "Can I change the quantity of an item I ordered?",
+      "paragraph_id": "cancellation_policy#7"
+    },
+    {
+      "question": "Which payment methods do you accept?",
+      "paragraph_id": "payment_methods#1"
+    },
+    {
+      "question": "Can I pay with PayPal?",
+      "paragraph_id": "payment_methods#1"
+    },
+    {
+      "question": "Are prices shown with VAT included?",
+      "paragraph_id": "payment_methods#1"
+    },
+    {
+      "question": "I live abroad, which currency will I be charged in?",
+      "paragraph_id": "payment_methods#1"
+    },
+    {
+      "question": "Do you accept Mastercard?",
+      "paragraph_id": "payment_methods#2"
+    },
+    {
+      "question": "Why does my bank ask for a one-time password at checkout?",
+      "paragraph_id": "payment_methods#2"
+    },
+    {
+      "question": "How do I remove a saved card?",
+      "paragraph_id": "payment_methods#2"
+    },
+    {
+      "question": "How do I pay with Fawry?",
+      "paragraph_id": "payment_methods#3"
+    },
+    {
+      "question": "What happens if I don't pay my Fawry reference in time?",
+      "paragraph_id": "payment_methods#3"
+    },
+    {
+      "question": "Can I use Apple Pay?",
+      "paragraph_id": "payment_methods#3"
+    },
+    {
+      "question": "Is PayPal available for orders in Egypt?",
+      "paragraph_id": "payment_methods#3"
+    },
+    {
+      "question": "Can I pay cash on delivery?",
+      "paragraph_id": "payment_methods#4"
+    },
+    {
+      "question": "What is the limit for cash on delivery?",
+      "paragraph_id": "payment_methods#4"
+    },
+    {
+      "question": "How long does a bank transfer take?",
+      "paragraph_id": "payment_methods#4"
+    },
+    {
+      "question": "Do you have installment plans?",
+      "paragraph_id": "payment_methods#5"
+    },
+    {
+      "question": "How many months can I pay in installments?",
+      "paragraph_id": "payment_methods#5"
+    },
+    {
+      "question": "Which orders can be paid in installments?",
+      "paragraph_id": "payment_methods#5"
+    },
+    {
+      "question": "My payment failed, what should I do?",
+      "paragraph_id": "payment_methods#6"
+    },
+    {
+      "question": "I was charged but there is no order in my account",
+      "paragraph_id": "payment_methods#6"
+    },
+    {
+      "question": "How long until a double charge is reversed?",
+      "paragraph_id": "payment_methods#6"
+    },
+    {
+      "question": "Who checks a payment problem?",
+      "paragraph_id": "payment_methods#6"
+    },
+    {
+      "question": "What warranty do NovaTech products have?",
+      "paragraph_id": "warranty_policy#1"
+    },
+    {
+      "question": "When does the warranty start?",
+      "paragraph_id": "warranty_policy#1"
+    },
+    {
+      "question": "Is the warranty transferable?",
+      "paragraph_id": "warranty_policy#1"
+    },
+    {
+      "question": "Do accessories have a warranty?",
+      "paragraph_id": "warranty_policy#1"
+    },
+    {
+      "question": "What does the warranty cover?",
+      "paragraph_id": "warranty_policy#2"
+    },
+    {
+      "question": "Are dead pixels covered?",
+      "paragraph_id": "warranty_policy#2"
+    },
+    {
+      "question": "Is a faulty battery covered by the warranty?",
+      "paragraph_id": "warranty_policy#2"
+    },
+    {
+      "question": "Is a keyboard that stopped working covered?",
+      "paragraph_id": "warranty_policy#2"
+    },
+    {
+      "question": "What isn't covered by the warranty?",
+      "paragraph_id": "warranty_policy#3"
+    },
+    {
+      "question": "Is liquid damage covered?",
+      "paragraph_id": "warranty_policy#3"
+    },
+    {
+      "question": "Are software problems covered by the warranty?",
+      "paragraph_id": "warranty_policy#3"
+    },
+    {
+      "question": "Does the warranty cover a stolen phone?",
+      "paragraph_id": "warranty_policy#3"
+    },
+    {
+      "question": "How do I make a warranty claim?",
+      "paragraph_id": "warranty_policy#4"
+    },
+    {
+      "question": "What information do I need for a warranty claim?",
+      "paragraph_id": "warranty_policy#4"
+    },
+    {
+      "question": "What does the serial number look like?",
+      "paragraph_id": "warranty_policy#4"
+    },
+    {
+      "question": "What happens after I open a warranty claim?",
+      "paragraph_id": "warranty_policy#5"
+    },
+    {
+      "question": "Do I have to bring the device for repair?",
+      "paragraph_id": "warranty_policy#5"
+    },
+    {
+      "question": "When do you replace a device instead of repairing it?",
+      "paragraph_id": "warranty_policy#5"
+    },
+    {
+      "question": "How long is the warranty after a repair?",
+      "paragraph_id": "warranty_policy#6"
+    },
+    {
+      "question": "Can I pay for a repair that isn't covered?",
+      "paragraph_id": "warranty_policy#6"
+    },
+    {
+      "question": "Will you repair my device without asking me first?",
+      "paragraph_id": "warranty_policy#6"
+    },
+    {
+      "question": "How do I create an account?",
+      "paragraph_id": "account_management#1"
+    },
+    {
+      "question": "What can I do with a NovaTech account?",
+      "paragraph_id": "account_management#1"
+    },
+    {
+      "question": "Can I manage a guest order from my account?",
+      "paragraph_id": "account_management#1"
+    },
+    {
+      "question": "What account types do you offer?",
+      "paragraph_id": "account_management#2"
+    },
+    {
+      "question": "How much does premium cost?",
+      "paragraph_id": "account_management#2"
+    },
+    {
+      "question": "What is a business account?",
+      "paragraph_id": "account_management#2"
+    },
+    {
+      "question": "How do I get the student discount?",
+      "paragraph_id": "account_management#2"
+    },
+    {
+      "question": "How do I upgrade to premium?",
+      "paragraph_id": "account_management#3"
+    },
+    {
+      "question": "What happens when I downgrade from premium?",
+      "paragraph_id": "account_management#3"
+    },
+    {
+      "question": "How long does verification take for a student account?",
+      "paragraph_id": "account_management#3"
+    },
+    {
+      "question": "How do I change my email address?",
+      "paragraph_id": "account_management#4"
+    },
+    {
+      "question": "Can I update my phone number?",
+      "paragraph_id": "account_management#4"
+    },
+    {
+      "question": "Why do I need a code to change my email?",
+      "paragraph_id": "account_management#4"
+    },
+    {
+      "question": "Can someone update my name for me?",
+      "paragraph_id": "account_management#4"
+    },
+    {
+      "question": "How do I delete my account?",
+      "paragraph_id": "account_management#5"
+    },
+    {
+      "question": "Can I delete my account while an order is being delivered?",
+      "paragraph_id": "account_management#5"
+    },
+    {
+      "question": "What happens to my invoices when I delete my account?",
+      "paragraph_id": "account_management#5"
+    },
+    {
+      "question": "Is account deletion permanent?",
+      "paragraph_id": "account_management#5"
+    },
+    {
+      "question": "How do I switch between my personal and business accounts?",
+      "paragraph_id": "account_management#6"
+    },
+    {
+      "question": "Can I have two NovaTech accounts?",
+      "paragraph_id": "account_management#6"
+    },
+    {
+      "question": "Do I need to sign out to change account?",
+      "paragraph_id": "account_management#6"
+    },
+    {
+      "question": "How do I reset my password?",
+      "paragraph_id": "password_and_security#1"
+    },
+    {
+      "question": "Can Nova send me a password reset link?",
+      "paragraph_id": "password_and_security#1"
+    },
+    {
+      "question": "How long is the reset link valid?",
+      "paragraph_id": "password_and_security#1"
+    },
+    {
+      "question": "Will Nova ask me for my password?",
+      "paragraph_id": "password_and_security#1"
+    },
+    {
+      "question": "I didn't receive the password reset email",
+      "paragraph_id": "password_and_security#2"
+    },
+    {
+      "question": "My reset link expired",
+      "paragraph_id": "password_and_security#2"
+    },
+    {
+      "question": "Can I use the reset link twice?",
+      "paragraph_id": "password_and_security#2"
+    },
+    {
+      "question": "My account got locked after wrong passwords",
+      "paragraph_id": "password_and_security#2"
+    },
+    {
+      "question": "What makes a strong password?",
+      "paragraph_id": "password_and_security#3"
+    },
+    {
+      "question": "How do I turn on two-step verification?",
+      "paragraph_id": "password_and_security#3"
+    },
+    {
+      "question": "What is two-step verification?",
+      "paragraph_id": "password_and_security#3"
+    },
+    {
+      "question": "I can't create an account",
+      "paragraph_id": "password_and_security#4"
+    },
+    {
+      "question": "It says my email is already registered",
+      "paragraph_id": "password_and_security#4"
+    },
+    {
+      "question": "Registration keeps failing, what can I do?",
+      "paragraph_id": "password_and_security#4"
+    },
+    {
+      "question": "I got an email asking for my password, is it from you?",
+      "paragraph_id": "password_and_security#5"
+    },
+    {
+      "question": "I think my account was hacked",
+      "paragraph_id": "password_and_security#5"
+    },
+    {
+      "question": "How do I sign out of all devices?",
+      "paragraph_id": "password_and_security#5"
+    },
+    {
+      "question": "How can I find a lost phone?",
+      "paragraph_id": "password_and_security#6"
+    },
+    {
+      "question": "How do I lock my device remotely?",
+      "paragraph_id": "password_and_security#6"
+    },
+    {
+      "question": "Should I set a screen lock?",
+      "paragraph_id": "password_and_security#6"
+    },
+    {
+      "question": "Where can I get my invoice?",
+      "paragraph_id": "invoices_and_billing#1"
+    },
+    {
+      "question": "What does an invoice number look like?",
+      "paragraph_id": "invoices_and_billing#1"
+    },
+    {
+      "question": "When do you send the invoice?",
+      "paragraph_id": "invoices_and_billing#1"
+    },
+    {
+      "question": "Can Nova resend my invoice?",
+      "paragraph_id": "invoices_and_billing#1"
+    },
+    {
+      "question": "What is on the invoice?",
+      "paragraph_id": "invoices_and_billing#2"
+    },
+    {
+      "question": "How much VAT do you charge?",
+      "paragraph_id": "invoices_and_billing#2"
+    },
+    {
+      "question": "Do international orders include VAT?",
+      "paragraph_id": "invoices_and_billing#2"
+    },
+    {
+      "question": "Do business accounts get tax invoices?",
+      "paragraph_id": "invoices_and_billing#3"
+    },
+    {
+      "question": "How do I get a tax invoice for my company?",
+      "paragraph_id": "invoices_and_billing#3"
+    },
+    {
+      "question": "Can you add my tax registration number to the invoice?",
+      "paragraph_id": "invoices_and_billing#3"
+    },
+    {
+      "question": "How do I view my invoice?",
+      "paragraph_id": "invoices_and_billing#4"
+    },
+    {
+      "question": "Can you correct a mistake on my invoice?",
+      "paragraph_id": "invoices_and_billing#4"
+    },
+    {
+      "question": "Can the products on an invoice be changed after shipping?",
+      "paragraph_id": "invoices_and_billing#4"
+    },
+    {
+      "question": "When do you take the payment?",
+      "paragraph_id": "invoices_and_billing#5"
+    },
+    {
+      "question": "Is there an invoice if I cancel before shipping?",
+      "paragraph_id": "invoices_and_billing#5"
+    },
+    {
+      "question": "When am I charged for cash on delivery?",
+      "paragraph_id": "invoices_and_billing#5"
+    },
+    {
+      "question": "I don't recognise a charge",
+      "paragraph_id": "invoices_and_billing#6"
+    },
+    {
+      "question": "How does NovaTech appear on my bank statement?",
+      "paragraph_id": "invoices_and_billing#6"
+    },
+    {
+      "question": "Who investigates an unknown charge?",
+      "paragraph_id": "invoices_and_billing#6"
+    },
+    {
+      "question": "What is in the NovaTech newsletter?",
+      "paragraph_id": "newsletter_and_privacy#1"
+    },
+    {
+      "question": "How do I subscribe to the newsletter?",
+      "paragraph_id": "newsletter_and_privacy#1"
+    },
+    {
+      "question": "Can Nova sign me up for newsletters?",
+      "paragraph_id": "newsletter_and_privacy#1"
+    },
+    {
+      "question": "How do I unsubscribe from the newsletter?",
+      "paragraph_id": "newsletter_and_privacy#2"
+    },
+    {
+      "question": "I unsubscribed but still got an email",
+      "paragraph_id": "newsletter_and_privacy#2"
+    },
+    {
+      "question": "Will I still get delivery emails if I unsubscribe?",
+      "paragraph_id": "newsletter_and_privacy#2"
+    },
+    {
+      "question": "What personal data do you collect?",
+      "paragraph_id": "newsletter_and_privacy#3"
+    },
+    {
+      "question": "Do you store my card details?",
+      "paragraph_id": "newsletter_and_privacy#3"
+    },
+    {
+      "question": "Do you keep my conversations with Nova?",
+      "paragraph_id": "newsletter_and_privacy#3"
+    },
+    {
+      "question": "Who do you share my data with?",
+      "paragraph_id": "newsletter_and_privacy#4"
+    },
+    {
+      "question": "Do you sell customer data?",
+      "paragraph_id": "newsletter_and_privacy#4"
+    },
+    {
+      "question": "Who gets marketing emails?",
+      "paragraph_id": "newsletter_and_privacy#4"
+    },
+    {
+      "question": "How can I get a copy of my personal data?",
+      "paragraph_id": "newsletter_and_privacy#5"
+    },
+    {
+      "question": "Can I ask you to delete my data?",
+      "paragraph_id": "newsletter_and_privacy#5"
+    },
+    {
+      "question": "How long do you take to answer a data request?",
+      "paragraph_id": "newsletter_and_privacy#5"
+    },
+    {
+      "question": "Do you use cookies?",
+      "paragraph_id": "newsletter_and_privacy#6"
+    },
+    {
+      "question": "How do I change my cookie settings?",
+      "paragraph_id": "newsletter_and_privacy#6"
+    },
+    {
+      "question": "What are the analytics cookies for?",
+      "paragraph_id": "newsletter_and_privacy#6"
+    },
+    {
+      "question": "When is customer service open?",
+      "paragraph_id": "contact_and_support_hours#1"
+    },
+    {
+      "question": "How can I contact NovaTech?",
+      "paragraph_id": "contact_and_support_hours#1"
+    },
+    {
+      "question": "What's your support email?",
+      "paragraph_id": "contact_and_support_hours#1"
+    },
+    {
+      "question": "Is Nova available at night?",
+      "paragraph_id": "contact_and_support_hours#1"
+    },
+    {
+      "question": "Can Nova transfer me to a human?",
+      "paragraph_id": "contact_and_support_hours#2"
+    },
+    {
+      "question": "How long is the wait for a live agent?",
+      "paragraph_id": "contact_and_support_hours#2"
+    },
+    {
+      "question": "What happens if I contact you outside working hours?",
+      "paragraph_id": "contact_and_support_hours#2"
+    },
+    {
+      "question": "What is a support ticket?",
+      "paragraph_id": "contact_and_support_hours#3"
+    },
+    {
+      "question": "What does a ticket number look like?",
+      "paragraph_id": "contact_and_support_hours#3"
+    },
+    {
+      "question": "Will I be notified when my ticket changes?",
+      "paragraph_id": "contact_and_support_hours#3"
+    },
+    {
+      "question": "What should I have ready before contacting support?",
+      "paragraph_id": "contact_and_support_hours#4"
+    },
+    {
+      "question": "Where do I find my order number?",
+      "paragraph_id": "contact_and_support_hours#4"
+    },
+    {
+      "question": "Will an agent ask for my card number?",
+      "paragraph_id": "contact_and_support_hours#4"
+    },
+    {
+      "question": "How can I leave a review?",
+      "paragraph_id": "contact_and_support_hours#5"
+    },
+    {
+      "question": "How do I file a complaint?",
+      "paragraph_id": "contact_and_support_hours#5"
+    },
+    {
+      "question": "Who reviews complaints?",
+      "paragraph_id": "contact_and_support_hours#5"
+    },
+    {
+      "question": "Where are your stores?",
+      "paragraph_id": "contact_and_support_hours#6"
+    },
+    {
+      "question": "What are the store opening hours?",
+      "paragraph_id": "contact_and_support_hours#6"
+    },
+    {
+      "question": "Can I pick up my order at a store?",
+      "paragraph_id": "contact_and_support_hours#6"
+    },
+    {
+      "question": "My device won't turn on",
+      "paragraph_id": "technical_troubleshooting#1"
+    },
+    {
+      "question": "How do I force restart my phone?",
+      "paragraph_id": "technical_troubleshooting#1"
+    },
+    {
+      "question": "The charging light doesn't come on",
+      "paragraph_id": "technical_troubleshooting#1"
+    },
+    {
+      "question": "My tablet is dead and won't power up",
+      "paragraph_id": "technical_troubleshooting#1"
+    },
+    {
+      "question": "How do I stop my laptop from overheating?",
+      "paragraph_id": "technical_troubleshooting#2"
+    },
+    {
+      "question": "Why is my laptop fan so loud?",
+      "paragraph_id": "technical_troubleshooting#2"
+    },
+    {
+      "question": "My laptop shuts down because it's too hot",
+      "paragraph_id": "technical_troubleshooting#2"
+    },
+    {
+      "question": "Should I update the BIOS?",
+      "paragraph_id": "technical_troubleshooting#2"
+    },
+    {
+      "question": "How can I improve battery life?",
+      "paragraph_id": "technical_troubleshooting#3"
+    },
+    {
+      "question": "My battery drains too fast",
+      "paragraph_id": "technical_troubleshooting#3"
+    },
+    {
+      "question": "How do I check battery health?",
+      "paragraph_id": "technical_troubleshooting#3"
+    },
+    {
+      "question": "Which apps are using my battery?",
+      "paragraph_id": "technical_troubleshooting#3"
+    },
+    {
+      "question": "My Wi-Fi keeps disconnecting",
+      "paragraph_id": "technical_troubleshooting#4"
+    },
+    {
+      "question": "Bluetooth is not working on my phone",
+      "paragraph_id": "technical_troubleshooting#4"
+    },
+    {
+      "question": "How do I re-pair my earbuds?",
+      "paragraph_id": "technical_troubleshooting#4"
+    },
+    {
+      "question": "My laptop won't connect to Wi-Fi",
+      "paragraph_id": "technical_troubleshooting#4"
+    },
+    {
+      "question": "My screen is flickering",
+      "paragraph_id": "technical_troubleshooting#5"
+    },
+    {
+      "question": "There are lines on my display",
+      "paragraph_id": "technical_troubleshooting#5"
+    },
+    {
+      "question": "My laptop screen stays black",
+      "paragraph_id": "technical_troubleshooting#5"
+    },
+    {
+      "question": "How do I update the display driver?",
+      "paragraph_id": "technical_troubleshooting#5"
+    },
+    {
+      "question": "My phone is stuck on the boot logo",
+      "paragraph_id": "technical_troubleshooting#6"
+    },
+    {
+      "question": "How do I open the recovery menu?",
+      "paragraph_id": "technical_troubleshooting#6"
+    },
+    {
+      "question": "Will a factory reset erase my data?",
+      "paragraph_id": "technical_troubleshooting#6"
+    },
+    {
+      "question": "None of the troubleshooting steps worked",
+      "paragraph_id": "technical_troubleshooting#7"
+    },
+    {
+      "question": "How do I get a technician to look at my device?",
+      "paragraph_id": "technical_troubleshooting#7"
+    },
+    {
+      "question": "What should I tell Nova to open a technical ticket?",
+      "paragraph_id": "technical_troubleshooting#7"
+    }
+  ]
+}

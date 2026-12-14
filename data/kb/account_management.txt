@@ -1,0 +1,13 @@
+Account Management
+
+A NovaTech account lets you track orders, download invoices, save addresses and manage your warranty claims. Creating an account is free. Go to the sign-up page on our website or in the NovaTech app, enter your name, email address and a password, and confirm your email with the link we send you. You can also check out as a guest, but guest orders cannot be managed from an account later.
+
+We offer four account types. A free account is enough for most customers. A premium account costs EGP 99 per month and adds free express delivery, priority support and an extra 6 months of warranty on new devices. A business account is free for registered companies and adds bank transfer payments, tax invoices with your company details and bulk ordering. A student account gives a 10% discount on laptops and tablets after we verify a valid student email or ID.
+
+You can switch between account types at any time from Account Settings by choosing "Change plan". Upgrades take effect immediately. If you downgrade from premium, the premium benefits stay active until the end of the month you have paid for. Switching to a business or student account requires verification, which takes up to 2 business days.
+
+You can edit your name, email address, phone number, saved addresses and payment methods in Account Settings. Changing your email address or phone number requires a one-time code sent to the new address or number. If you cannot change a detail yourself, ask Nova and a support agent will update it for you within 1 business day.
+
+You can delete your account at any time. Because deletion is permanent and removes your order history, saved addresses and warranty records, account deletion is handled by a customer care executive who confirms your identity first. Orders that are still being delivered must be completed or cancelled before the account can be deleted. Invoices are kept for 5 years after deletion, as required by Egyptian tax law.
+
+If you have more than one NovaTech account, for example a personal and a business account, you can switch between them from the profile menu without signing out.

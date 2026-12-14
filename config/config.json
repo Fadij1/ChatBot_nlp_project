@@ -35,7 +35,56 @@
   "dataset": {
     "hf_name": "bitext/Bitext-customer-support-llm-chatbot-training-dataset",
     "local_csv_fallback": "data/raw/bitext.csv",
-    "split": { "train": 0.8, "val": 0.1, "test": 0.1, "stratify_by": "intent" }
+    "split": { "train": 0.8, "val": 0.1, "test": 0.1, "stratify_by": "intent" },
+    "expected_n_intents": 27
+  },
+  "resources": {
+    "nltk_packages": ["punkt", "punkt_tab", "stopwords", "wordnet", "omw-1.4",
+                      "averaged_perceptron_tagger", "averaged_perceptron_tagger_eng",
+                      "maxent_ne_chunker", "maxent_ne_chunker_tab", "words",
+                      "brown", "treebank", "universal_tagset", "names", "word2vec_sample"],
+    "spacy_model": "en_core_web_sm",
+    "sbert_model": "sentence-transformers/all-MiniLM-L6-v2",
+    "hf_models_cpu": {
+      "sbert": "resources.sbert_model",
+      "sentiment_cpu": "sentiment.hf_model"
+    },
+    "hf_models_gpu": {
+      "intent_roberta": "gpu.intent_roberta.model",
+      "intent_deberta": "gpu.intent_deberta.model",
+      "slots_bert": "gpu.slots_bert.model",
+      "biencoder": "gpu.biencoder.model",
+      "reranker": "gpu.reranker.model",
+      "reader": "gpu.reader.model",
+      "generator": "gpu.generator.model",
+      "sentiment_gpu": "gpu.sentiment.model",
+      "summarizer": "gpu.summarizer.model"
+    },
+    "hf_model_aliases": {
+      "cross-encoder/ms-marco-MiniLM-L6-v2": ["cross-encoder/ms-marco-MiniLM-L-6-v2"]
+    }
+  },
+  "data_prep": {
+    "meta_per_intent": 250,
+    "tech_per_intent": 600,
+    "meta_typo_rate": 0.1,
+    "meta_prefix_prob": 0.35,
+    "meta_suffix_prob": 0.35,
+    "bio_fillings_per_utterance": 2,
+    "n_answer_only": 3000,
+    "noisy_min_edits": 1,
+    "noisy_max_edits": 2,
+    "noisy_lowercase_prob": 0.5,
+    "noisy_seed_offset": 101,
+    "kb_doc_min_words": 250,
+    "kb_doc_max_words": 600,
+    "kb_n_docs": 12,
+    "kb_eval_n_questions": 80,
+    "kb_eval_n_weight_fit": 50,
+    "n_eval_dialogues": 40,
+    "n_reference_summaries": 20,
+    "mock_backend": { "n_orders": 60, "n_refunds": 20, "n_accounts": 40,
+                      "reference_date": "2026-12-14" }
   },
   "preprocessing": {
     "lowercase": true,

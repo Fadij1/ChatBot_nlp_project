@@ -1,0 +1,95 @@
+{
+  "_doc": "Seed phrases for the META intents (spec §6.3 A). prepare_data.py combines each seed with an optional prefix / suffix, a casing change and ~10% typos, de-duplicates, and keeps ~250 per intent. Splits are made by seed phrase.",
+  "intents": {
+    "greeting": {
+      "seeds": [
+        "hi", "hello", "hey", "hello there", "hi there", "hey there", "good morning", "good afternoon",
+        "good evening", "good morning nova", "hi nova", "hello nova", "hey nova", "hiya", "howdy",
+        "greetings", "yo", "morning", "evening", "salam", "salam alaikum", "assalamu alaikum", "ahlan",
+        "hello, anyone there?", "is anyone there?", "hi, are you there?", "hey, you there?",
+        "hello, I need some help", "hi, can you help me?", "hey, I have a question", "hi, I need assistance",
+        "hello novatech", "hi novatech support", "hey there, nova", "hi again", "hello again",
+        "good day", "hi, how are you?", "hello, how's it going?", "hey, what's up", "sup",
+        "hi I'm back", "hello, is this support?", "hi, is this the novatech assistant?", "hey hey",
+        "hallo", "helo", "hii", "hiii", "heyy", "good morning to you", "hi friend"
+      ],
+      "prefixes": ["um", "well,", "oh", "ok", "so", "hmm", "uh"],
+      "suffixes": ["!", "!!", ".", ":)", "nova", "there", "everyone", ", nova", "?", "team"]
+    },
+    "goodbye": {
+      "seeds": [
+        "bye", "goodbye", "bye bye", "see you", "see you later", "see ya", "talk to you later", "ttyl",
+        "that's all", "that's all thanks", "that is all for now", "that's everything", "I'm done",
+        "I am done here", "nothing else", "nothing else, bye", "no that's it", "that will be all",
+        "have a nice day", "have a good one", "take care", "catch you later", "good night", "later",
+        "ok bye", "alright bye", "I have to go", "gotta go", "I'll leave it there", "end chat",
+        "close the chat", "you can close this conversation", "all good, bye", "farewell", "cheers, bye",
+        "bye for now", "until next time", "ok that's all I needed", "I'm all set, goodbye", "done, thanks bye",
+        "peace out", "signing off", "exit", "I'm finished", "nothing more, thank you, bye"
+      ],
+      "prefixes": ["ok", "okay", "well,", "alright", "great,", "cool,", "so"],
+      "suffixes": ["!", ".", "nova", "now", "then", ":)", ", nova", "for now"]
+    },
+    "thanks": {
+      "seeds": [
+        "thank you", "thanks", "thank you so much", "thanks a lot", "thx", "ty", "thank u", "many thanks",
+        "thanks a bunch", "appreciate it", "I appreciate it", "I really appreciate your help", "much appreciated",
+        "thanks for your help", "thank you for helping me", "thanks for the help", "thanks for the info",
+        "thank you for the information", "that's helpful, thanks", "great, thanks", "perfect, thank you",
+        "awesome thanks", "cool thanks", "nice, thank you", "that helps a lot", "you've been very helpful",
+        "you were a great help", "thanks so much for that", "thank you kindly", "cheers", "cheers mate",
+        "thanks nova", "thank you nova", "shukran", "merci", "thankss", "tysm", "tks", "thanks for sorting that out",
+        "thank you for your patience", "that solved it, thanks", "brilliant, thanks", "thanks, that's exactly what I needed",
+        "great job, thanks", "thanks for the quick reply"
+      ],
+      "prefixes": ["oh", "ok", "okay", "great,", "wow,", "ah", "well,"],
+      "suffixes": ["!", "!!", ".", ":)", "nova", "a lot", "again", "so much", ", really"]
+    },
+    "affirm": {
+      "seeds": [
+        "yes", "yeah", "yep", "yup", "sure", "yeah sure", "correct", "that's right", "that is correct", "right",
+        "exactly", "absolutely", "definitely", "of course", "ok", "okay", "ok go ahead", "yep go ahead",
+        "go ahead", "please do", "do it", "yes please", "yes, please do that", "sounds good", "that works",
+        "that's fine", "fine", "alright", "all right", "confirm", "confirmed", "I confirm", "yes I confirm",
+        "affirmative", "sure thing", "why not", "yes that's it", "yes that's the one", "that's the one",
+        "100%", "yes it is", "it is", "indeed", "yes correct", "agreed", "proceed", "please proceed", "aye", "ya", "yea"
+      ],
+      "prefixes": ["um", "uh", "well,", "oh", "hmm", "ok"],
+      "suffixes": ["!", ".", "please", "thanks", "nova", ", go ahead", ", thank you"]
+    },
+    "deny": {
+      "seeds": [
+        "no", "nope", "nah", "no thanks", "no thank you", "not really", "that's wrong", "that is not right",
+        "incorrect", "wrong", "that's not it", "that's not what I meant", "no, that's not correct", "don't do that",
+        "please don't", "do not do it", "cancel that", "stop", "never mind", "nevermind", "forget it",
+        "I changed my mind", "not now", "not at the moment", "no way", "definitely not", "absolutely not",
+        "no don't", "no, wait", "hold on, no", "negative", "not that one", "no, a different one", "I don't want that",
+        "I don't think so", "nope, not that", "no it isn't", "it's not", "that's not my order", "no that's not mine",
+        "don't proceed", "please stop", "no need", "nah I'm good", "no, leave it"
+      ],
+      "prefixes": ["um", "uh", "well,", "oh", "hmm", "actually,", "sorry,"],
+      "suffixes": ["!", ".", "please", "thanks", "nova", ", sorry"]
+    },
+    "out_of_scope": {
+      "seeds": [
+        "what's the weather today", "will it rain tomorrow", "tell me a joke", "who won the match last night",
+        "recipe for pasta", "how do I bake a chocolate cake", "what's the capital of Australia", "who is the president of France",
+        "sing me a song", "what is the meaning of life", "can you write my homework", "translate hello into Japanese",
+        "what time is it in Tokyo", "how tall is the Eiffel Tower", "recommend a good movie", "what should I eat for dinner",
+        "book me a flight to Paris", "find me a hotel in Dubai", "what's the score of the Liverpool game", "who wrote Hamlet",
+        "how many planets are in the solar system", "play some music", "do you like pizza", "are you a robot",
+        "what's your favourite colour", "how old are you", "do you have a girlfriend", "can you dance",
+        "what's the bitcoin price", "should I buy Tesla stock", "how do I lose weight fast", "give me a workout plan",
+        "what's a good name for my cat", "how do I fix a leaking tap", "help me plan a wedding", "where can I buy cheap flowers",
+        "what's 25 times 17", "explain quantum physics", "who painted the Mona Lisa", "how far is the moon",
+        "write a poem about the sea", "tell me something interesting", "what's on TV tonight", "how do I learn guitar",
+        "is it going to be sunny in Cairo", "what's the traffic like on the ring road", "order me a pizza",
+        "how do I renew my passport", "what's the best football team", "tell me a bedtime story",
+        "can you call my mom", "what's the population of Egypt", "how do I make coffee", "teach me French",
+        "the thing with the stuff", "asdfgh", "banana", "blah blah", "purple monkey dishwasher", "lorem ipsum"
+      ],
+      "prefixes": ["um", "hey", "so", "random question,", "quick question,", "ok", "hmm"],
+      "suffixes": ["?", "please", "nova", "!", "lol", "for me"]
+    }
+  }
+}

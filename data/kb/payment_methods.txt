@@ -1,0 +1,13 @@
+Payment Methods
+
+We accept credit and debit cards, PayPal, Fawry, Apple Pay, bank transfer and cash on delivery. All prices on our website are shown in Egyptian pounds (EGP) and include VAT. International customers are charged in EGP, and their bank converts the amount into their own currency.
+
+Visa, Mastercard and Meeza cards are accepted, both credit and debit. Card payments are protected by 3-D Secure, so your bank may ask you for a one-time password. NovaTech never stores your full card number; cards are saved by our payment provider, and you can remove a saved card at any time from the Payments section of your account.
+
+Fawry lets you pay in cash at any Fawry outlet. After placing the order you receive a Fawry reference number, which is valid for 48 hours. If the payment is not made within 48 hours, the order is cancelled automatically. Apple Pay is available in the NovaTech app and in Safari on Apple devices. PayPal is available for international orders.
+
+Cash on delivery is available for orders in Egypt up to EGP 30,000. You pay the courier in cash when the parcel arrives. Bank transfer is available for business accounts and for orders above EGP 30,000; the order is processed once the transfer reaches our account, which usually takes 1–2 business days.
+
+Installment plans are available on credit cards from participating Egyptian banks for orders above EGP 5,000, in 6, 12 or 18 monthly payments. The available plans and their fees are shown at checkout after you enter your card.
+
+If a payment fails, check that your card has enough balance and is enabled for online payments, then try again or choose another payment method. If you were charged but your order does not appear in your account, or if you were charged twice, do not pay again. Contact our support team or tell Nova, and a customer care executive will check the payment with our provider. Duplicate charges are reversed within 5–7 business days.

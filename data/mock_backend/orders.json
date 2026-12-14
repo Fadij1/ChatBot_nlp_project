@@ -1,0 +1,1182 @@
+[
+  {
+    "order_number": "ORD-100001",
+    "customer_email": "sara.ali@gmail.com",
+    "items": [
+      {
+        "device_model": "NovaTab Pro 11",
+        "qty": 1,
+        "price": 24999
+      }
+    ],
+    "status": "delivered",
+    "order_date": "2026-10-16",
+    "expected_delivery": "2026-10-19",
+    "shipping_address": "52 High Street, Minya",
+    "payment_method": "Fawry",
+    "total": 24999,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00001"
+  },
+  {
+    "order_number": "ORD-100002",
+    "customer_email": "fabian.youssef@yahoo.com",
+    "items": [
+      {
+        "device_model": "NovaCharger 65W",
+        "qty": 2,
+        "price": 899
+      }
+    ],
+    "status": "shipped",
+    "order_date": "2026-12-09",
+    "expected_delivery": "2026-12-12",
+    "shipping_address": "Apt 38, 138 Mostafa El Nahas Road, Amsterdam",
+    "payment_method": "Apple Pay",
+    "total": 1798,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00002"
+  },
+  {
+    "order_number": "ORD-100003",
+    "customer_email": "omar.khaled@outlook.com",
+    "items": [
+      {
+        "device_model": "NovaPhone X2 Pro",
+        "qty": 1,
+        "price": 27999
+      }
+    ],
+    "status": "delivered",
+    "order_date": "2026-12-02",
+    "expected_delivery": "2026-12-04",
+    "shipping_address": "16 Mohamed Farid Street, Sohag",
+    "payment_method": "credit card",
+    "total": 27999,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00003"
+  },
+  {
+    "order_number": "ORD-100004",
+    "customer_email": "othelia.scott@yahoo.com",
+    "items": [
+      {
+        "device_model": "NovaMouse M1",
+        "qty": 1,
+        "price": 799
+      },
+      {
+        "device_model": "NovaBuds Pro",
+        "qty": 1,
+        "price": 4999
+      }
+    ],
+    "status": "shipped",
+    "order_date": "2026-12-11",
+    "expected_delivery": "2026-12-15",
+    "shipping_address": "Apt 13, 17 El Batal Ahmed Abdel Aziz Road, New York",
+    "payment_method": "cash on delivery",
+    "total": 5798,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00004"
+  },
+  {
+    "order_number": "ORD-100005",
+    "customer_email": "nour.adel@novatech-mail.com",
+    "items": [
+      {
+        "device_model": "NovaWatch Lite",
+        "qty": 1,
+        "price": 4499
+      }
+    ],
+    "status": "delivered",
+    "order_date": "2026-12-03",
+    "expected_delivery": "2026-12-07",
+    "shipping_address": "Apt 5, 48 Makram Ebeid Street, Cairo",
+    "payment_method": "credit card",
+    "total": 4499,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00005"
+  },
+  {
+    "order_number": "ORD-100006",
+    "customer_email": "natalieschmidt@gmail.com",
+    "items": [
+      {
+        "device_model": "NovaPhone X2",
+        "qty": 1,
+        "price": 18999
+      }
+    ],
+    "status": "delivered",
+    "order_date": "2026-10-21",
+    "expected_delivery": "2026-10-24",
+    "shipping_address": "Apt 32, 112 El Haram Street, Tanta",
+    "payment_method": "Fawry",
+    "total": 18999,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00006"
+  },
+  {
+    "order_number": "ORD-100007",
+    "customer_email": "sara.ali@gmail.com",
+    "items": [
+      {
+        "device_model": "NovaBuds Pro",
+        "qty": 2,
+        "price": 4999
+      },
+      {
+        "device_model": "NovaTab S",
+        "qty": 1,
+        "price": 14999
+      }
+    ],
+    "status": "delivered",
+    "order_date": "2026-10-26",
+    "expected_delivery": "2026-10-31",
+    "shipping_address": "55 Shehab Road, Assiut",
+    "payment_method": "Apple Pay",
+    "total": 24997,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00007"
+  },
+  {
+    "order_number": "ORD-100008",
+    "customer_email": "john.smith@gmail.com",
+    "items": [
+      {
+        "device_model": "NovaBuds Pro",
+        "qty": 1,
+        "price": 4999
+      }
+    ],
+    "status": "delivered",
+    "order_date": "2026-11-25",
+    "expected_delivery": "2026-12-07",
+    "shipping_address": "21 Baker Street, London, UK",
+    "payment_method": "PayPal",
+    "total": 4999,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00008"
+  },
+  {
+    "order_number": "ORD-100009",
+    "customer_email": "s.wilson@gmail.com",
+    "items": [
+      {
+        "device_model": "NovaWatch Lite",
+        "qty": 1,
+        "price": 4499
+      },
+      {
+        "device_model": "NovaPhone Lite",
+        "qty": 1,
+        "price": 9999
+      }
+    ],
+    "status": "delivered",
+    "order_date": "2026-11-05",
+    "expected_delivery": "2026-11-10",
+    "shipping_address": "34 Gameat El Dowal Road, Banha",
+    "payment_method": "credit card",
+    "total": 14498,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00009"
+  },
+  {
+    "order_number": "ORD-100010",
+    "customer_email": "laura.becker@outlook.com",
+    "items": [
+      {
+        "device_model": "NovaKeys K1 Keyboard",
+        "qty": 2,
+        "price": 1999
+      }
+    ],
+    "status": "delivered",
+    "order_date": "2026-11-03",
+    "expected_delivery": "2026-11-07",
+    "shipping_address": "Building 80, 70 El Batal Ahmed Abdel Aziz Street, Fayoum",
+    "payment_method": "bank transfer",
+    "total": 3998,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00010"
+  },
+  {
+    "order_number": "ORD-100011",
+    "customer_email": "fabian.youssef@yahoo.com",
+    "items": [
+      {
+        "device_model": "NovaPhone X2 Pro",
+        "qty": 1,
+        "price": 27999
+      }
+    ],
+    "status": "placed",
+    "order_date": "2026-12-14",
+    "expected_delivery": "2026-12-18",
+    "shipping_address": "245 Salah Salem Avenue, Damietta",
+    "payment_method": "debit card",
+    "total": 27999,
+    "cancellable": true,
+    "invoice_number": "INV-2026-00011"
+  },
+  {
+    "order_number": "ORD-100012",
+    "customer_email": "omar.khaled@outlook.com",
+    "items": [
+      {
+        "device_model": "NovaBook Pro 14",
+        "qty": 1,
+        "price": 54999
+      }
+    ],
+    "status": "delivered",
+    "order_date": "2026-11-20",
+    "expected_delivery": "2026-11-25",
+    "shipping_address": "14 Abbas El Akkad Street, Cairo",
+    "payment_method": "debit card",
+    "total": 54999,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00012"
+  },
+  {
+    "order_number": "ORD-100013",
+    "customer_email": "josephus.brown857@gmail.com",
+    "items": [
+      {
+        "device_model": "NovaWatch Lite",
+        "qty": 1,
+        "price": 4499
+      },
+      {
+        "device_model": "NovaBook Air 13",
+        "qty": 1,
+        "price": 39999
+      }
+    ],
+    "status": "delivered",
+    "order_date": "2026-12-04",
+    "expected_delivery": "2026-12-09",
+    "shipping_address": "48 Qasr El Nil St., Cairo",
+    "payment_method": "bank transfer",
+    "total": 44498,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00013"
+  },
+  {
+    "order_number": "ORD-100014",
+    "customer_email": "omar.khaled@outlook.com",
+    "items": [
+      {
+        "device_model": "NovaWatch 3",
+        "qty": 1,
+        "price": 8999
+      }
+    ],
+    "status": "placed",
+    "order_date": "2026-12-13",
+    "expected_delivery": "2026-12-17",
+    "shipping_address": "14 Abbas El Akkad Street, Cairo",
+    "payment_method": "PayPal",
+    "total": 8999,
+    "cancellable": true,
+    "invoice_number": "INV-2026-00014"
+  },
+  {
+    "order_number": "ORD-100015",
+    "customer_email": "sheanelson@gmail.com",
+    "items": [
+      {
+        "device_model": "NovaBuds Pro",
+        "qty": 1,
+        "price": 4999
+      }
+    ],
+    "status": "placed",
+    "order_date": "2026-12-12",
+    "expected_delivery": "2026-12-15",
+    "shipping_address": "Building 21, 233 Port Said Street, Port Said",
+    "payment_method": "Apple Pay",
+    "total": 4999,
+    "cancellable": true,
+    "invoice_number": "INV-2026-00015"
+  },
+  {
+    "order_number": "ORD-100016",
+    "customer_email": "barbey@gmail.com",
+    "items": [
+      {
+        "device_model": "NovaPhone X2 Pro",
+        "qty": 1,
+        "price": 27999
+      }
+    ],
+    "status": "shipped",
+    "order_date": "2026-12-11",
+    "expected_delivery": "2026-12-15",
+    "shipping_address": "20 Corniche El Nil Street, Hurghada",
+    "payment_method": "cash on delivery",
+    "total": 27999,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00016"
+  },
+  {
+    "order_number": "ORD-100017",
+    "customer_email": "i.abdallah@outlook.com",
+    "items": [
+      {
+        "device_model": "NovaTab Pro 11",
+        "qty": 1,
+        "price": 24999
+      }
+    ],
+    "status": "delivered",
+    "order_date": "2026-10-17",
+    "expected_delivery": "2026-10-21",
+    "shipping_address": "36 Makram Ebeid Avenue, Abu Dhabi",
+    "payment_method": "Apple Pay",
+    "total": 24999,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00017"
+  },
+  {
+    "order_number": "ORD-100018",
+    "customer_email": "salma.elsayed883@outlook.com",
+    "items": [
+      {
+        "device_model": "NovaCharger 65W",
+        "qty": 1,
+        "price": 899
+      }
+    ],
+    "status": "processing",
+    "order_date": "2026-12-12",
+    "expected_delivery": "2026-12-15",
+    "shipping_address": "234 Park Street, Tanta",
+    "payment_method": "cash on delivery",
+    "total": 899,
+    "cancellable": true,
+    "invoice_number": "INV-2026-00018"
+  },
+  {
+    "order_number": "ORD-100019",
+    "customer_email": "ahmed.samir@gmail.com",
+    "items": [
+      {
+        "device_model": "NovaWatch Lite",
+        "qty": 1,
+        "price": 4499
+      }
+    ],
+    "status": "delivered",
+    "order_date": "2026-10-28",
+    "expected_delivery": "2026-11-02",
+    "shipping_address": "7 Talaat Harb Street, Cairo",
+    "payment_method": "Fawry",
+    "total": 4499,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00019"
+  },
+  {
+    "order_number": "ORD-100020",
+    "customer_email": "powell20@yahoo.com",
+    "items": [
+      {
+        "device_model": "NovaPhone X2 Pro",
+        "qty": 1,
+        "price": 27999
+      }
+    ],
+    "status": "cancelled",
+    "order_date": "2026-12-02",
+    "expected_delivery": "2026-12-06",
+    "shipping_address": "Apt 27, 50 Lebanon St., Alexandria",
+    "payment_method": "Fawry",
+    "total": 27999,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00020"
+  },
+  {
+    "order_number": "ORD-100021",
+    "customer_email": "kirsteni_baker@yahoo.com",
+    "items": [
+      {
+        "device_model": "NovaCharger 65W",
+        "qty": 1,
+        "price": 899
+      }
+    ],
+    "status": "delivered",
+    "order_date": "2026-11-20",
+    "expected_delivery": "2026-11-24",
+    "shipping_address": "198 Gameat El Dowal Road, Aswan",
+    "payment_method": "PayPal",
+    "total": 899,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00021"
+  },
+  {
+    "order_number": "ORD-100022",
+    "customer_email": "yasmin98@yahoo.com",
+    "items": [
+      {
+        "device_model": "NovaTab S",
+        "qty": 1,
+        "price": 14999
+      }
+    ],
+    "status": "processing",
+    "order_date": "2026-12-12",
+    "expected_delivery": "2026-12-16",
+    "shipping_address": "Building 81, 111 Church Road, Beirut",
+    "payment_method": "Apple Pay",
+    "total": 14999,
+    "cancellable": true,
+    "invoice_number": "INV-2026-00022"
+  },
+  {
+    "order_number": "ORD-100023",
+    "customer_email": "sara.ali@gmail.com",
+    "items": [
+      {
+        "device_model": "NovaBuds 2",
+        "qty": 1,
+        "price": 2999
+      }
+    ],
+    "status": "shipped",
+    "order_date": "2026-12-12",
+    "expected_delivery": "2026-12-18",
+    "shipping_address": "12 Tahrir Street, Cairo",
+    "payment_method": "credit card",
+    "total": 2999,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00023"
+  },
+  {
+    "order_number": "ORD-100024",
+    "customer_email": "powell20@yahoo.com",
+    "items": [
+      {
+        "device_model": "NovaBuds 2",
+        "qty": 1,
+        "price": 2999
+      }
+    ],
+    "status": "processing",
+    "order_date": "2026-12-14",
+    "expected_delivery": "2026-12-17",
+    "shipping_address": "144 Gamal Abdel Nasser St., Sharm El Sheikh",
+    "payment_method": "PayPal",
+    "total": 2999,
+    "cancellable": true,
+    "invoice_number": "INV-2026-00024"
+  },
+  {
+    "order_number": "ORD-100025",
+    "customer_email": "nour.adel@novatech-mail.com",
+    "items": [
+      {
+        "device_model": "NovaMouse M1",
+        "qty": 2,
+        "price": 799
+      }
+    ],
+    "status": "processing",
+    "order_date": "2026-12-13",
+    "expected_delivery": "2026-12-16",
+    "shipping_address": "38 Abbas El Akkad Road, Riyadh",
+    "payment_method": "bank transfer",
+    "total": 1598,
+    "cancellable": true,
+    "invoice_number": "INV-2026-00025"
+  },
+  {
+    "order_number": "ORD-100026",
+    "customer_email": "roni.wilson217@yahoo.com",
+    "items": [
+      {
+        "device_model": "NovaDock USB-C Hub",
+        "qty": 1,
+        "price": 1499
+      }
+    ],
+    "status": "placed",
+    "order_date": "2026-12-12",
+    "expected_delivery": "2026-12-15",
+    "shipping_address": "49 Tahrir Road, Sharm El Sheikh",
+    "payment_method": "Apple Pay",
+    "total": 1499,
+    "cancellable": true,
+    "invoice_number": "INV-2026-00026"
+  },
+  {
+    "order_number": "ORD-100027",
+    "customer_email": "mariam.hassan@yahoo.com",
+    "items": [
+      {
+        "device_model": "NovaTab S",
+        "qty": 1,
+        "price": 14999
+      }
+    ],
+    "status": "shipped",
+    "order_date": "2026-12-10",
+    "expected_delivery": "2026-12-15",
+    "shipping_address": "33 Fouad Street, Alexandria",
+    "payment_method": "cash on delivery",
+    "total": 14999,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00027"
+  },
+  {
+    "order_number": "ORD-100028",
+    "customer_email": "youssef.youssef@yahoo.com",
+    "items": [
+      {
+        "device_model": "NovaDock USB-C Hub",
+        "qty": 1,
+        "price": 1499
+      }
+    ],
+    "status": "processing",
+    "order_date": "2026-12-14",
+    "expected_delivery": "2026-12-17",
+    "shipping_address": "32 Park Road, Mansoura, UK",
+    "payment_method": "credit card",
+    "total": 1499,
+    "cancellable": true,
+    "invoice_number": "INV-2026-00028"
+  },
+  {
+    "order_number": "ORD-100029",
+    "customer_email": "kirsteni_baker@yahoo.com",
+    "items": [
+      {
+        "device_model": "NovaPhone X2",
+        "qty": 1,
+        "price": 18999
+      }
+    ],
+    "status": "placed",
+    "order_date": "2026-12-13",
+    "expected_delivery": "2026-12-18",
+    "shipping_address": "Apt 40, 51 Abbas El Akkad Avenue, Sohag",
+    "payment_method": "PayPal",
+    "total": 18999,
+    "cancellable": true,
+    "invoice_number": "INV-2026-00029"
+  },
+  {
+    "order_number": "ORD-100030",
+    "customer_email": "jolynn.turner@gmail.com",
+    "items": [
+      {
+        "device_model": "NovaBook Pro 16",
+        "qty": 1,
+        "price": 69999
+      }
+    ],
+    "status": "delivered",
+    "order_date": "2026-10-23",
+    "expected_delivery": "2026-10-28",
+    "shipping_address": "Building 40, 241 El Batal Ahmed Abdel Aziz Street, 6th of October",
+    "payment_method": "bank transfer",
+    "total": 69999,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00030"
+  },
+  {
+    "order_number": "ORD-100031",
+    "customer_email": "sara.ali@gmail.com",
+    "items": [
+      {
+        "device_model": "NovaPhone X2",
+        "qty": 1,
+        "price": 18999
+      }
+    ],
+    "status": "processing",
+    "order_date": "2026-12-13",
+    "expected_delivery": "2026-12-17",
+    "shipping_address": "12 Tahrir Street, Cairo",
+    "payment_method": "credit card",
+    "total": 18999,
+    "cancellable": true,
+    "invoice_number": "INV-2026-00031"
+  },
+  {
+    "order_number": "ORD-100032",
+    "customer_email": "sheanelson@gmail.com",
+    "items": [
+      {
+        "device_model": "NovaBook Air 13",
+        "qty": 1,
+        "price": 39999
+      }
+    ],
+    "status": "delivered",
+    "order_date": "2026-11-12",
+    "expected_delivery": "2026-11-16",
+    "shipping_address": "86 Mostafa El Nahas Street, Abu Dhabi, UAE",
+    "payment_method": "debit card",
+    "total": 39999,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00032"
+  },
+  {
+    "order_number": "ORD-100033",
+    "customer_email": "yettie@outlook.com",
+    "items": [
+      {
+        "device_model": "NovaDock USB-C Hub",
+        "qty": 1,
+        "price": 1499
+      }
+    ],
+    "status": "shipped",
+    "order_date": "2026-12-09",
+    "expected_delivery": "2026-12-13",
+    "shipping_address": "Building 12, 147 Port Said Avenue, 6th of October",
+    "payment_method": "Apple Pay",
+    "total": 1499,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00033"
+  },
+  {
+    "order_number": "ORD-100034",
+    "customer_email": "mariam.hassan@yahoo.com",
+    "items": [
+      {
+        "device_model": "NovaTab S",
+        "qty": 1,
+        "price": 14999
+      }
+    ],
+    "status": "delivered",
+    "order_date": "2026-11-15",
+    "expected_delivery": "2026-11-18",
+    "shipping_address": "112 Abbas El Akkad Avenue, Amman",
+    "payment_method": "bank transfer",
+    "total": 14999,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00034"
+  },
+  {
+    "order_number": "ORD-100035",
+    "customer_email": "gene@outlook.com",
+    "items": [
+      {
+        "device_model": "NovaTab S",
+        "qty": 1,
+        "price": 14999
+      }
+    ],
+    "status": "delivered",
+    "order_date": "2026-11-04",
+    "expected_delivery": "2026-11-08",
+    "shipping_address": "Apt 28, 66 Station Avenue, Athens",
+    "payment_method": "bank transfer",
+    "total": 14999,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00035"
+  },
+  {
+    "order_number": "ORD-100036",
+    "customer_email": "mariam.hassan@yahoo.com",
+    "items": [
+      {
+        "device_model": "NovaMouse M1",
+        "qty": 1,
+        "price": 799
+      },
+      {
+        "device_model": "NovaKeys K1 Keyboard",
+        "qty": 1,
+        "price": 1999
+      }
+    ],
+    "status": "delivered",
+    "order_date": "2026-11-28",
+    "expected_delivery": "2026-12-03",
+    "shipping_address": "33 Fouad Street, Alexandria",
+    "payment_method": "debit card",
+    "total": 2798,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00036"
+  },
+  {
+    "order_number": "ORD-100037",
+    "customer_email": "reem_evans@yahoo.com",
+    "items": [
+      {
+        "device_model": "NovaWatch 3",
+        "qty": 1,
+        "price": 8999
+      }
+    ],
+    "status": "delivered",
+    "order_date": "2026-11-15",
+    "expected_delivery": "2026-11-18",
+    "shipping_address": "Apt 4, 37 El Merghany Road, Amman",
+    "payment_method": "bank transfer",
+    "total": 8999,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00037"
+  },
+  {
+    "order_number": "ORD-100038",
+    "customer_email": "powell20@yahoo.com",
+    "items": [
+      {
+        "device_model": "NovaKeys K1 Keyboard",
+        "qty": 1,
+        "price": 1999
+      },
+      {
+        "device_model": "NovaPhone X2 Pro",
+        "qty": 2,
+        "price": 27999
+      }
+    ],
+    "status": "shipped",
+    "order_date": "2026-12-12",
+    "expected_delivery": "2026-12-17",
+    "shipping_address": "236 El Nasr Road, Sohag",
+    "payment_method": "PayPal",
+    "total": 57997,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00038"
+  },
+  {
+    "order_number": "ORD-100039",
+    "customer_email": "youssef.youssef@yahoo.com",
+    "items": [
+      {
+        "device_model": "NovaBuds 2",
+        "qty": 2,
+        "price": 2999
+      }
+    ],
+    "status": "delivered",
+    "order_date": "2026-10-15",
+    "expected_delivery": "2026-10-20",
+    "shipping_address": "66 Mohamed Farid Avenue, Ismailia",
+    "payment_method": "PayPal",
+    "total": 5998,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00039"
+  },
+  {
+    "order_number": "ORD-100040",
+    "customer_email": "john.smith@gmail.com",
+    "items": [
+      {
+        "device_model": "NovaPhone X2 Pro",
+        "qty": 1,
+        "price": 27999
+      }
+    ],
+    "status": "delivered",
+    "order_date": "2026-11-15",
+    "expected_delivery": "2026-11-27",
+    "shipping_address": "21 Baker Street, London, UK",
+    "payment_method": "credit card",
+    "total": 27999,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00040"
+  },
+  {
+    "order_number": "ORD-100041",
+    "customer_email": "blair.haddad@yahoo.com",
+    "items": [
+      {
+        "device_model": "NovaBuds Pro",
+        "qty": 1,
+        "price": 4999
+      }
+    ],
+    "status": "processing",
+    "order_date": "2026-12-14",
+    "expected_delivery": "2026-12-18",
+    "shipping_address": "Building 20, 134 Qasr El Nil St., New York",
+    "payment_method": "cash on delivery",
+    "total": 4999,
+    "cancellable": true,
+    "invoice_number": "INV-2026-00041"
+  },
+  {
+    "order_number": "ORD-100042",
+    "customer_email": "ali.williams506@yahoo.com",
+    "items": [
+      {
+        "device_model": "NovaBuds 2",
+        "qty": 2,
+        "price": 2999
+      }
+    ],
+    "status": "shipped",
+    "order_date": "2026-12-10",
+    "expected_delivery": "2026-12-12",
+    "shipping_address": "203 El Thawra Avenue, Minya",
+    "payment_method": "Fawry",
+    "total": 5998,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00042"
+  },
+  {
+    "order_number": "ORD-100043",
+    "customer_email": "s.wilson@gmail.com",
+    "items": [
+      {
+        "device_model": "NovaKeys K1 Keyboard",
+        "qty": 1,
+        "price": 1999
+      },
+      {
+        "device_model": "NovaBook Air 13",
+        "qty": 1,
+        "price": 39999
+      }
+    ],
+    "status": "shipped",
+    "order_date": "2026-12-12",
+    "expected_delivery": "2026-12-15",
+    "shipping_address": "Apt 7, 241 Lebanon Road, Sohag",
+    "payment_method": "Fawry",
+    "total": 41998,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00043"
+  },
+  {
+    "order_number": "ORD-100044",
+    "customer_email": "haddad.abagail@outlook.com",
+    "items": [
+      {
+        "device_model": "NovaMouse M1",
+        "qty": 1,
+        "price": 799
+      },
+      {
+        "device_model": "NovaDock USB-C Hub",
+        "qty": 1,
+        "price": 1499
+      }
+    ],
+    "status": "shipped",
+    "order_date": "2026-12-12",
+    "expected_delivery": "2026-12-14",
+    "shipping_address": "219 Fouad St., Dubai",
+    "payment_method": "bank transfer",
+    "total": 2298,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00044"
+  },
+  {
+    "order_number": "ORD-100045",
+    "customer_email": "sara.ali@gmail.com",
+    "items": [
+      {
+        "device_model": "NovaBook Air 13",
+        "qty": 1,
+        "price": 39999
+      }
+    ],
+    "status": "processing",
+    "order_date": "2026-12-11",
+    "expected_delivery": "2026-12-16",
+    "shipping_address": "12 Tahrir Street, Cairo",
+    "payment_method": "credit card",
+    "total": 39999,
+    "cancellable": true,
+    "invoice_number": "INV-2026-00045"
+  },
+  {
+    "order_number": "ORD-100046",
+    "customer_email": "josephus.brown857@gmail.com",
+    "items": [
+      {
+        "device_model": "NovaKeys K1 Keyboard",
+        "qty": 1,
+        "price": 1999
+      }
+    ],
+    "status": "processing",
+    "order_date": "2026-12-12",
+    "expected_delivery": "2026-12-17",
+    "shipping_address": "95 Makram Ebeid Avenue, Sohag",
+    "payment_method": "credit card",
+    "total": 1999,
+    "cancellable": true,
+    "invoice_number": "INV-2026-00046"
+  },
+  {
+    "order_number": "ORD-100047",
+    "customer_email": "haddad.abagail@outlook.com",
+    "items": [
+      {
+        "device_model": "NovaBook Pro 16",
+        "qty": 1,
+        "price": 69999
+      }
+    ],
+    "status": "cancelled",
+    "order_date": "2026-10-19",
+    "expected_delivery": "2026-10-23",
+    "shipping_address": "Building 20, 113 Mohamed Farid St., Manchester",
+    "payment_method": "bank transfer",
+    "total": 69999,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00047"
+  },
+  {
+    "order_number": "ORD-100048",
+    "customer_email": "youssef.youssef@yahoo.com",
+    "items": [
+      {
+        "device_model": "NovaWatch Lite",
+        "qty": 1,
+        "price": 4499
+      }
+    ],
+    "status": "delivered",
+    "order_date": "2026-10-22",
+    "expected_delivery": "2026-10-27",
+    "shipping_address": "Apt 35, 186 Park St., New York",
+    "payment_method": "credit card",
+    "total": 4499,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00048"
+  },
+  {
+    "order_number": "ORD-100049",
+    "customer_email": "reem_evans@yahoo.com",
+    "items": [
+      {
+        "device_model": "NovaWatch 3",
+        "qty": 1,
+        "price": 8999
+      }
+    ],
+    "status": "delivered",
+    "order_date": "2026-11-03",
+    "expected_delivery": "2026-11-06",
+    "shipping_address": "137 El Thawra Avenue, Hurghada",
+    "payment_method": "Apple Pay",
+    "total": 8999,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00049"
+  },
+  {
+    "order_number": "ORD-100050",
+    "customer_email": "youssef.youssef@yahoo.com",
+    "items": [
+      {
+        "device_model": "NovaBuds Pro",
+        "qty": 1,
+        "price": 4999
+      }
+    ],
+    "status": "processing",
+    "order_date": "2026-12-14",
+    "expected_delivery": "2026-12-17",
+    "shipping_address": "181 Makram Ebeid Avenue, Kuwait City, UK",
+    "payment_method": "credit card",
+    "total": 4999,
+    "cancellable": true,
+    "invoice_number": "INV-2026-00050"
+  },
+  {
+    "order_number": "ORD-100051",
+    "customer_email": "karisa.ibrahim@yahoo.com",
+    "items": [
+      {
+        "device_model": "NovaMouse M1",
+        "qty": 1,
+        "price": 799
+      }
+    ],
+    "status": "shipped",
+    "order_date": "2026-12-12",
+    "expected_delivery": "2026-12-16",
+    "shipping_address": "205 High St., Sohag",
+    "payment_method": "bank transfer",
+    "total": 799,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00051"
+  },
+  {
+    "order_number": "ORD-100052",
+    "customer_email": "nour.adel@novatech-mail.com",
+    "items": [
+      {
+        "device_model": "NovaBook Pro 16",
+        "qty": 1,
+        "price": 69999
+      }
+    ],
+    "status": "processing",
+    "order_date": "2026-12-13",
+    "expected_delivery": "2026-12-18",
+    "shipping_address": "Apt 5, 48 Makram Ebeid Street, Cairo",
+    "payment_method": "bank transfer",
+    "total": 69999,
+    "cancellable": true,
+    "invoice_number": "INV-2026-00052"
+  },
+  {
+    "order_number": "ORD-100053",
+    "customer_email": "jolynn.turner@gmail.com",
+    "items": [
+      {
+        "device_model": "NovaKeys K1 Keyboard",
+        "qty": 1,
+        "price": 1999
+      }
+    ],
+    "status": "shipped",
+    "order_date": "2026-12-11",
+    "expected_delivery": "2026-12-15",
+    "shipping_address": "182 Abbas El Akkad Road, Minya",
+    "payment_method": "bank transfer",
+    "total": 1999,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00053"
+  },
+  {
+    "order_number": "ORD-100054",
+    "customer_email": "yasmin98@yahoo.com",
+    "items": [
+      {
+        "device_model": "NovaMouse M1",
+        "qty": 1,
+        "price": 799
+      }
+    ],
+    "status": "cancelled",
+    "order_date": "2026-11-09",
+    "expected_delivery": "2026-11-12",
+    "shipping_address": "102 Church Street, Athens",
+    "payment_method": "PayPal",
+    "total": 799,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00054"
+  },
+  {
+    "order_number": "ORD-100055",
+    "customer_email": "youssef.mostafa@gmail.com",
+    "items": [
+      {
+        "device_model": "NovaCharger 65W",
+        "qty": 2,
+        "price": 899
+      }
+    ],
+    "status": "delivered",
+    "order_date": "2026-11-18",
+    "expected_delivery": "2026-11-21",
+    "shipping_address": "9 El Haram Street, Giza",
+    "payment_method": "Apple Pay",
+    "total": 1798,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00055"
+  },
+  {
+    "order_number": "ORD-100056",
+    "customer_email": "blair.haddad@yahoo.com",
+    "items": [
+      {
+        "device_model": "NovaPhone Lite",
+        "qty": 1,
+        "price": 9999
+      }
+    ],
+    "status": "delivered",
+    "order_date": "2026-11-11",
+    "expected_delivery": "2026-11-14",
+    "shipping_address": "232 El Nasr Street, Suez",
+    "payment_method": "cash on delivery",
+    "total": 9999,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00056"
+  },
+  {
+    "order_number": "ORD-100057",
+    "customer_email": "mariam.hassan@yahoo.com",
+    "items": [
+      {
+        "device_model": "NovaBuds Pro",
+        "qty": 1,
+        "price": 4999
+      }
+    ],
+    "status": "shipped",
+    "order_date": "2026-12-10",
+    "expected_delivery": "2026-12-14",
+    "shipping_address": "Apt 19, 87 Oxford St., Luxor",
+    "payment_method": "Fawry",
+    "total": 4999,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00057"
+  },
+  {
+    "order_number": "ORD-100058",
+    "customer_email": "laura.becker@outlook.com",
+    "items": [
+      {
+        "device_model": "NovaTab Pro 11",
+        "qty": 1,
+        "price": 24999
+      }
+    ],
+    "status": "shipped",
+    "order_date": "2026-12-05",
+    "expected_delivery": "2026-12-19",
+    "shipping_address": "15 Station Road, Berlin, Germany",
+    "payment_method": "PayPal",
+    "total": 24999,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00058"
+  },
+  {
+    "order_number": "ORD-100059",
+    "customer_email": "grant.magdy866@outlook.com",
+    "items": [
+      {
+        "device_model": "NovaBuds Pro",
+        "qty": 2,
+        "price": 4999
+      }
+    ],
+    "status": "cancelled",
+    "order_date": "2026-10-15",
+    "expected_delivery": "2026-10-19",
+    "shipping_address": "179 Church St., Berlin",
+    "payment_method": "cash on delivery",
+    "total": 9998,
+    "cancellable": false,
+    "invoice_number": "INV-2026-00059"
+  },
+  {
+    "order_number": "ORD-100060",
+    "customer_email": "ahmed.samir@gmail.com",
+    "items": [
+      {
+        "device_model": "NovaBuds Pro",
+        "qty": 1,
+        "price": 4999
+      }
+    ],
+    "status": "placed",
+    "order_date": "2026-12-14",
+    "expected_delivery": "2026-12-18",
+    "shipping_address": "7 Talaat Harb Street, Cairo",
+    "payment_method": "cash on delivery",
+    "total": 4999,
+    "cancellable": true,
+    "invoice_number": "INV-2026-00060"
+  }
+]

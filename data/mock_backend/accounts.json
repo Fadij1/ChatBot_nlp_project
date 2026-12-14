@@ -1,0 +1,282 @@
+[
+  {
+    "email": "sara.ali@gmail.com",
+    "name": "Sara Ali",
+    "phone": "+201012345678",
+    "account_type": "premium",
+    "newsletter": false
+  },
+  {
+    "email": "omar.khaled@outlook.com",
+    "name": "Omar Khaled",
+    "phone": "+201123456789",
+    "account_type": "free",
+    "newsletter": true
+  },
+  {
+    "email": "mariam.hassan@yahoo.com",
+    "name": "Mariam Hassan",
+    "phone": "+201234567890",
+    "account_type": "student",
+    "newsletter": false
+  },
+  {
+    "email": "john.smith@gmail.com",
+    "name": "John Smith",
+    "phone": "+447700900123",
+    "account_type": "business",
+    "newsletter": false
+  },
+  {
+    "email": "nour.adel@novatech-mail.com",
+    "name": "Nour Adel",
+    "phone": "+201098765432",
+    "account_type": "free",
+    "newsletter": true
+  },
+  {
+    "email": "youssef.mostafa@gmail.com",
+    "name": "Youssef Mostafa",
+    "phone": "+201555123456",
+    "account_type": "premium",
+    "newsletter": false
+  },
+  {
+    "email": "laura.becker@outlook.com",
+    "name": "Laura Becker",
+    "phone": "+4915123456789",
+    "account_type": "free",
+    "newsletter": false
+  },
+  {
+    "email": "ahmed.samir@gmail.com",
+    "name": "Ahmed Samir",
+    "phone": "+201001112223",
+    "account_type": "business",
+    "newsletter": true
+  },
+  {
+    "email": "karisa.ibrahim@yahoo.com",
+    "name": "Karisa Ibrahim",
+    "phone": "+201248669060",
+    "account_type": "free",
+    "newsletter": true
+  },
+  {
+    "email": "mostafa.youssef@yahoo.com",
+    "name": "Mostafa Youssef",
+    "phone": "+201533885730",
+    "account_type": "business",
+    "newsletter": false
+  },
+  {
+    "email": "reem_evans@yahoo.com",
+    "name": "Reem Evans",
+    "phone": "+201025159688",
+    "account_type": "free",
+    "newsletter": false
+  },
+  {
+    "email": "grant.magdy866@outlook.com",
+    "name": "Grant Magdy",
+    "phone": "+201069543845",
+    "account_type": "free",
+    "newsletter": false
+  },
+  {
+    "email": "reem.saleh@yahoo.com",
+    "name": "Reem Saleh",
+    "phone": "+201036749827",
+    "account_type": "premium",
+    "newsletter": false
+  },
+  {
+    "email": "blair.haddad@yahoo.com",
+    "name": "Blair Haddad",
+    "phone": "+201565094987",
+    "account_type": "business",
+    "newsletter": false
+  },
+  {
+    "email": "roni.wilson217@yahoo.com",
+    "name": "Roni Wilson",
+    "phone": "+201127321295",
+    "account_type": "free",
+    "newsletter": true
+  },
+  {
+    "email": "haddad.abagail@outlook.com",
+    "name": "Abagail Haddad",
+    "phone": "+201040228737",
+    "account_type": "free",
+    "newsletter": false
+  },
+  {
+    "email": "fabian.youssef@yahoo.com",
+    "name": "Fabian Youssef",
+    "phone": "+201093061014",
+    "account_type": "business",
+    "newsletter": true
+  },
+  {
+    "email": "powell20@yahoo.com",
+    "name": "Powell Gamal",
+    "phone": "+201097580166",
+    "account_type": "business",
+    "newsletter": false
+  },
+  {
+    "email": "natalieschmidt@gmail.com",
+    "name": "Natalie Schmidt",
+    "phone": "+201570698147",
+    "account_type": "premium",
+    "newsletter": true
+  },
+  {
+    "email": "jolynn.turner@gmail.com",
+    "name": "Jolynn Turner",
+    "phone": "+201574808340",
+    "account_type": "student",
+    "newsletter": true
+  },
+  {
+    "email": "youssef.youssef@yahoo.com",
+    "name": "Youssef Youssef",
+    "phone": "+201585946311",
+    "account_type": "business",
+    "newsletter": false
+  },
+  {
+    "email": "josephus.brown857@gmail.com",
+    "name": "Josephus Brown",
+    "phone": "+201550590644",
+    "account_type": "premium",
+    "newsletter": false
+  },
+  {
+    "email": "tarek@yahoo.com",
+    "name": "Tarek Zaki",
+    "phone": "+201029700678",
+    "account_type": "business",
+    "newsletter": true
+  },
+  {
+    "email": "i.abdallah@outlook.com",
+    "name": "Ilka Abdallah",
+    "phone": "+201563898458",
+    "account_type": "student",
+    "newsletter": false
+  },
+  {
+    "email": "salmon@yahoo.com",
+    "name": "Salmon Fawzy",
+    "phone": "+201160292917",
+    "account_type": "premium",
+    "newsletter": false
+  },
+  {
+    "email": "s.wilson@gmail.com",
+    "name": "Sandye Wilson",
+    "phone": "+201506775186",
+    "account_type": "student",
+    "newsletter": false
+  },
+  {
+    "email": "r.muller@outlook.com",
+    "name": "Rawan Muller",
+    "phone": "+201579168856",
+    "account_type": "premium",
+    "newsletter": true
+  },
+  {
+    "email": "benito@yahoo.com",
+    "name": "Benito Evans",
+    "phone": "+201047150691",
+    "account_type": "premium",
+    "newsletter": false
+  },
+  {
+    "email": "yasmin98@yahoo.com",
+    "name": "Yasmin Schmidt",
+    "phone": "+201080427369",
+    "account_type": "student",
+    "newsletter": false
+  },
+  {
+    "email": "sheanelson@gmail.com",
+    "name": "Shea Nelson",
+    "phone": "+201191321282",
+    "account_type": "free",
+    "newsletter": true
+  },
+  {
+    "email": "salma.elsayed883@outlook.com",
+    "name": "Salma El-Sayed",
+    "phone": "+201283515103",
+    "account_type": "premium",
+    "newsletter": false
+  },
+  {
+    "email": "mohamed.briney@yahoo.com",
+    "name": "Briney Mohamed",
+    "phone": "+201288676670",
+    "account_type": "business",
+    "newsletter": true
+  },
+  {
+    "email": "mariambaker@outlook.com",
+    "name": "Mariam Baker",
+    "phone": "+201505267878",
+    "account_type": "premium",
+    "newsletter": true
+  },
+  {
+    "email": "ali.williams506@yahoo.com",
+    "name": "Ali Williams",
+    "phone": "+201141094090",
+    "account_type": "premium",
+    "newsletter": false
+  },
+  {
+    "email": "kirsteni_baker@yahoo.com",
+    "name": "Kirsteni Baker",
+    "phone": "+201049461665",
+    "account_type": "business",
+    "newsletter": true
+  },
+  {
+    "email": "reggis@outlook.com",
+    "name": "Reggis Magdy",
+    "phone": "+201500636581",
+    "account_type": "business",
+    "newsletter": false
+  },
+  {
+    "email": "barbey@gmail.com",
+    "name": "Barbey Dubois",
+    "phone": "+201133673401",
+    "account_type": "free",
+    "newsletter": true
+  },
+  {
+    "email": "gene@outlook.com",
+    "name": "Gene Wright",
+    "phone": "+201509658501",
+    "account_type": "free",
+    "newsletter": false
+  },
+  {
+    "email": "othelia.scott@yahoo.com",
+    "name": "Othelia Scott",
+    "phone": "+201067314685",
+    "account_type": "free",
+    "newsletter": true
+  },
+  {
+    "email": "yettie@outlook.com",
+    "name": "Yettie Davis",
+    "phone": "+201214651662",
+    "account_type": "free",
+    "newsletter": false
+  }
+]

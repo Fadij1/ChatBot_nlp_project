@@ -1,0 +1,85 @@
+{
+  "_doc": "Reference handoff summaries for E7 (spec §9): one per handed_off dialogue of dialogues_eval.json, written by hand. Compared with summarize() / summarize_abstractive() using ROUGE-1/2/L. NEVER used for training.",
+  "summaries": [
+    {
+      "dialogue_id": "E21",
+      "reference": "The customer asked to speak to a human agent right after giving their details. No other issue was described."
+    },
+    {
+      "dialogue_id": "E22",
+      "reference": "The customer asked to speak to a real person in their first message. They gave their name and email before being transferred."
+    },
+    {
+      "dialogue_id": "E23",
+      "reference": "The customer used the /agent command to ask for a human agent without describing an issue."
+    },
+    {
+      "dialogue_id": "E24",
+      "reference": "The customer wanted to know where their order is and then asked to be connected with an agent before giving the order number."
+    },
+    {
+      "dialogue_id": "E25",
+      "reference": "The customer wants to file a complaint because the courier was rude and threw the package at the door."
+    },
+    {
+      "dialogue_id": "E26",
+      "reference": "The customer is unhappy with the service and wants to complain. Tablet order ORD-100058 has been shipped for 9 days and nobody tells them anything."
+    },
+    {
+      "dialogue_id": "E27",
+      "reference": "The customer has a complaint about order ORD-100027. The box arrived open and the charger was missing."
+    },
+    {
+      "dialogue_id": "E28",
+      "reference": "The customer wants to make a complaint. An agent promised a call back yesterday and never called."
+    },
+    {
+      "dialogue_id": "E29",
+      "reference": "The customer was charged twice for order ORD-100045 and is very frustrated. They paid with a visa card."
+    },
+    {
+      "dialogue_id": "E30",
+      "reference": "The customer's payment failed but the money was taken from their account for order ORD-100014, paid with PayPal."
+    },
+    {
+      "dialogue_id": "E31",
+      "reference": "The customer sees a charge on their card they do not recognise, related to order ORD-100040, paid by credit card."
+    },
+    {
+      "dialogue_id": "E32",
+      "reference": "The customer wants to claim the warranty for a NovaWatch Lite with serial number SN-7K2P9QX4LM."
+    },
+    {
+      "dialogue_id": "E33",
+      "reference": "The customer filed a warranty claim for a NovaBook Pro 16 with serial number SN-A1B2C3D4E5."
+    },
+    {
+      "dialogue_id": "E34",
+      "reference": "The customer's NovaTab S stopped charging and they want to use the warranty. The serial number is SN-QW12ER34TY."
+    },
+    {
+      "dialogue_id": "E35",
+      "reference": "The bot could not understand the customer, who said the thing with the stuff isn't working and then typed blah."
+    },
+    {
+      "dialogue_id": "E36",
+      "reference": "The bot could not understand the customer's messages, which were not related to any support request."
+    },
+    {
+      "dialogue_id": "E37",
+      "reference": "The customer is very angry, says this is the worst service ever and is sick of waiting."
+    },
+    {
+      "dialogue_id": "E38",
+      "reference": "The customer tracked order ORD-100058, which was supposed to arrive days ago. They are fed up with waiting and find it unacceptable."
+    },
+    {
+      "dialogue_id": "E39",
+      "reference": "The customer has asked three times already, says nobody helps and is very frustrated."
+    },
+    {
+      "dialogue_id": "E40",
+      "reference": "The customer wanted to track an order but could not give a valid order number after three attempts."
+    }
+  ]
+}

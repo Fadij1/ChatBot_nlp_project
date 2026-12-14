@@ -1,0 +1,114 @@
+{
+  "_doc": "Answer-only templates (spec §6.4): short replies to a bot question, so the slot tagger works when the user answers 'What's your order number?'. Used only for slot tagging (intent 'inform'). prepare_data.py draws ~3,000 examples, slots chosen by weight; splits are made by template.",
+  "slots": {
+    "order_number": {
+      "weight": 4,
+      "templates": [
+        "{order_number}", "it's {order_number}", "it is {order_number}", "order {order_number}", "order number {order_number}",
+        "the order number is {order_number}", "my order number is {order_number}", "sure, {order_number}", "yes it's {order_number}",
+        "{order_number} I think", "here you go: {order_number}", "ok {order_number}", "it should be {order_number}",
+        "the number is {order_number}", "order #: {order_number}", "{order_number} please", "it's order {order_number}",
+        "my order is {order_number}", "I believe it's {order_number}", "the one with number {order_number}"
+      ]
+    },
+    "email": {
+      "weight": 3,
+      "templates": [
+        "{email}", "my email is {email}", "it's {email}", "email: {email}", "sure, {email}", "you can use {email}",
+        "my email address is {email}", "{email} please", "it is {email}", "use {email}", "ok it's {email}",
+        "contact me at {email}", "{email} is my email", "the email on my account is {email}", "send it to {email}"
+      ]
+    },
+    "phone": {
+      "weight": 3,
+      "templates": [
+        "{phone}", "my number is {phone}", "it's {phone}", "sure, {phone}", "phone: {phone}", "you can call me on {phone}",
+        "my phone number is {phone}", "{phone} please", "call me at {phone}", "my mobile is {phone}", "ok {phone}",
+        "reach me on {phone}", "it is {phone}", "{phone} is my number", "my whatsapp is {phone}"
+      ]
+    },
+    "customer_name": {
+      "weight": 3,
+      "templates": [
+        "{customer_name}", "my name is {customer_name}", "I'm {customer_name}", "i am {customer_name}", "it's {customer_name}",
+        "this is {customer_name}", "call me {customer_name}", "{customer_name} here", "sure, {customer_name}", "name: {customer_name}",
+        "hey, I'm {customer_name}", "hi, this is {customer_name}", "the name is {customer_name}", "you can call me {customer_name}",
+        "{customer_name}, nice to meet you"
+      ]
+    },
+    "new_address": {
+      "weight": 2,
+      "templates": [
+        "{new_address}", "my new address is {new_address}", "ship it to {new_address}", "please send it to {new_address}",
+        "the address is {new_address}", "it's {new_address}", "deliver to {new_address}", "new address: {new_address}",
+        "change it to {new_address}", "use {new_address} instead", "I moved to {new_address}", "send to {new_address} please"
+      ]
+    },
+    "device_model": {
+      "weight": 2,
+      "templates": [
+        "{device_model}", "it's a {device_model}", "it's the {device_model}", "my {device_model}", "the {device_model}",
+        "I have a {device_model}", "a {device_model}", "model {device_model}", "it's my {device_model}", "{device_model} I think",
+        "the device is a {device_model}", "I'm using the {device_model}"
+      ]
+    },
+    "serial_number": {
+      "weight": 2,
+      "templates": [
+        "{serial_number}", "serial {serial_number}", "the serial is {serial_number}", "serial number {serial_number}",
+        "it's {serial_number}", "s/n {serial_number}", "the serial number is {serial_number}", "sure, {serial_number}",
+        "here it is: {serial_number}", "it says {serial_number} on the back"
+      ]
+    },
+    "invoice_number": {
+      "weight": 1,
+      "templates": [
+        "{invoice_number}", "invoice {invoice_number}", "it's {invoice_number}", "the invoice number is {invoice_number}",
+        "invoice number {invoice_number}", "bill {invoice_number}", "sure, {invoice_number}", "my invoice is {invoice_number}"
+      ]
+    },
+    "payment_method": {
+      "weight": 2,
+      "templates": [
+        "{payment_method}", "I paid with {payment_method}", "by {payment_method}", "with {payment_method}", "I used {payment_method}",
+        "it was {payment_method}", "{payment_method} I think", "paid by {payment_method}", "via {payment_method}", "using my {payment_method}"
+      ]
+    },
+    "city": {
+      "weight": 1,
+      "templates": [
+        "{city}", "I'm in {city}", "I live in {city}", "in {city}", "it's {city}", "{city} please", "to {city}", "the city is {city}"
+      ]
+    },
+    "country": {
+      "weight": 1,
+      "templates": [
+        "{country}", "I'm in {country}", "I live in {country}", "to {country}", "it's {country}", "from {country}", "shipping to {country}"
+      ]
+    },
+    "account_type": {
+      "weight": 1,
+      "templates": [
+        "{account_type}", "the {account_type} one", "{account_type} account", "a {account_type} account", "I want {account_type}",
+        "switch me to {account_type}", "my {account_type} plan", "I'm on the {account_type} plan"
+      ]
+    },
+    "refund_amount": {
+      "weight": 1,
+      "templates": [
+        "{refund_amount}", "it was {refund_amount}", "I paid {refund_amount}", "the amount is {refund_amount}", "about {refund_amount}",
+        "{refund_amount} in total", "they charged me {refund_amount}"
+      ]
+    },
+    "multi": {
+      "weight": 2,
+      "templates": [
+        "my name is {customer_name} and my email is {email}", "{customer_name}, {email}", "I'm {customer_name}, email {email}",
+        "{email} and {phone}", "email {email}, phone {phone}", "{customer_name} - {phone}",
+        "order {order_number}, I paid with {payment_method}", "{order_number} and the new address is {new_address}",
+        "it's a {device_model}, serial {serial_number}", "{device_model} {serial_number}",
+        "{city}, {new_address}", "order {order_number} for {refund_amount}"
+      ]
+    }
+  }
+}

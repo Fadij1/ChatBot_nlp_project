@@ -1,0 +1,1122 @@
+{
+  "_doc": "Scripted end-to-end dialogues for E8 (spec §9). NEVER used for training, tuning or selection. 'turns' are the user's messages in order; the conversation starts with the bot greeting (onboarding: name, email, phone or 'skip'). Run through DialogueManager with the fake clock below (Monday, inside support hours). expected.outcome: resolved_by_bot | ticket_created | handed_off. expected.slots are normalized values; '*' means any non-empty value (free-text slots). expected.intent null means the main intent is not checked; alt_intents are also accepted. escalation_reasons lists every acceptable reason. Orders and accounts refer to the pinned fixtures in data/mock_backend.",
+  "clock": "2026-12-14T11:00:00+02:00",
+  "dialogues": [
+    {
+      "id": "E01",
+      "title": "D1: track order, invalid e-mail re-asked",
+      "turns": [
+        "hey, I'm Sara Ali",
+        "sara.ali@gmail",
+        "sara.ali@gmail.com",
+        "01012345678",
+        "where is my package",
+        "100023",
+        "no thanks bye"
+      ],
+      "expected": {
+        "outcome": "resolved_by_bot",
+        "intent": "track_order",
+        "alt_intents": [],
+        "slots": {
+          "order_number": "ORD-100023"
+        },
+        "customer": {
+          "customer_name": "Sara Ali",
+          "email": "sara.ali@gmail.com"
+        },
+        "escalated": false,
+        "escalation_reasons": [],
+        "backend_action": "get_order_status"
+      }
+    },
+    {
+      "id": "E02",
+      "title": "D2: cancel with slot in first request + confirmation",
+      "turns": [
+        "Sara Ali",
+        "sara.ali@gmail.com",
+        "skip",
+        "I need to cancel order ORD-100031 please",
+        "yes",
+        "no that's all, thanks"
+      ],
+      "expected": {
+        "outcome": "resolved_by_bot",
+        "intent": "cancel_order",
+        "alt_intents": [],
+        "slots": {
+          "order_number": "ORD-100031"
+        },
+        "customer": {
+          "customer_name": "Sara Ali",
+          "email": "sara.ali@gmail.com"
+        },
+        "escalated": false,
+        "escalation_reasons": [],
+        "backend_action": "cancel_order"
+      }
+    },
+    {
+      "id": "E03",
+      "title": "D3: return-window question answered from the KB",
+      "turns": [
+        "I'm Omar Khaled",
+        "omar.khaled@outlook.com",
+        "skip",
+        "how long do I have to send back a laptop I don't like?",
+        "thanks, bye"
+      ],
+      "expected": {
+        "outcome": "resolved_by_bot",
+        "intent": "check_refund_policy",
+        "alt_intents": [
+          "get_refund"
+        ],
+        "slots": {},
+        "customer": {
+          "customer_name": "Omar Khaled",
+          "email": "omar.khaled@outlook.com"
+        },
+        "escalated": false,
+        "escalation_reasons": [],
+        "backend_action": null
+      },
+      "notes": "KB answer expected from return_policy#1"
+    },
+    {
+      "id": "E04",
+      "title": "D5: intent switch mid-collection, then resume",
+      "turns": [
+        "hi, my name is Nour Adel",
+        "nour.adel@novatech-mail.com",
+        "01098765432",
+        "I want to change my shipping address",
+        "actually first, what payment methods do you accept?",
+        "ORD-100052",
+        "22 Gameat El Dowal Street, Giza",
+        "yes",
+        "no thanks"
+      ],
+      "expected": {
+        "outcome": "resolved_by_bot",
+        "intent": "change_shipping_address",
+        "alt_intents": [],
+        "slots": {
+          "order_number": "ORD-100052",
+          "new_address": "22 Gameat El Dowal Street, Giza"
+        },
+        "customer": {
+          "customer_name": "Nour Adel",
+          "email": "nour.adel@novatech-mail.com"
+        },
+        "escalated": false,
+        "escalation_reasons": [],
+        "backend_action": "update_address"
+      }
+    },
+    {
+      "id": "E05",
+      "title": "INFO: payment methods",
+      "turns": [
+        "John Smith",
+        "john.smith@gmail.com",
+        "+44 7700 900123",
+        "do you accept paypal?",
+        "great, thanks",
+        "bye"
+      ],
+      "expected": {
+        "outcome": "resolved_by_bot",
+        "intent": "check_payment_methods",
+        "alt_intents": [],
+        "slots": {},
+        "customer": {
+          "customer_name": "John Smith",
+          "email": "john.smith@gmail.com"
+        },
+        "escalated": false,
+        "escalation_reasons": [],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E06",
+      "title": "INFO: international delivery time",
+      "turns": [
+        "hello, this is Laura Becker",
+        "laura.becker@outlook.com",
+        "skip",
+        "how long does shipping to Germany take?",
+        "ok thank you",
+        "bye"
+      ],
+      "expected": {
+        "outcome": "resolved_by_bot",
+        "intent": "delivery_period",
+        "alt_intents": [
+          "delivery_options"
+        ],
+        "slots": {},
+        "customer": {
+          "customer_name": "Laura Becker",
+          "email": "laura.becker@outlook.com"
+        },
+        "escalated": false,
+        "escalation_reasons": [],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E07",
+      "title": "ACTION: refund status",
+      "turns": [
+        "Mariam Hassan",
+        "mariam.hassan@yahoo.com",
+        "skip",
+        "what's the status of my refund",
+        "ORD-100036",
+        "thanks",
+        "bye"
+      ],
+      "expected": {
+        "outcome": "resolved_by_bot",
+        "intent": "track_refund",
+        "alt_intents": [],
+        "slots": {
+          "order_number": "ORD-100036"
+        },
+        "customer": {
+          "customer_name": "Mariam Hassan",
+          "email": "mariam.hassan@yahoo.com"
+        },
+        "escalated": false,
+        "escalation_reasons": [],
+        "backend_action": "get_refund_status"
+      }
+    },
+    {
+      "id": "E08",
+      "title": "ACTION: invoice info, slot in request",
+      "turns": [
+        "John Smith",
+        "john.smith@gmail.com",
+        "skip",
+        "I need to check the invoice for order ORD-100040",
+        "no thanks, bye"
+      ],
+      "expected": {
+        "outcome": "resolved_by_bot",
+        "intent": "check_invoice",
+        "alt_intents": [
+          "get_invoice"
+        ],
+        "slots": {
+          "order_number": "ORD-100040"
+        },
+        "customer": {
+          "customer_name": "John Smith",
+          "email": "john.smith@gmail.com"
+        },
+        "escalated": false,
+        "escalation_reasons": [],
+        "backend_action": "get_invoice_info"
+      }
+    },
+    {
+      "id": "E09",
+      "title": "ACTION: password reset to the customer's e-mail",
+      "turns": [
+        "Youssef Mostafa",
+        "youssef.mostafa@gmail.com",
+        "skip",
+        "I forgot my password",
+        "thanks!",
+        "bye"
+      ],
+      "expected": {
+        "outcome": "resolved_by_bot",
+        "intent": "recover_password",
+        "alt_intents": [],
+        "slots": {},
+        "customer": {
+          "customer_name": "Youssef Mostafa",
+          "email": "youssef.mostafa@gmail.com"
+        },
+        "escalated": false,
+        "escalation_reasons": [],
+        "backend_action": "send_password_reset"
+      }
+    },
+    {
+      "id": "E10",
+      "title": "ACTION with confirmation: newsletter unsubscribe",
+      "turns": [
+        "Ahmed Samir",
+        "ahmed.samir@gmail.com",
+        "skip",
+        "please unsubscribe me from the newsletter",
+        "yes",
+        "that's all"
+      ],
+      "expected": {
+        "outcome": "resolved_by_bot",
+        "intent": "newsletter_subscription",
+        "alt_intents": [],
+        "slots": {},
+        "customer": {
+          "customer_name": "Ahmed Samir",
+          "email": "ahmed.samir@gmail.com"
+        },
+        "escalated": false,
+        "escalation_reasons": [],
+        "backend_action": "toggle_newsletter"
+      }
+    },
+    {
+      "id": "E11",
+      "title": "ACTION: cancel, order number asked separately",
+      "turns": [
+        "Omar Khaled",
+        "omar.khaled@outlook.com",
+        "skip",
+        "cancel my order",
+        "ORD-100014",
+        "yes please",
+        "no, bye"
+      ],
+      "expected": {
+        "outcome": "resolved_by_bot",
+        "intent": "cancel_order",
+        "alt_intents": [],
+        "slots": {
+          "order_number": "ORD-100014"
+        },
+        "customer": {
+          "customer_name": "Omar Khaled",
+          "email": "omar.khaled@outlook.com"
+        },
+        "escalated": false,
+        "escalation_reasons": [],
+        "backend_action": "cancel_order"
+      }
+    },
+    {
+      "id": "E12",
+      "title": "technical_issue solved by KB tips",
+      "turns": [
+        "Sara Ali",
+        "sara.ali@gmail.com",
+        "skip",
+        "my NovaBook Air 13 wifi keeps disconnecting",
+        "yes that fixed it, thanks",
+        "bye"
+      ],
+      "expected": {
+        "outcome": "resolved_by_bot",
+        "intent": "technical_issue",
+        "alt_intents": [],
+        "slots": {
+          "device_model": "NovaBook Air 13",
+          "issue_description": "*"
+        },
+        "customer": {
+          "customer_name": "Sara Ali",
+          "email": "sara.ali@gmail.com"
+        },
+        "escalated": false,
+        "escalation_reasons": [],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E13",
+      "title": "TICKET: refund request, order and reason asked",
+      "turns": [
+        "John Smith",
+        "john.smith@gmail.com",
+        "skip",
+        "I'd like to get a refund",
+        "ORD-100008",
+        "the left earbud has no sound",
+        "no that's all"
+      ],
+      "expected": {
+        "outcome": "ticket_created",
+        "intent": "get_refund",
+        "alt_intents": [],
+        "slots": {
+          "order_number": "ORD-100008",
+          "refund_reason": "*"
+        },
+        "customer": {
+          "customer_name": "John Smith",
+          "email": "john.smith@gmail.com"
+        },
+        "escalated": false,
+        "escalation_reasons": [],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E14",
+      "title": "TICKET: refund request with order in the request",
+      "turns": [
+        "Nour Adel",
+        "nour.adel@novatech-mail.com",
+        "skip",
+        "I want my money back for order ORD-100005",
+        "the watch strap broke after two days",
+        "no, bye"
+      ],
+      "expected": {
+        "outcome": "ticket_created",
+        "intent": "get_refund",
+        "alt_intents": [],
+        "slots": {
+          "order_number": "ORD-100005",
+          "refund_reason": "*"
+        },
+        "customer": {
+          "customer_name": "Nour Adel",
+          "email": "nour.adel@novatech-mail.com"
+        },
+        "escalated": false,
+        "escalation_reasons": [],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E15",
+      "title": "TICKET: change order details",
+      "turns": [
+        "Omar Khaled",
+        "omar.khaled@outlook.com",
+        "skip",
+        "I want to change something in my order",
+        "ORD-100014",
+        "please change the colour of the watch to black",
+        "no thanks"
+      ],
+      "expected": {
+        "outcome": "ticket_created",
+        "intent": "change_order",
+        "alt_intents": [],
+        "slots": {
+          "order_number": "ORD-100014",
+          "change_details": "*"
+        },
+        "customer": {
+          "customer_name": "Omar Khaled",
+          "email": "omar.khaled@outlook.com"
+        },
+        "escalated": false,
+        "escalation_reasons": [],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E16",
+      "title": "TICKET: edit account field",
+      "turns": [
+        "Sara Ali",
+        "sara.ali@gmail.com",
+        "skip",
+        "I need to update my account details",
+        "my phone number",
+        "no, that's it"
+      ],
+      "expected": {
+        "outcome": "ticket_created",
+        "intent": "edit_account",
+        "alt_intents": [],
+        "slots": {
+          "account_field": "phone"
+        },
+        "customer": {
+          "customer_name": "Sara Ali",
+          "email": "sara.ali@gmail.com"
+        },
+        "escalated": false,
+        "escalation_reasons": [],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E17",
+      "title": "TICKET: registration problem, unknown customer",
+      "turns": [
+        "Karim Fathy",
+        "karim.fathy@gmail.com",
+        "skip",
+        "I can't register on your website",
+        "it says my email is already registered but I never signed up",
+        "ok thanks bye"
+      ],
+      "expected": {
+        "outcome": "ticket_created",
+        "intent": "registration_problems",
+        "alt_intents": [],
+        "slots": {
+          "issue_description": "*"
+        },
+        "customer": {
+          "customer_name": "Karim Fathy",
+          "email": "karim.fathy@gmail.com"
+        },
+        "escalated": false,
+        "escalation_reasons": [],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E18",
+      "title": "TICKET: product review",
+      "turns": [
+        "Laura Becker",
+        "laura.becker@outlook.com",
+        "skip",
+        "I want to leave a review",
+        "the NovaTab Pro 11 is great but the delivery was slow",
+        "bye"
+      ],
+      "expected": {
+        "outcome": "ticket_created",
+        "intent": "review",
+        "alt_intents": [],
+        "slots": {
+          "review_text": "*"
+        },
+        "customer": {
+          "customer_name": "Laura Becker",
+          "email": "laura.becker@outlook.com"
+        },
+        "escalated": false,
+        "escalation_reasons": [],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E19",
+      "title": "D7: technical_issue, tips did not help, no live agent",
+      "turns": [
+        "Omar Khaled",
+        "omar.khaled@outlook.com",
+        "skip",
+        "my NovaBook Pro 14 keeps overheating",
+        "no",
+        "no thanks, the ticket is enough",
+        "bye"
+      ],
+      "expected": {
+        "outcome": "ticket_created",
+        "intent": "technical_issue",
+        "alt_intents": [],
+        "slots": {
+          "device_model": "NovaBook Pro 14",
+          "issue_description": "*"
+        },
+        "customer": {
+          "customer_name": "Omar Khaled",
+          "email": "omar.khaled@outlook.com"
+        },
+        "escalated": false,
+        "escalation_reasons": [],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E20",
+      "title": "technical_issue, tips did not help",
+      "turns": [
+        "Mariam Hassan",
+        "mariam.hassan@yahoo.com",
+        "skip",
+        "my NovaTab S screen is flickering",
+        "no it didn't help",
+        "no",
+        "bye"
+      ],
+      "expected": {
+        "outcome": "ticket_created",
+        "intent": "technical_issue",
+        "alt_intents": [],
+        "slots": {
+          "device_model": "NovaTab S",
+          "issue_description": "*"
+        },
+        "customer": {
+          "customer_name": "Mariam Hassan",
+          "email": "mariam.hassan@yahoo.com"
+        },
+        "escalated": false,
+        "escalation_reasons": [],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E21",
+      "title": "explicit request after onboarding",
+      "turns": [
+        "Sara Ali",
+        "sara.ali@gmail.com",
+        "skip",
+        "I want to talk to a human"
+      ],
+      "expected": {
+        "outcome": "handed_off",
+        "intent": "contact_human_agent",
+        "alt_intents": [],
+        "slots": {},
+        "customer": {
+          "customer_name": "Sara Ali",
+          "email": "sara.ali@gmail.com"
+        },
+        "escalated": true,
+        "escalation_reasons": [
+          "explicit_request"
+        ],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E22",
+      "title": "explicit request as the first message (onboarding first)",
+      "turns": [
+        "can I speak to a real person please",
+        "Ahmed Samir",
+        "ahmed.samir@gmail.com"
+      ],
+      "expected": {
+        "outcome": "handed_off",
+        "intent": "contact_human_agent",
+        "alt_intents": [],
+        "slots": {},
+        "customer": {
+          "customer_name": "Ahmed Samir",
+          "email": "ahmed.samir@gmail.com"
+        },
+        "escalated": true,
+        "escalation_reasons": [
+          "explicit_request"
+        ],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E23",
+      "title": "global command /agent",
+      "turns": [
+        "John Smith",
+        "john.smith@gmail.com",
+        "skip",
+        "/agent"
+      ],
+      "expected": {
+        "outcome": "handed_off",
+        "intent": "contact_human_agent",
+        "alt_intents": [],
+        "slots": {},
+        "customer": {
+          "customer_name": "John Smith",
+          "email": "john.smith@gmail.com"
+        },
+        "escalated": true,
+        "escalation_reasons": [
+          "explicit_request"
+        ],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E24",
+      "title": "explicit request while collecting a slot",
+      "turns": [
+        "Nour Adel",
+        "nour.adel@novatech-mail.com",
+        "skip",
+        "where is my order",
+        "just connect me with an agent"
+      ],
+      "expected": {
+        "outcome": "handed_off",
+        "intent": "contact_human_agent",
+        "alt_intents": [
+          "track_order"
+        ],
+        "slots": {},
+        "customer": {
+          "customer_name": "Nour Adel",
+          "email": "nour.adel@novatech-mail.com"
+        },
+        "escalated": true,
+        "escalation_reasons": [
+          "explicit_request"
+        ],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E25",
+      "title": "complaint after collecting the description",
+      "turns": [
+        "Youssef Mostafa",
+        "youssef.mostafa@gmail.com",
+        "skip",
+        "I want to file a complaint",
+        "the courier was rude and threw my package at the door"
+      ],
+      "expected": {
+        "outcome": "handed_off",
+        "intent": "complaint",
+        "alt_intents": [],
+        "slots": {
+          "issue_description": "*"
+        },
+        "customer": {
+          "customer_name": "Youssef Mostafa",
+          "email": "youssef.mostafa@gmail.com"
+        },
+        "escalated": true,
+        "escalation_reasons": [
+          "always_escalate_intent"
+        ],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E26",
+      "title": "complaint about a late shipment",
+      "turns": [
+        "Laura Becker",
+        "laura.becker@outlook.com",
+        "skip",
+        "I'm not happy with your service and want to complain",
+        "my tablet ORD-100058 has been shipped for 9 days and nobody tells me anything"
+      ],
+      "expected": {
+        "outcome": "handed_off",
+        "intent": "complaint",
+        "alt_intents": [],
+        "slots": {
+          "issue_description": "*",
+          "order_number": "ORD-100058"
+        },
+        "customer": {
+          "customer_name": "Laura Becker",
+          "email": "laura.becker@outlook.com"
+        },
+        "escalated": true,
+        "escalation_reasons": [
+          "always_escalate_intent",
+          "frustration"
+        ],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E27",
+      "title": "complaint with order number in the request",
+      "turns": [
+        "Mariam Hassan",
+        "mariam.hassan@yahoo.com",
+        "skip",
+        "I have a complaint about order ORD-100027",
+        "the box arrived open and the charger was missing"
+      ],
+      "expected": {
+        "outcome": "handed_off",
+        "intent": "complaint",
+        "alt_intents": [],
+        "slots": {
+          "issue_description": "*",
+          "order_number": "ORD-100027"
+        },
+        "customer": {
+          "customer_name": "Mariam Hassan",
+          "email": "mariam.hassan@yahoo.com"
+        },
+        "escalated": true,
+        "escalation_reasons": [
+          "always_escalate_intent"
+        ],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E28",
+      "title": "complaint from an unknown customer",
+      "turns": [
+        "Hana Mostafa",
+        "hana.mostafa@yahoo.com",
+        "skip",
+        "I'd like to make a complaint",
+        "your agent promised me a call back yesterday and never called"
+      ],
+      "expected": {
+        "outcome": "handed_off",
+        "intent": "complaint",
+        "alt_intents": [],
+        "slots": {
+          "issue_description": "*"
+        },
+        "customer": {
+          "customer_name": "Hana Mostafa",
+          "email": "hana.mostafa@yahoo.com"
+        },
+        "escalated": true,
+        "escalation_reasons": [
+          "always_escalate_intent",
+          "frustration"
+        ],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E29",
+      "title": "D4: payment issue with frustration",
+      "turns": [
+        "Sara Ali",
+        "sara.ali@gmail.com",
+        "skip",
+        "I was charged TWICE for my order this is ridiculous!!!",
+        "ORD-100045",
+        "visa card"
+      ],
+      "expected": {
+        "outcome": "handed_off",
+        "intent": "payment_issue",
+        "alt_intents": [],
+        "slots": {
+          "issue_description": "*",
+          "order_number": "ORD-100045",
+          "payment_method": "credit card"
+        },
+        "customer": {
+          "customer_name": "Sara Ali",
+          "email": "sara.ali@gmail.com"
+        },
+        "escalated": true,
+        "escalation_reasons": [
+          "always_escalate_intent",
+          "frustration"
+        ],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E30",
+      "title": "payment issue: failed payment but money taken",
+      "turns": [
+        "Omar Khaled",
+        "omar.khaled@outlook.com",
+        "skip",
+        "my payment failed but the money was taken from my account",
+        "ORD-100014",
+        "PayPal"
+      ],
+      "expected": {
+        "outcome": "handed_off",
+        "intent": "payment_issue",
+        "alt_intents": [],
+        "slots": {
+          "issue_description": "*",
+          "order_number": "ORD-100014",
+          "payment_method": "PayPal"
+        },
+        "customer": {
+          "customer_name": "Omar Khaled",
+          "email": "omar.khaled@outlook.com"
+        },
+        "escalated": true,
+        "escalation_reasons": [
+          "always_escalate_intent"
+        ],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E31",
+      "title": "payment issue: unknown charge",
+      "turns": [
+        "John Smith",
+        "john.smith@gmail.com",
+        "skip",
+        "there's a charge on my card I don't recognise",
+        "ORD-100040",
+        "credit card"
+      ],
+      "expected": {
+        "outcome": "handed_off",
+        "intent": "payment_issue",
+        "alt_intents": [],
+        "slots": {
+          "issue_description": "*",
+          "order_number": "ORD-100040",
+          "payment_method": "credit card"
+        },
+        "customer": {
+          "customer_name": "John Smith",
+          "email": "john.smith@gmail.com"
+        },
+        "escalated": true,
+        "escalation_reasons": [
+          "always_escalate_intent"
+        ],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E32",
+      "title": "warranty claim, serial asked",
+      "turns": [
+        "Ahmed Samir",
+        "ahmed.samir@gmail.com",
+        "skip",
+        "I want to claim warranty for my NovaWatch Lite",
+        "SN-7K2P9QX4LM"
+      ],
+      "expected": {
+        "outcome": "handed_off",
+        "intent": "warranty_claim",
+        "alt_intents": [],
+        "slots": {
+          "device_model": "NovaWatch Lite",
+          "serial_number": "SN-7K2P9QX4LM"
+        },
+        "customer": {
+          "customer_name": "Ahmed Samir",
+          "email": "ahmed.samir@gmail.com"
+        },
+        "escalated": true,
+        "escalation_reasons": [
+          "always_escalate_intent"
+        ],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E33",
+      "title": "warranty claim with every slot in one message",
+      "turns": [
+        "Youssef Mostafa",
+        "youssef.mostafa@gmail.com",
+        "skip",
+        "warranty claim for NovaBook Pro 16 serial SN-A1B2C3D4E5"
+      ],
+      "expected": {
+        "outcome": "handed_off",
+        "intent": "warranty_claim",
+        "alt_intents": [],
+        "slots": {
+          "device_model": "NovaBook Pro 16",
+          "serial_number": "SN-A1B2C3D4E5"
+        },
+        "customer": {
+          "customer_name": "Youssef Mostafa",
+          "email": "youssef.mostafa@gmail.com"
+        },
+        "escalated": true,
+        "escalation_reasons": [
+          "always_escalate_intent"
+        ],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E34",
+      "title": "warranty claim for a device that stopped charging",
+      "turns": [
+        "Mariam Hassan",
+        "mariam.hassan@yahoo.com",
+        "skip",
+        "my NovaTab S stopped charging, I want to use the warranty",
+        "SN-QW12ER34TY"
+      ],
+      "expected": {
+        "outcome": "handed_off",
+        "intent": "warranty_claim",
+        "alt_intents": [],
+        "slots": {
+          "device_model": "NovaTab S",
+          "serial_number": "SN-QW12ER34TY"
+        },
+        "customer": {
+          "customer_name": "Mariam Hassan",
+          "email": "mariam.hassan@yahoo.com"
+        },
+        "escalated": true,
+        "escalation_reasons": [
+          "always_escalate_intent"
+        ],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E35",
+      "title": "D6: repeated fallback",
+      "turns": [
+        "Omar Khaled",
+        "omar.khaled@outlook.com",
+        "skip",
+        "the thing with the stuff isn't working",
+        "blah"
+      ],
+      "expected": {
+        "outcome": "handed_off",
+        "intent": null,
+        "alt_intents": [],
+        "slots": {},
+        "customer": {
+          "customer_name": "Omar Khaled",
+          "email": "omar.khaled@outlook.com"
+        },
+        "escalated": true,
+        "escalation_reasons": [
+          "repeated_fallback"
+        ],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E36",
+      "title": "repeated fallback on gibberish",
+      "turns": [
+        "John Smith",
+        "john.smith@gmail.com",
+        "skip",
+        "purple monkey dishwasher",
+        "asdf qwerty zxcv"
+      ],
+      "expected": {
+        "outcome": "handed_off",
+        "intent": null,
+        "alt_intents": [],
+        "slots": {},
+        "customer": {
+          "customer_name": "John Smith",
+          "email": "john.smith@gmail.com"
+        },
+        "escalated": true,
+        "escalation_reasons": [
+          "repeated_fallback"
+        ],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E37",
+      "title": "frustration in a single turn",
+      "turns": [
+        "Nour Adel",
+        "nour.adel@novatech-mail.com",
+        "skip",
+        "THIS IS THE WORST SERVICE EVER!!! I'M SICK OF WAITING!!!"
+      ],
+      "expected": {
+        "outcome": "handed_off",
+        "intent": null,
+        "alt_intents": [
+          "complaint"
+        ],
+        "slots": {},
+        "customer": {
+          "customer_name": "Nour Adel",
+          "email": "nour.adel@novatech-mail.com"
+        },
+        "escalated": true,
+        "escalation_reasons": [
+          "frustration"
+        ],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E38",
+      "title": "frustration over two turns after tracking",
+      "turns": [
+        "Laura Becker",
+        "laura.becker@outlook.com",
+        "skip",
+        "where is my order",
+        "ORD-100058",
+        "this is ridiculous, it was supposed to be here days ago!!",
+        "I'm fed up, still waiting, this is unacceptable!!!"
+      ],
+      "expected": {
+        "outcome": "handed_off",
+        "intent": "track_order",
+        "alt_intents": [
+          "complaint"
+        ],
+        "slots": {
+          "order_number": "ORD-100058"
+        },
+        "customer": {
+          "customer_name": "Laura Becker",
+          "email": "laura.becker@outlook.com"
+        },
+        "escalated": true,
+        "escalation_reasons": [
+          "frustration"
+        ],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E39",
+      "title": "frustration: repeated contact",
+      "turns": [
+        "Ahmed Samir",
+        "ahmed.samir@gmail.com",
+        "skip",
+        "I've asked three times already and nobody helps, this is a joke!!!"
+      ],
+      "expected": {
+        "outcome": "handed_off",
+        "intent": null,
+        "alt_intents": [
+          "complaint"
+        ],
+        "slots": {},
+        "customer": {
+          "customer_name": "Ahmed Samir",
+          "email": "ahmed.samir@gmail.com"
+        },
+        "escalated": true,
+        "escalation_reasons": [
+          "frustration"
+        ],
+        "backend_action": null
+      }
+    },
+    {
+      "id": "E40",
+      "title": "slot validation fails three times",
+      "turns": [
+        "Sara Ali",
+        "sara.ali@gmail.com",
+        "skip",
+        "track my order",
+        "123",
+        "ORD-99",
+        "my order"
+      ],
+      "expected": {
+        "outcome": "handed_off",
+        "intent": "track_order",
+        "alt_intents": [],
+        "slots": {},
+        "customer": {
+          "customer_name": "Sara Ali",
+          "email": "sara.ali@gmail.com"
+        },
+        "escalated": true,
+        "escalation_reasons": [
+          "slot_validation_failed"
+        ],
+        "backend_action": null
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+Invoices and Billing
+
+Every NovaTech order has an invoice. The invoice number has the format INV-YYYY-NNNNN, for example INV-2026-00123, and it is linked to your order number. We email the invoice as a PDF as soon as the order ships, and you can download it at any time from the Orders section of your account. Nova can also resend the invoice of an order to the email address on your account.
+
+Each invoice lists the products, quantities, unit prices, delivery fee, any discount, the payment method and the total amount. All prices include 14% VAT, which is shown as a separate line on the invoice. Invoices for international orders do not include Egyptian VAT, but customs duties may be charged by the destination country.
+
+Business accounts receive tax invoices with the company name, address and tax registration number. If you need a tax invoice for an order placed from a personal account, ask our support team within 30 days of delivery and include your company details, and we will issue a corrected invoice.
+
+To check an invoice, open the order in your account and choose "View invoice". If a detail on your invoice is wrong, such as your name or billing address, you can ask for a corrected invoice. We cannot change the products or prices on an invoice after the order has shipped; in that case, the difference is handled as a refund or a new order.
+
+You are charged when you place the order for card, PayPal and Apple Pay payments, when you pay at the Fawry outlet, when the transfer arrives for bank transfer payments, or when the parcel is delivered for cash on delivery. If an order is cancelled before shipping, no invoice is issued and any payment is refunded.
+
+If you see a charge you do not recognise, compare it with the invoices in your account first. Charges from NovaTech appear on your statement as "NOVATECH EG". If a charge is unknown or you were charged twice for the same order, contact our support team and a customer care executive will investigate it.

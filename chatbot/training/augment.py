@@ -56,7 +56,6 @@ KEYBOARD_NEIGHBOURS: dict[str, str] = _build_keyboard_neighbours()
 PROTECTED_RE = re.compile(r"^(\[[A-Z_]+\]|__[A-Z_]+__|\{\{.*\}\}|<[^>]+>)$")
 _EDGE_PUNCT_RE = re.compile(r"^([\"'(.,!?;:]*)(.*?)([\"').,!?;:]*)$")
 _TOKEN_SPLIT_RE = re.compile(r"(\s+)")
-_DEFAULT_VALUE_TOKEN_RE = re.compile(r"\w+(?:[-.@'/]\w+)*|[^\w\s]")
 
 
 # --- character-level noise ---------------------------------------------------------
@@ -108,6 +107,11 @@ def is_noisable(token: str) -> bool:
 def _noise_token(token: str, rng: random.Random) -> str:
     lead, core, trail = _EDGE_PUNCT_RE.match(token).groups()  # type: ignore[union-attr]
     return lead + noise_word(core, rng) + trail
+
+
+def noise_token(token: str, rng: random.Random) -> str:
+    """One character edit on the word part of ``token`` (edge punctuation kept)."""
+    return _noise_token(token, rng)
 
 
 def typo_noise(text: str, p_word: float = 0.1, rng: random.Random | None = None) -> str:
@@ -224,8 +228,10 @@ class SlotExample:
 
 
 def default_value_tokenizer(value: str) -> list[str]:
-    """Tokenizer for inserted slot values (P2 swaps in the project tokenizer)."""
-    return _DEFAULT_VALUE_TOKEN_RE.findall(value)
+    """Tokenize an inserted slot value exactly like the BIO data (``nlu.slot_data``)."""
+    from chatbot.nlu.slot_data import slot_tokens
+
+    return slot_tokens(value)
 
 
 def load_slot_values(path: str | Path | None = None) -> dict[str, list[str]]:

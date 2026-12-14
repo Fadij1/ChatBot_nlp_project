@@ -1,0 +1,15 @@
+Technical Troubleshooting
+
+If your device will not turn on, charge it with the original charger for at least 30 minutes, then press and hold the power button for 15 seconds to force a restart. Try a different wall socket and cable. If the charging light does not come on at all, the charger or the battery may be faulty, and the device may be covered by the warranty.
+
+If your laptop keeps overheating, keep the vents clear, update the BIOS from Settings > Update, and close heavy background apps. Use the laptop on a hard, flat surface rather than a bed or a cushion, because soft surfaces block the air intake. Switch the power mode to Balanced in Settings. If the fan is very loud or the laptop shuts down because of heat, contact us, because the fan may need to be checked.
+
+To make the battery last longer, lower the screen brightness, turn off Bluetooth and location when you do not need them, and close apps running in the background. Battery usage in Settings shows which apps use the most power. A new battery needs a few charge cycles to reach its full capacity. If the battery drains much faster than normal after the first week, run the battery health check in Settings > Battery.
+
+If Wi-Fi does not connect or keeps dropping, restart the device and the router, then forget the network and join it again with the correct password. Make sure airplane mode is off and that the date and time are correct. Installing the latest system update often fixes Wi-Fi and Bluetooth problems. For Bluetooth earbuds, put them back in the case for 10 seconds and pair them again.
+
+If the screen flickers, shows lines or stays black, restart the device and check that the brightness is not at zero. Update the display driver on laptops from Settings > Update. If the problem appears during start-up as well, it is likely a hardware fault and should be checked under the warranty.
+
+If the device is stuck on the logo during boot, hold the power button for 15 seconds, then start it again while holding the volume-down button to open the recovery menu. Choose "Restart" first; choose "Factory reset" only if you have a backup, because it erases all your data.
+
+If none of these steps solves the problem, tell Nova the device model, its serial number and what you have already tried, and we will create a support ticket for a technician.

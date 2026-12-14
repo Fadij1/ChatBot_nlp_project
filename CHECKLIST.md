@@ -43,25 +43,25 @@ Don't start a phase until the previous phase's ✔ acceptance criteria pass.
 - ✔ (done 2026-12-14: 103 tests pass, 7 of them on CUDA) check_gpu reports CUDA + bf16; a 2-step dummy CUDA training finishes; a forced OOM triggers batch-halving (simulated and a real CUDA OOM)
 
 ## P1 — Resources & data
-- [ ] `scripts/download_resources.py`: the NLTK packages (§2.4, tolerating "not found"), spaCy `en_core_web_sm`, the Bitext dataset, HF models (the final ids go in `models/MANIFEST.json`)
-- [ ] `scripts/prepare_data.py`:
-  - [ ] Load Bitext from HF, cache to `data/raw/bitext.csv`, use the offline CSV fallback
-  - [ ] Print and assert the 27 intents and their counts (if the dataset changed, adapt the schema and log it in DECISIONS)
-  - [ ] Placeholder inventory (instructions vs responses) → `data/processed/placeholders_report.json`
-  - [ ] `chatbot/nlu/slot_data.py` → `PLACEHOLDER_TO_SLOT` (unmapped → `other`, logged)
-- [ ] Synthetic data (§6.3):
-  - [ ] `data/synthetic/templates_meta.json`: greeting, goodbye, thanks, affirm, deny, out_of_scope (~250 each; prefixes, suffixes, casing, 10% typos, de-duplicated)
-  - [ ] `data/synthetic/templates_tech.json`: technical_issue, warranty_claim (~600 each, with `{slot}` markers)
-  - [ ] `data/synthetic/slot_values.json`: pools for order/invoice/name (NLTK names + ~80 surnames incl. Arabic)/email/phone (EG + intl)/device/serial/city/country/address/payment/account_type
-  - [ ] `data/synthetic/frustration_lexicon.json`
-- [ ] BIO slot data (§6.4): fill placeholders, track spans, tokenize, assign BIO tags, 2 fillings per utterance, plus ~3,000 answer-only examples → `slots_{train,val,test}.jsonl`, **split by source utterance**
-- [ ] Intent splits (§6.6): 35 labels, stratified 80/10/10 → `intent_{train,val,test}.csv` with columns `[text,intent,category,source]`
-- [ ] Noisy test set `data/eval/noisy_test.csv` (§6.5)
-- [ ] Knowledge base: 12 policy docs in `data/kb/*.txt` (250–600 words each, consistent with company_info)
-- [ ] `data/kb/kb_train_questions.json` (~250 questions; hash-assert no overlap with the eval set)
-- [ ] Eval files: `kb_qa_eval.json` (80 Qs with relevance 1–5), `dialogues_eval.json` (40 scripted), `handoff_summaries_ref.json` (20)
-- [ ] Mock backend: `orders.json` (60), `refunds.json` (20), `accounts.json` (40), all seeded
-- ✔ `data/processed/*` exist; intent counts printed; placeholder report saved; a no-leakage assertion passes
+- [x] `scripts/download_resources.py`: the NLTK packages (§2.4, tolerating "not found"), spaCy `en_core_web_sm`, the Bitext dataset, HF models (the final ids go in `models/MANIFEST.json`)
+- [x] `scripts/prepare_data.py` (logic in `chatbot/data_prep/`, DECISIONS D-016):
+  - [x] Load Bitext from HF, cache to `data/raw/bitext.csv`, use the offline CSV fallback
+  - [x] Print and assert the 27 intents and their counts (dataset unchanged: 27 intents, 950–1,000 rows each)
+  - [x] Placeholder inventory (instructions vs responses) → `data/processed/placeholders_report.json`
+  - [x] `chatbot/nlu/slot_data.py` → `PLACEHOLDER_TO_SLOT` (unmapped → `other`, logged; all 9 instruction placeholders mapped)
+- [x] Synthetic data (§6.3):
+  - [x] `data/synthetic/templates_meta.json`: greeting, goodbye, thanks, affirm, deny, out_of_scope (250 each; prefixes, suffixes, casing, 10% typos, de-duplicated)
+  - [x] `data/synthetic/templates_tech.json`: technical_issue, warranty_claim (600 each, with `{slot}` markers)
+  - [x] `data/synthetic/slot_values.json`: pools for order/invoice/name (NLTK names + ~80 surnames incl. Arabic)/email/phone (EG + intl)/device/serial/city/country/address/payment/account_type
+  - [x] `data/synthetic/frustration_lexicon.json`
+- [x] BIO slot data (§6.4): fill placeholders, track spans, tokenize, assign BIO tags, 2 fillings per utterance, plus 3,000 answer-only examples → `slots_{train,val,test}.jsonl`, **split by source utterance**
+- [x] Intent splits (§6.6): 35 labels, stratified 80/10/10 → `intent_{train,val,test}.csv` with columns `[text,intent,category,source]` (+ `template`, `group`; D-017/D-018)
+- [x] Noisy test set `data/eval/noisy_test.csv` (§6.5)
+- [x] Knowledge base: 12 policy docs in `data/kb/*.txt` (335–413 words each, consistent with company_info)
+- [x] `data/kb/kb_train_questions.json` (251 questions; hash-assert no overlap with the eval set)
+- [x] Eval files: `kb_qa_eval.json` (80 Qs with relevance 1–5), `dialogues_eval.json` (40 scripted), `handoff_summaries_ref.json` (20)
+- [x] Mock backend: `orders.json` (60), `refunds.json` (20), `accounts.json` (40), all seeded
+- ✔ (done 2026-12-14: 148 tests pass) `data/processed/*` exist; intent counts printed; placeholder report saved; a no-leakage assertion passes (intent texts/groups, slot sources/texts disjoint)
 
 ## P2 — Pre-processing + POS
 - [ ] `preprocessing/regex_cleaner.py`: the PATTERNS, `mask_entities()` (`__EMAIL__` etc.), `clean()`
