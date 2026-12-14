@@ -1,0 +1,23 @@
+{
+  "oos_confidence_threshold": 0.5,
+  "oos_similarity_threshold": 0.4,
+  "similarity_kind": "sbert",
+  "tfidf_fallback": {
+    "confidence": 0.3,
+    "similarity": 0.6
+  },
+  "weights": {
+    "tfidf_svm": 0.4,
+    "bigru": 0.3,
+    "sbert_lr": 0.3
+  },
+  "members": [
+    "tfidf_svm",
+    "bigru",
+    "sbert_lr"
+  ],
+  "val": {
+    "val_macro_f1": 0.977015,
+    "val_oos_recall": 1.0
+  }
+}

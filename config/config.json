@@ -156,8 +156,22 @@
       "patience": 3,
       "clip_grad_norm": 5.0,
       "max_len": 40,
-      "init_from_word2vec": true
+      "init_from_word2vec": true,
+      "min_freq": 2,
+      "pooling": "last_max",
+      "weight_decay": 0.0,
+      "amp": true
     },
+    "train_models": ["nb", "tfidf_lr", "tfidf_svm", "w2v_lr", "simple_rnn", "bigru", "sbert_lr"],
+    "classical": { "C_grid": [0.1, 0.5, 1, 2, 5], "alpha_grid": [0.1, 0.5, 1.0], "max_iter": 3000,
+                   "svm_max_iter": 5000, "svm_calibration_cv": 3, "class_weight": "balanced",
+                   "nb_fit_prior": false, "n_jobs": -1 },
+    "w2v": { "vectors": "sg" },
+    "simple_rnn": { "cell": "rnn", "bidirectional": false, "pooling": "last" },
+    "sbert_lr": { "C_grid": [1, 5, 10, 50, 100] },
+    "ensemble": { "tune_weights": true, "weight_step": 0.1, "similarity": "sbert",
+                  "confidence_grid": [0.0, 0.951, 0.05], "similarity_grid": [0.0, 0.951, 0.05],
+                  "max_gap_to_best_member": 0.005 },
     "distilbert": {
       "enabled": false,
       "epochs": 2,

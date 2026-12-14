@@ -83,15 +83,15 @@ Don't start a phase until the previous phase's ✔ acceptance criteria pass.
 - ✔ (done 2026-12-14: 274 tests pass) `reports/w2v.json` produced; `most_similar("refund")` → reimbursement, rebate, reimbursements, restitution, compensation (skip-gram trained on the RTX 4060 in 16.7 s vs 33.1 s for gensim on the CPU; D-031..D-034)
 
 ## P4 — Intent classification (CPU baseline)
-- [ ] `nlu/intent_base.py`: `IntentModel` ABC
-- [ ] `nlu/intent_classical.py`: `tfidf_lr`, `tfidf_svm` (calibrated), `nb`; GridSearch with a PredefinedSplit on macro-F1; balanced class weights
-- [ ] `nlu/intent_w2v.py`: `w2v_lr`
-- [ ] `nlu/intent_rnn.py`: `bigru` (packed sequences, w2v init, max-pool, early stopping, clipping) + a plain `simple_rnn` for comparison
-- [ ] `nlu/intent_transformer.py`: `sbert_lr` (cached embeddings); optional `distilbert` (CPU profile)
-- [ ] `nlu/intent_ensemble.py`: soft voting, OOS detection, threshold tuning → `reports/thresholds.json`, `IntentPrediction`
-- [ ] `reports/intent_models.csv` (clean + noisy, timings); ensemble within 0.5 F1 of the best single model, otherwise switch and log
-- [ ] `tests/test_intent.py`
-- ✔ E2 CPU targets: macro-F1 ≥ 0.95 clean, ≥ 0.85 noisy, OOS recall ≥ 0.80
+- [x] `nlu/intent_base.py`: `IntentModel` ABC
+- [x] `nlu/intent_classical.py`: `tfidf_lr`, `tfidf_svm` (calibrated), `nb`; GridSearch with a PredefinedSplit on macro-F1; balanced class weights
+- [x] `nlu/intent_w2v.py`: `w2v_lr`
+- [x] `nlu/intent_rnn.py`: `bigru` (packed sequences, w2v init, max-pool, early stopping, clipping) + a plain `simple_rnn` for comparison
+- [x] `nlu/intent_transformer.py`: `sbert_lr` (cached embeddings); optional `distilbert` (CPU profile)
+- [x] `nlu/intent_ensemble.py`: soft voting, OOS detection, threshold tuning → `reports/thresholds.json`, `IntentPrediction`
+- [x] `reports/intent_models.csv` (clean + noisy, timings); ensemble within 0.5 F1 of the best single model, otherwise switch and log
+- [x] `tests/test_intent.py`
+- ✔ (done 2026-12-14: 300 tests pass, slow included) E2 CPU targets met by the ensemble: macro-F1 0.9715 clean, 0.9620 noisy, OOS recall 0.80 (P 1.00). The ensemble beats the best member on val (0.9770 vs sbert_lr 0.9692), so it stays the production model. DistilBERT is implemented but off (`intent.distilbert.enabled`); P-G1 replaces it with RoBERTa. Also `evaluation/eval_intent.py` and train_all steps `intent` + `ensemble` (D-035, D-036)
 
 ## P-G1 — Transformer intent models (after P4)
 - [ ] Special mask tokens `[ORDER] [EMAIL] …` + `resize_token_embeddings`; max_len = p99 rounded to a multiple of 8

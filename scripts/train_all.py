@@ -14,6 +14,12 @@ Steps implemented so far (later phases add theirs to ``STEPS``):
                   profile), co-occurrence + PPMI + SVD baseline, pretrained
                   sample, sentence-vector demo -> models/w2v_*.model,
                   reports/w2v.json
+   5. intent      intent models nb, tfidf_lr, tfidf_svm, w2v_lr, simple_rnn,
+                  bigru, sbert_lr (+ distilbert if enabled) -> models/intent/<name>/,
+                  clean + noisy test scores -> reports/intent_models.csv
+   6. ensemble    soft-voting ensemble: weights + OOS thresholds tuned on val
+                  -> models/intent/ensemble/, reports/thresholds.json,
+                  reports/intent_eval.json, reports/intent_confusion.csv
 
 Every step logs its time and records its artefacts in models/MANIFEST.json
 (date, config hash, metric).
@@ -42,7 +48,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import pandas as pd  # noqa: E402
 
 from chatbot.config import get_path, load_config, set_global_seed  # noqa: E402
-from chatbot.hw import get_device  # noqa: E402
+from chatbot.evaluation.eval_intent import (  # noqa: E402
+    confusion_dataframe,
+    evaluate_model,
+    per_intent_report,
+    top_confused_pairs,
+    upsert_report,
+)
+from chatbot.hw import free_gpu, get_device  # noqa: E402
+from chatbot.nlu.intent_base import IntentData, create_intent_model, intent_models_dir, load_split  # noqa: E402
+from chatbot.nlu.intent_ensemble import EnsembleIntentModel, load_intent_classifier  # noqa: E402
 from chatbot.preprocessing.preprocessor import SPELL_VOCAB_FILE, Preprocessor  # noqa: E402
 from chatbot.preprocessing.spell import SpellCorrector, default_corpus  # noqa: E402
 from chatbot.representation import word2vec as w2v  # noqa: E402
@@ -200,11 +215,134 @@ def step_w2v(cfg: dict[str, Any]) -> dict[str, Any]:
                                        for name, info in trained.items()} | {"refund_check_pass": sg_pass}}
 
 
+# --- intent classification (P4) ---------------------------------------------------------
+
+INTENT_REPORT = "intent_models.csv"
+E2_TARGETS = {"clean_macro_f1": 0.95, "noisy_macro_f1": 0.85, "oos_recall": 0.80}
+
+
+def _intent_splits(cfg: dict[str, Any]) -> dict[str, IntentData]:
+    return {split: load_split(split, cfg) for split in ("train", "val", "test", "noisy")}
+
+
+def intent_model_names(cfg: dict[str, Any]) -> list[str]:
+    ic = cfg.get("intent", {})
+    names = list(ic.get("train_models", ["nb", "tfidf_lr", "tfidf_svm", "w2v_lr", "simple_rnn", "bigru", "sbert_lr"]))
+    if ic.get("distilbert", {}).get("enabled", False) and "distilbert" not in names:
+        names.append("distilbert")
+    return names
+
+
+def _report_row(name: str, model: Any, data: dict[str, IntentData], train_time: float) -> tuple[dict[str, Any], dict[str, Any]]:
+    clean = evaluate_model(model, data["test"].pre, data["test"].labels)
+    noisy = evaluate_model(model, data["noisy"].pre, data["noisy"].labels)
+    info = model.train_info
+    row = {"model": name, "family": model.family, "val_macro_f1": info.get("val_macro_f1"),
+           **{f"clean_{k}": clean[k] for k in ("accuracy", "macro_f1", "weighted_f1")},
+           **{f"noisy_{k}": noisy[k] for k in ("accuracy", "macro_f1", "weighted_f1")},
+           "oos_precision": clean["oos_precision"], "oos_recall": clean["oos_recall"],
+           "train_time_sec": round(train_time, 1), "infer_ms_per_utt": clean["ms_per_utt"],
+           "device": info.get("device", "cpu")}
+    return row, {"clean": clean, "noisy": noisy}
+
+
+def step_intent(cfg: dict[str, Any]) -> dict[str, Any]:
+    data = _intent_splits(cfg)
+    out_dir = ensure_dir(intent_models_dir(cfg))
+    rows, files, failed = [], [], []
+    print(f"  {'model':<11} {'val F1':>7} {'clean F1':>9} {'noisy F1':>9} {'OOS R':>6} {'train s':>8} {'ms/utt':>7}  device")
+    for name in intent_model_names(cfg):
+        set_global_seed(cfg.get("seed", 42))
+        t0 = time.perf_counter()
+        try:
+            model = create_intent_model(name, cfg).fit(data["train"], data["val"])
+        except Exception as exc:  # noqa: BLE001 - one failing model must not stop the others (R6)
+            logger.exception("Intent model %s failed", name)
+            print(f"  {name:<11} SKIPPED: {exc}")
+            failed.append(name)
+            continue
+        train_time = time.perf_counter() - t0
+        model.save(out_dir / name)
+        row, _ = _report_row(name, model, data, train_time)
+        rows.append(row)
+        files.append(f"intent/{name}/")
+        print(f"  {name:<11} {row['val_macro_f1']:>7.4f} {row['clean_macro_f1']:>9.4f} {row['noisy_macro_f1']:>9.4f} "
+              f"{row['oos_recall']:>6.3f} {row['train_time_sec']:>8.1f} {row['infer_ms_per_utt']:>7.3f}  {row['device']}")
+        del model
+        free_gpu()
+    table = upsert_report(get_path("reports", cfg) / INTENT_REPORT, rows)
+    files.append(f"../reports/{INTENT_REPORT}")
+    return {"files": files, "failed": failed,
+            "metric": {r["model"]: {"val_macro_f1": r["val_macro_f1"], "clean_macro_f1": r["clean_macro_f1"],
+                                    "noisy_macro_f1": r["noisy_macro_f1"]} for r in rows},
+            "report_rows": len(table)}
+
+
+def step_ensemble(cfg: dict[str, Any]) -> dict[str, Any]:
+    data = _intent_splits(cfg)
+    t0 = time.perf_counter()
+    ens = EnsembleIntentModel(cfg=cfg).fit(data["train"], data["val"])
+    train_time = time.perf_counter() - t0
+    ens.save(intent_models_dir(cfg) / "ensemble")
+    ens.save_thresholds_report()
+    info = ens.train_info
+    print(f"  members {info['members']} (missing: {info['missing_members'] or 'none'})  weights {info['weights']}")
+    print(f"  OOS thresholds: confidence < {ens.thresholds.confidence} and {info['similarity_kind']} similarity "
+          f"< {ens.thresholds.similarity}  (val macro-F1 {info['val_macro_f1']:.4f}, val OOS recall {info['val_oos_recall']:.3f})")
+
+    # spec §7.5: the ensemble may trail the best single member by at most 0.5 F1 points on val
+    best_member, best_f1 = max(info["member_val_macro_f1"].items(), key=lambda kv: kv[1])
+    gap = best_f1 - info["val_macro_f1"]
+    max_gap = float(cfg.get("intent", {}).get("ensemble", {}).get("max_gap_to_best_member", 0.005))
+    ensemble_ok = gap <= max_gap
+    print(f"  val macro-F1: ensemble {info['val_macro_f1']:.4f} vs best member {best_member} {best_f1:.4f} "
+          f"(gap {gap:+.4f}, allowed {max_gap}) -> {'keep ensemble' if ensemble_ok else 'SWITCH production_model'}")
+    if not ensemble_ok:
+        logger.warning("Ensemble trails %s by %.4f macro-F1 on val: set intent.production_model to %s and log it "
+                       "in docs/DECISIONS.md", best_member, gap, best_member)
+
+    row, res = _report_row("ensemble", ens, data, train_time)
+    row["device"] = "+".join(sorted({str(m.train_info.get("device", "cpu")) for m in ens.members.values()}))
+    upsert_report(get_path("reports", cfg) / INTENT_REPORT, [row])
+
+    prod = load_intent_classifier(cfg)
+    prod_name = cfg.get("intent", {}).get("production_model", "ensemble")
+    prod_res = res if prod_name == "ensemble" else _report_row(prod_name, prod, data, 0.0)[1]
+    gold = data["test"].labels
+    confusion_dataframe(gold, prod_res["clean"]["pred"]).to_csv(get_path("reports", cfg) / "intent_confusion.csv")
+    targets = {"clean_macro_f1": prod_res["clean"]["macro_f1"], "noisy_macro_f1": prod_res["noisy"]["macro_f1"],
+               "oos_recall": prod_res["clean"]["oos_recall"]}
+    passed = {k: bool(targets[k] >= v) for k, v in E2_TARGETS.items()}
+    report = {
+        "production_model": prod_name,
+        "ensemble": {k: v for k, v in info.items()},
+        "ensemble_vs_best_member": {"best_member": best_member, "best_member_val_macro_f1": best_f1,
+                                    "ensemble_val_macro_f1": info["val_macro_f1"], "gap": round(gap, 5), "ok": ensemble_ok},
+        "test": {split: {k: v for k, v in prod_res[split].items() if k != "pred"} for split in ("clean", "noisy")},
+        "targets": {"thresholds": E2_TARGETS, "values": targets, "pass": passed},
+        "per_intent_clean": per_intent_report(gold, prod_res["clean"]["pred"]),
+        "top_confused_pairs_clean": top_confused_pairs(gold, prod_res["clean"]["pred"], 20),
+        "top_confused_pairs_noisy": top_confused_pairs(data["noisy"].labels, prod_res["noisy"]["pred"], 20),
+    }
+    write_json(get_path("reports", cfg) / "intent_eval.json", report)
+    print(f"  production ({prod_name}) test: clean macro-F1 {targets['clean_macro_f1']:.4f}, noisy "
+          f"{targets['noisy_macro_f1']:.4f}, OOS P/R {prod_res['clean']['oos_precision']:.3f}/{targets['oos_recall']:.3f}"
+          f"  E2 targets {'PASS' if all(passed.values()) else 'FAIL ' + str(passed)}")
+    free_gpu()
+    return {"files": ["intent/ensemble/", "../reports/thresholds.json", "../reports/intent_eval.json",
+                      "../reports/intent_confusion.csv"],
+            "metric": {"val_macro_f1": info["val_macro_f1"], "thresholds": {"confidence": ens.thresholds.confidence,
+                                                                            "similarity": ens.thresholds.similarity},
+                       "e2": targets, "e2_pass": all(passed.values()), "ensemble_ok": ensemble_ok}}
+
+
 STEPS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "pos": step_pos,
     "spell": step_spell,
     "preprocess": step_preprocess,
     "w2v": step_w2v,
+    "intent": step_intent,
+    "ensemble": step_ensemble,
 }
 
 

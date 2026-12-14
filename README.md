@@ -106,10 +106,16 @@ Every hyper-parameter and threshold is read from `config/config.json`. Nothing i
 | `intent.production_model` | CPU-profile intent model: `tfidf_svm`, `tfidf_lr`, `nb`, `w2v_lr`, `bigru`, `sbert_lr`, `distilbert` or `ensemble`. |
 | `intent.ensemble_members` | Members of the CPU soft-voting ensemble. |
 | `intent.tfidf` | Word/char n-gram ranges, `min_df`, sublinear TF. |
-| `intent.rnn` | BiGRU hyper-parameters (CPU profile). |
+| `intent.train_models` | Intent models the `intent` training step builds (`distilbert` is added when enabled). |
+| `intent.classical` | TF-IDF / NB models: `C_grid` (LR and SVM), `alpha_grid` (NB), `max_iter`, SVM calibration folds, `class_weight` (`balanced`), `nb_fit_prior` (false = uniform priors), `n_jobs` of the grid search. Also used by `w2v_lr`. |
+| `intent.rnn` | BiGRU hyper-parameters (CPU profile): sizes, dropout, lr, batch, epochs, patience, clipping, `max_len`, `init_from_word2vec`, `min_freq` (vocabulary), `pooling` (`last_max` = final states + max-pool; `last`), `weight_decay` (0 = Adam), `amp` (bf16 autocast on CUDA). |
+| `intent.simple_rnn` | Overrides of `intent.rnn` for the plain-RNN comparison model (unidirectional `nn.RNN`, last state). |
+| `intent.w2v` | `vectors`: which saved word2vec model `w2v_lr` averages (`sg`, `cbow`). |
+| `intent.sbert_lr` | `C_grid` of the LR on SBERT embeddings (unit-length vectors need larger C). |
+| `intent.ensemble` | Ensemble tuning: `tune_weights` + `weight_step` (simplex grid on val), `similarity` (`sbert`, TF-IDF fallback) for the OOS test, `confidence_grid` / `similarity_grid` (`[start, stop, step]`), `max_gap_to_best_member` (0.005 = the spec's 0.5 F1 points). |
 | `intent.distilbert` | Optional DistilBERT fine-tune (CPU profile only, off by default). |
 | `intent.gpu_production_model` / `gpu_ensemble_members` | GPU-profile ensemble and its member weights. |
-| `intent.oos_confidence_threshold` / `oos_similarity_threshold` | Below these, the message counts as out-of-scope. |
+| `intent.oos_confidence_threshold` / `oos_similarity_threshold` | Defaults of the out-of-scope rule (below both -> OOS); the tuned values are in `reports/thresholds.json` and `models/intent/ensemble/`. |
 | `intent.switch_intent_confidence` | Confidence needed to switch intent while collecting slots. |
 | `slots.production_tagger` | `bilstm` or `hmm` (GPU profile: `transformer` / `joint`). |
 | `slots.rnn` | BiLSTM slot-tagger hyper-parameters. |
@@ -176,6 +182,8 @@ python scripts/train_all.py --only pos spell   # or --skip preprocess
 | `spell` | Spelling-corrector vocabulary → `models/spell_vocab.json` |
 | `preprocess` | `Preprocessor` output for the intent splits and the noisy test set → `data/processed/pre_{train,val,test,noisy}.pkl` |
 | `w2v` | Word2vec skip-gram and CBOW trained on the GPU with PyTorch (100-d; plus 300-d skip-gram on the GPU profile; gensim on the CPU without CUDA) on train utterances + their Bitext responses + KB + Brown, a co-occurrence → PPMI → SVD baseline, the NLTK pretrained sample and a sentence-vector demo → `models/w2v_{sg,cbow}.model`, `reports/w2v.json` |
+| `intent` | Intent models `nb`, `tfidf_lr`, `tfidf_svm` (TF-IDF word 1–2 + char 2–5 grams), `w2v_lr`, `simple_rnn`, `bigru` (PyTorch on the GPU) and `sbert_lr` (SBERT on the GPU), C / alpha tuned on val → `models/intent/<name>/`, `reports/intent_models.csv` (clean + noisy test) |
+| `ensemble` | Soft-voting ensemble (`tfidf_svm` + `bigru` + `sbert_lr`): weights and out-of-scope thresholds tuned on val → `models/intent/ensemble/`, `reports/thresholds.json`, `reports/intent_eval.json` (per-intent report, 20 most confused pairs, E2 targets), `reports/intent_confusion.csv` |
 
 POS tagging accuracy (E1, 854 test sentences, 19,608 tokens):
 
@@ -200,6 +208,21 @@ Word embeddings (P3, `reports/w2v.json`; 3.35M-token corpus, 15 epochs, 29,307-w
 | Google-News sample 300-d (NLTK) | pretrained | — | refunded, Refunds, Refund, reimburse, payment | keyboard |
 
 Sentence vectors (cosine): "man bites dog" vs "dog bites man" = 1.0 for averaged word2vec (word order is lost) but 0.91 for SBERT. "i want my money back" vs "how do i get a refund" = 0.73 (mean w2v) / 0.61 (SBERT), vs the unrelated "my laptop screen is broken" = 0.57 / 0.21.
+
+Intent classification (E2, P4 CPU baseline, `reports/intent_models.csv`; test = 2,661 utterances, 35 intents; noisy = the same test set with typos):
+
+| Model | Val macro-F1 | Test macro-F1 | Noisy macro-F1 | OOS recall | Train | ms/utt | Device |
+|---|---|---|---|---|---|---|---|
+| `nb` (counts + MultinomialNB) | 0.9464 | 0.9485 | 0.9230 | 0.45 | 4.3 s | 0.006 | CPU |
+| `tfidf_lr` | 0.9583 | 0.9579 | 0.9496 | 0.75 | 13.4 s | 0.037 | CPU |
+| `tfidf_svm` (calibrated) | 0.9596 | 0.9503 | 0.9433 | 0.45 | 16.9 s | 0.044 | CPU |
+| `w2v_lr` (TF-IDF-weighted skip-gram) | 0.9546 | 0.9478 | 0.9084 | 0.50 | 6.9 s | 0.021 | CPU |
+| `simple_rnn` (unidirectional, last state) | 0.9674 | 0.9484 | 0.9269 | 0.30 | 16.2 s | 0.030 | RTX 4060 |
+| `bigru` | 0.9576 | 0.9559 | 0.9360 | 0.55 | 29.2 s | 0.021 | RTX 4060 |
+| `sbert_lr` | 0.9692 | **0.9731** | 0.9391 | 0.80 | 7.3 s | 0.156 | RTX 4060 |
+| **`ensemble`** (production) | **0.9770** | 0.9715 | **0.9620** | **0.80** | +4.7 s tuning | 0.308 | CPU + GPU |
+
+The ensemble uses weights tfidf_svm 0.4 / bigru 0.3 / sbert_lr 0.3. A message is out of scope when the top probability is < 0.50 and its SBERT similarity to every in-scope training utterance is < 0.40, or when the predicted label is `out_of_scope`. All three CPU-profile E2 targets are met: macro-F1 0.9715 ≥ 0.95 (clean), 0.9620 ≥ 0.85 (noisy) and OOS recall 0.80 ≥ 0.80. The OOS recall rests on only 20 test examples, and the 4 misses come from two unseen phrasings ("fix a leaking tap", "sing me a song"). OOS precision is 1.00. The most frequent errors are deny → affirm and greeting → goodbye (7 each). The plain RNN scores the best val F1 of the non-SBERT models, but it generalizes worse to test and noisy text than the BiGRU.
 
 ## Running the bot
 
