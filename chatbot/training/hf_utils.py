@@ -247,6 +247,28 @@ class WeightedLossTrainer(Trainer):
         return (loss, outputs) if return_outputs else loss
 
 
+# --- best checkpoint ---------------------------------------------------------------------
+
+def reload_best_model(trainer: Trainer, model_cls: Any, **kwargs: Any) -> Any:
+    """The best checkpoint of a finished run, loaded with ``model_cls.from_pretrained``.
+
+    ``load_best_model_at_end`` restores the best weights with a plain
+    ``load_state_dict``. With transformers 5, ``save_pretrained`` writes the
+    original checkpoint names of some models (BERT-base-cased:
+    ``LayerNorm.gamma`` / ``beta``), which that reload does not map back, so
+    the LayerNorm weights would silently keep their LAST-epoch values.
+    ``from_pretrained`` applies the name mapping. Returns ``trainer.model``
+    when no best checkpoint is recorded (e.g. no evaluation ran).
+    """
+    ckpt = getattr(trainer.state, "best_model_checkpoint", None)
+    if not ckpt or not Path(ckpt).exists():
+        return trainer.model
+    device = next(trainer.model.parameters()).device
+    model = model_cls.from_pretrained(ckpt, **kwargs).to(device)
+    logger.info("Reloaded the best checkpoint %s", ckpt)
+    return model.eval()
+
+
 # --- OOM retry -----------------------------------------------------------------------
 
 def train_with_oom_retry(

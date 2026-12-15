@@ -2,8 +2,8 @@
 
 Course topic: Information extraction — combining high-precision rules
 (regular expressions, dictionaries), a statistical sequence tagger (HMM /
-BiLSTM, later BERT), and NER, with confidence-based conflict resolution and
-validation. Spec §7.6 ``entity_extractor.py``.
+BiLSTM, or BERT / the joint model on the GPU profile), and NER, with
+confidence-based conflict resolution and validation. Spec §7.6 ``entity_extractor.py``.
 
 Sources, in priority order (spec):
 
@@ -13,8 +13,11 @@ Sources, in priority order (spec):
                   replies, enum keywords, amounts without a currency, and for
                   free-text slots the cleaned message itself if it has >= 2
                   content tokens and is not an affirm / deny / meta utterance) (0.95)
-3. ``tagger``     the production slot tagger (``slots.production_tagger``),
-                  confidence = mean token probability
+3. ``tagger``     the production slot tagger, confidence = mean token probability:
+                  ``slots.production_tagger`` (BiLSTM) on the CPU profile; on the
+                  GPU profile the BERT tagger or the joint model's slot head
+                  (``slots.gpu_production_tagger``, ``auto`` = better val
+                  entity-F1), falling back to the CPU tagger (spec §18.6)
 4. ``ner``        spaCy / NLTK NER + customer-name heuristics
 5. ``dictionary`` account types, cities, countries (and account fields when
                   the intent uses them) (0.6)
@@ -121,16 +124,27 @@ class EntityExtractor:
 
     @property
     def tagger(self) -> Any:
-        """The production slot tagger (loaded once), or None when it is missing (rule R6)."""
-        if self._tagger == "auto":
-            from chatbot.nlu.slot_base import load_slot_tagger
+        """The production slot tagger (loaded once), or None when none can be loaded (rule R6).
 
-            name = self.cfg.get("slots", {}).get("production_tagger", "bilstm")
-            try:
-                self._tagger = load_slot_tagger(name, cfg=self.cfg)
-            except Exception as exc:  # noqa: BLE001
-                logger.warning("Slot tagger %s unavailable (%s); regex / NER / dictionaries only", name, exc)
-                self._tagger = None
+        On the GPU profile a GPU tagger that fails to load falls back to the
+        CPU profile's ``slots.production_tagger``.
+        """
+        if self._tagger == "auto":
+            from chatbot.nlu.slot_base import TAGGER_ALIASES, load_slot_tagger, production_tagger_name
+
+            cpu_name = self.cfg.get("slots", {}).get("production_tagger", "bilstm")
+            cpu_name = TAGGER_ALIASES.get(cpu_name, cpu_name)
+            self._tagger = None
+            for name in dict.fromkeys([production_tagger_name(self.cfg), cpu_name]):
+                try:
+                    self._tagger = load_slot_tagger(name, cfg=self.cfg)
+                    break
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning("Slot tagger %s unavailable (%s)", name, exc)
+            if self._tagger is None:
+                logger.warning("No slot tagger: regex / NER / dictionaries only")
+            else:
+                logger.info("Slot tagger: %s", self._tagger.name)
         return self._tagger
 
     # --- sources -------------------------------------------------------------------

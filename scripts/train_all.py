@@ -24,8 +24,19 @@ Steps implemented so far (later phases add theirs to ``STEPS``):
 
    7. slots       BIO slot taggers: HMM (Viterbi) and BiLSTM (+ bilstm_gpu on the
                   GPU profile) -> models/slots/<name>/; E3 per-slot entity P/R/F1
-                  on slots_test (+ the joint model's slot head when trained)
-                  -> reports/slot_models.csv, reports/slots_eval.json
+                  of every trained tagger (+ BERT and the joint model's slot head
+                  when trained) -> reports/slot_models.csv,
+                  reports/slot_comparison.csv, reports/slots_eval.json
+
+   8. kb_index    TF-IDF + LSA (k=150) fitted on the KB passages, the KB training
+                  questions and the TRAIN utterances; SBERT embeddings of the KB
+                  passages -> models/similarity_resources.pkl, models/kb_sbert.npy
+   9. similarity  similarity weights learned (logistic regression on the 7
+                  measures) on the 50 FIT KB questions -> models/similarity_weights.json;
+                  E4 (Pearson / MAE / QWK + ablation) and E5 (P@1, R@3, MRR,
+                  sentence accuracy, ROUGE-L) on the 30 held-out questions ->
+                  reports/similarity_eval.json, reports/similarity_ablation.csv,
+                  reports/kb_qa_eval.json
 
 GPU profile (spec §18; skipped on the CPU profile or without CUDA):
    G-M4 intent_bigru_gpu  BiGRU with gpu.bigru (300-d skip-gram init), seeds,
@@ -34,8 +45,12 @@ GPU profile (spec §18; skipped on the CPU profile or without CUDA):
                           seeds, augmentation, temperature -> models/intent/roberta/
    11b. intent_deberta    DeBERTa-v3-base, same recipe (only with --max-quality
                           or gpu.intent_deberta.enabled) -> models/intent/deberta/
+   12.  slots_bert        BERT-base-cased token-classification slot tagger: LR
+                          search on seed 42, then the other seeds, dynamic
+                          re-filling -> models/slots/bert/; refreshes the E3
+                          slot comparison (HMM vs BiLSTM vs BERT vs joint)
    13.  joint             joint intent + slot model (BERT-base-cased), seeds
-                          -> models/intent/joint/
+                          -> models/intent/joint/ (+ refreshes the E3 comparison)
    17.  ensemble_gpu      calibrated soft voting (transformer + tfidf_svm +
                           bigru_gpu), weights + OOS thresholds re-tuned on val
                           -> models/intent/ensemble_gpu/, reports/thresholds_gpu.json,
@@ -51,6 +66,7 @@ Usage:
     python scripts/train_all.py --only pos spell
     python scripts/train_all.py --skip preprocess
     python scripts/train_all.py --profile gpu --only intent_roberta --seeds 3
+    python scripts/train_all.py --profile gpu --only slots_bert
     python scripts/train_all.py --profile gpu --max-quality      # + DeBERTa-v3
 """
 
@@ -446,7 +462,13 @@ def step_intent_deberta(cfg: dict[str, Any]) -> dict[str, Any]:
 
 
 def step_joint(cfg: dict[str, Any]) -> dict[str, Any]:
-    return _gpu_model_step(cfg, "joint")
+    info = _gpu_model_step(cfg, "joint")
+    if not info.get("skipped"):
+        try:   # the joint slot head is one of the E3 taggers: refresh the comparison
+            info["e3_pass"] = slot_comparison(cfg)["pass"]
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Slot comparison not refreshed: %s", exc)
+    return info
 
 
 def step_ensemble_gpu(cfg: dict[str, Any]) -> dict[str, Any]:
@@ -524,7 +546,9 @@ def step_ensemble_gpu(cfg: dict[str, Any]) -> dict[str, Any]:
 # --- slot taggers (P5, spec §7.6, E3) -----------------------------------------------------
 
 SLOT_REPORT = "slot_models.csv"
-E3_TARGET = {"bilstm": 0.90}
+SLOT_COMPARISON = "slot_comparison.csv"
+# Spec §9 E3: BiLSTM >= 0.90 (CPU profile); transformer & joint taggers >= 0.95 (GPU profile).
+E3_TARGET = {"bilstm": 0.90, "bert": 0.95, "joint": 0.95}
 
 
 def slot_tagger_names(cfg: dict[str, Any]) -> list[str]:
@@ -535,15 +559,77 @@ def slot_tagger_names(cfg: dict[str, Any]) -> list[str]:
     return names
 
 
-def step_slots(cfg: dict[str, Any]) -> dict[str, Any]:
-    from chatbot.evaluation.eval_slots import REPORT_COLUMNS, evaluate_tagger, report_rows
-    from chatbot.nlu.slot_base import create_slot_tagger, load_slot_split, slot_models_dir
+def _tagger_device(tagger: Any) -> str:
+    dev = getattr(tagger, "device", None)
+    return str(getattr(dev, "type", dev or "cpu"))
 
-    train, val, test = (load_slot_split(s, cfg) for s in ("train", "val", "test"))
-    out_dir = ensure_dir(slot_models_dir(cfg))
+
+def slot_comparison(cfg: dict[str, Any], fit_info: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
+    """E3: every trained tagger (HMM, BiLSTM, bilstm_gpu, BERT, joint slot head) on val and test.
+
+    Writes ``reports/slot_models.csv`` (long: model x slot P/R/F1),
+    ``reports/slot_comparison.csv`` (wide: entity-F1 per slot type and model)
+    and ``reports/slots_eval.json``. Val scores use the same evaluator for every
+    tagger; test scores are only reported.
+    """
+    from chatbot.evaluation.eval_slots import REPORT_COLUMNS, comparison_frame, evaluate_tagger, report_rows
+    from chatbot.nlu.slot_base import COMPARISON_TAGGERS, load_slot_split, load_slot_tagger, production_tagger_name, \
+        trained_tagger_val_f1
+
+    fit_info = fit_info or {}
+    val, test = load_slot_split("val", cfg), load_slot_split("test", cfg)
     rows: list[dict[str, Any]] = []
     results: dict[str, Any] = {}
-    print(f"  {'tagger':<11} {'val F1':>7} {'test P':>7} {'test R':>7} {'test F1':>8} {'tok acc':>8} {'train s':>8} {'ms/sent':>8}  device")
+    print(f"  {'tagger':<11} {'val F1':>7} {'test P':>7} {'test R':>7} {'test F1':>8} {'tok acc':>8} {'train s':>8} "
+          f"{'ms/sent':>8}  device")
+    for name in COMPARISON_TAGGERS:
+        if trained_tagger_val_f1(cfg, name) is None:
+            continue
+        try:
+            tagger = load_slot_tagger(name, cfg=cfg)
+        except Exception as exc:  # noqa: BLE001 - one broken tagger must not stop the report (R6)
+            logger.warning("Slot tagger %s not evaluated: %s", name, exc)
+            continue
+        val_res = evaluate_tagger(tagger, val)
+        res = evaluate_tagger(tagger, test)
+        device = _tagger_device(tagger)
+        info = getattr(tagger, "train_info", {}) or {}
+        train_s = fit_info.get(name, {}).get("train_time_sec", info.get("fit_seconds"))
+        results[name] = {"val_entity_f1": val_res["f1"], "train_time_sec": train_s, "device": device, "test": res}
+        ms = info.get("multiseed")
+        if ms:
+            key = "slot_entity_f1" if name == "joint" else "entity_f1"
+            results[name]["multiseed"] = {"seeds": ms.get("seeds"), "lr": ms.get("lr"), "best_seed": ms.get("best_seed"),
+                                          "test_entity_f1_mean": ms.get("test_mean", {}).get(key),
+                                          "test_entity_f1_std": ms.get("test_std", {}).get(key)}
+        rows += report_rows(name, res, device)
+        train_txt = f"{train_s:>8.1f}" if isinstance(train_s, (int, float)) else f"{'':>8}"
+        print(f"  {name:<11} {val_res['f1']:>7.4f} {res['precision']:>7.4f} {res['recall']:>7.4f} {res['f1']:>8.4f} "
+              f"{res['token_accuracy']:>8.4f} {train_txt} {res['ms_per_sentence']:>8.3f}  {device}")
+        del tagger
+        free_gpu()
+    reports = get_path("reports", cfg)
+    pd.DataFrame(rows, columns=REPORT_COLUMNS).to_csv(reports / SLOT_REPORT, index=False)
+    comparison_frame(rows).to_csv(reports / SLOT_COMPARISON)
+    passed = {n: bool(results[n]["test"]["f1"] >= t) for n, t in E3_TARGET.items() if n in results}
+    try:
+        production = {"cpu": production_tagger_name(cfg, profile="cpu"), "gpu": production_tagger_name(cfg, profile="gpu")}
+    except Exception as exc:  # noqa: BLE001
+        production = {"error": str(exc)}
+    write_json(reports / "slots_eval.json", {"models": results, "targets": E3_TARGET, "pass": passed,
+                                             "production_tagger": production})
+    for n, ok in passed.items():
+        print(f"  E3 target ({n} entity F1 >= {E3_TARGET[n]:.2f}): {'PASS' if ok else 'FAIL'}")
+    print(f"  production tagger: {production}")
+    return {"results": results, "pass": passed, "production": production}
+
+
+def step_slots(cfg: dict[str, Any]) -> dict[str, Any]:
+    from chatbot.nlu.slot_base import create_slot_tagger, load_slot_split, slot_models_dir
+
+    train, val = load_slot_split("train", cfg), load_slot_split("val", cfg)
+    out_dir = ensure_dir(slot_models_dir(cfg))
+    fit_info: dict[str, dict[str, Any]] = {}
     for name in slot_tagger_names(cfg):
         set_global_seed(cfg.get("seed", 42))
         t0 = time.perf_counter()
@@ -553,39 +639,142 @@ def step_slots(cfg: dict[str, Any]) -> dict[str, Any]:
             logger.exception("Slot tagger %s failed", name)
             print(f"  {name:<11} SKIPPED: {exc}")
             continue
-        train_time = time.perf_counter() - t0
+        fit_info[name] = {"train_time_sec": round(time.perf_counter() - t0, 1)}
         tagger.save(out_dir / name)
-        res = evaluate_tagger(tagger, test)
-        device = str(tagger.train_info.get("device", "cpu"))
-        results[name] = {"val_entity_f1": tagger.train_info.get("val_entity_f1"), "train_time_sec": round(train_time, 1),
-                         "device": device, "test": res}
-        rows += report_rows(name, res, device)
-        print(f"  {name:<11} {tagger.train_info.get('val_entity_f1', float('nan')):>7.4f} {res['precision']:>7.4f} "
-              f"{res['recall']:>7.4f} {res['f1']:>8.4f} {res['token_accuracy']:>8.4f} {train_time:>8.1f} "
-              f"{res['ms_per_sentence']:>8.3f}  {device}")
+        print(f"  {name:<11} trained in {fit_info[name]['train_time_sec']:.1f}s "
+              f"(val entity-F1 {tagger.train_info.get('val_entity_f1', float('nan')):.4f})")
         del tagger
         free_gpu()
-    joint_dir = intent_models_dir(cfg) / "joint"
-    if (joint_dir / "meta.json").exists():   # GPU joint model's slot head, for the comparison (P-G2)
-        try:
-            from chatbot.nlu.intent_base import load_intent_model
-
-            joint = load_intent_model(joint_dir, cfg=cfg)
-            res = evaluate_tagger(joint, test)
-            results["joint"] = {"test": res, "device": str(joint.train_info.get("device", "cuda"))}
-            rows += report_rows("joint", res, results["joint"]["device"])
-            print(f"  {'joint':<11} {'':>7} {res['precision']:>7.4f} {res['recall']:>7.4f} {res['f1']:>8.4f} "
-                  f"{res['token_accuracy']:>8.4f} {'':>8} {res['ms_per_sentence']:>8.3f}  (slot head)")
-            free_gpu(joint)
-        except Exception as exc:  # noqa: BLE001
-            logger.warning("joint slot head not evaluated: %s", exc)
-    pd.DataFrame(rows, columns=REPORT_COLUMNS).to_csv(get_path("reports", cfg) / SLOT_REPORT, index=False)
-    passed = {n: bool(results[n]["test"]["f1"] >= t) for n, t in E3_TARGET.items() if n in results}
-    write_json(get_path("reports", cfg) / "slots_eval.json", {"models": results, "targets": E3_TARGET, "pass": passed})
-    print(f"  E3 target (BiLSTM entity F1 >= 0.90): {'PASS' if passed and all(passed.values()) else 'FAIL ' + str(passed)}")
-    return {"files": [f"slots/{n}/" for n in results if n != "joint"] + [f"../reports/{SLOT_REPORT}", "../reports/slots_eval.json"],
+    comp = slot_comparison(cfg, fit_info)
+    results = comp["results"]
+    return {"files": [f"slots/{n}/" for n in fit_info] + [f"../reports/{SLOT_REPORT}", f"../reports/{SLOT_COMPARISON}",
+                                                          "../reports/slots_eval.json"],
             "metric": {n: {"test_entity_f1": r["test"]["f1"], "val_entity_f1": r.get("val_entity_f1")}
-                       for n, r in results.items()}, "e3_pass": passed}
+                       for n, r in results.items()}, "e3_pass": comp["pass"]}
+
+
+def step_slots_bert(cfg: dict[str, Any]) -> dict[str, Any]:
+    """Spec §14 step 12: BERT-base-cased slot tagger, LR search + seeds, then the E3 comparison."""
+    from chatbot.nlu.slot_base import load_slot_split
+    from chatbot.nlu.slot_transformer import train_bert_multiseed
+
+    reason = _gpu_skip_reason(cfg)
+    if reason:
+        return _skipped(reason)
+    train, val, test = (load_slot_split(s, cfg) for s in ("train", "val", "test"))
+    seeds = seeds_for(cfg, cfg.get("_cli", {}).get("seeds"))
+    print(f"  bert: seeds {seeds}")
+    t0 = time.perf_counter()
+    tagger, report = train_bert_multiseed(cfg, train, val, test, seeds=seeds)
+    elapsed = time.perf_counter() - t0
+    for r in sorted([*report.lr_search, *[r for r in report.runs if r.seed == seeds[0]]], key=lambda r: r.lr or 0):
+        print(f"    lr {r.lr:g}  seed {r.seed}: val {r.val_metric:.4f}")
+    for r in report.runs:
+        print(f"    seed {r.seed:<5} val {r.val_metric:.4f}  test entity-F1 {r.test_metrics.get('entity_f1', float('nan')):.4f}"
+              f"  {r.train_time_sec:.0f}s  peak {r.peak_vram_gb:.2f} GB")
+    print(f"  bert: lr {report.lr}, best seed {report.best_seed}; test entity-F1 {report.summary('entity_f1')}")
+    free_gpu(tagger)
+    comp = slot_comparison(cfg, {"bert": {"train_time_sec": round(elapsed, 1)}})
+    return {"files": ["slots/bert/", "../reports/gpu_training.csv", f"../reports/{SLOT_REPORT}",
+                      f"../reports/{SLOT_COMPARISON}", "../reports/slots_eval.json"],
+            "metric": {"val_metric_mean": round(report.val_mean, 5), "lr": report.lr, "best_seed": report.best_seed,
+                       "test_mean": {k: round(v, 5) for k, v in report.test_mean.items()},
+                       "test_std": {k: round(v, 5) for k, v in report.test_std.items()}},
+            "e3_pass": comp["pass"]}
+
+
+# --- KB index, similarity weights, E4 / E5 (P6, spec §7.7 / §7.8) -----------------------------
+
+E5_TARGET = {"mrr": 0.80}
+
+
+def step_kb_index(cfg: dict[str, Any]) -> dict[str, Any]:
+    """Spec §8 step 8: TF-IDF + LSA (KB passages, KB training questions, TRAIN utterances) and the KB SBERT cache."""
+    from chatbot.qa.kb_docs import all_paragraphs, load_kb
+    from chatbot.qa.kb_index import SBERT_CACHE, KBIndex
+    from chatbot.similarity.text_similarity import RESOURCES_FILE, SimilarityResources, SimilarityScorer
+
+    scorer = SimilarityScorer(cfg)
+    docs = load_kb(get_path("kb", cfg))
+    kb_texts = [p.text for p in all_paragraphs(docs).values()]
+    kb_questions = [q["question"] for q in read_json(get_path("kb", cfg) / "kb_train_questions.json")["questions"]]
+    corpus = [scorer.tokenize(t)[0] for t in kb_texts + kb_questions]
+    n_kb = len(corpus)
+    train_path = get_path("processed", cfg) / "pre_train.pkl"
+    if train_path.exists():
+        with train_path.open("rb") as fh:
+            corpus += [list(p.content_tokens) for p in pickle.load(fh)["pre"]]
+    else:
+        logger.warning("%s missing (run --only preprocess): TF-IDF fitted on the KB only", train_path)
+    res = SimilarityResources.fit(corpus, int(cfg.get("similarity", {}).get("lsa_components", 150)), int(cfg.get("seed", 42)))
+    res.save(get_path("models", cfg) / RESOURCES_FILE)
+    scorer.resources = res
+    index = KBIndex(cfg, scorer=scorer)
+    variance = float(res.svd.explained_variance_ratio_.sum())
+    print(f"  TF-IDF on {len(corpus):,} texts ({n_kb} KB passages + questions), {len(res.vectorizer.vocabulary_):,} terms; "
+          f"LSA k={res.svd.n_components} ({100 * variance:.1f}% variance); {len(index.passages)} passages indexed")
+    return {"files": [RESOURCES_FILE, SBERT_CACHE],
+            "metric": {"n_texts": len(corpus), "n_terms": len(res.vectorizer.vocabulary_),
+                       "lsa_components": int(res.svd.n_components), "lsa_variance": round(variance, 4),
+                       "n_passages": len(index.passages), "sbert": scorer.sbert is not None}}
+
+
+def step_similarity(cfg: dict[str, Any]) -> dict[str, Any]:
+    """Spec §8 step 9: learn the similarity weights on the 50 FIT questions; E4 and E5 on the 30 held-out ones."""
+    from chatbot.evaluation.eval_qa import (
+        ablation_retrieval,
+        evaluate_kb_qa,
+        evaluate_similarity,
+        load_kb_eval,
+        split_questions,
+        weight_pairs,
+    )
+    from chatbot.qa.kb_docs import all_paragraphs, load_kb
+    from chatbot.qa.kb_index import KBIndex
+    from chatbot.qa.kb_qa import KBQA
+    from chatbot.similarity.text_similarity import FEATURES, WEIGHTS_FILE, SimilarityScorer
+
+    scorer = SimilarityScorer.load(cfg)
+    scorer.weights, scorer.learned = dict(scorer.config_weights), False      # learn from scratch
+    passages = {pid: p.text for pid, p in all_paragraphs(load_kb(get_path("kb", cfg))).items()}
+    questions = load_kb_eval(cfg)
+    fit_qs, test_qs = split_questions(questions)
+    index = KBIndex(cfg, scorer=scorer)
+
+    pairs, labels = weight_pairs(fit_qs, passages, seed=int(cfg.get("seed", 42)))
+    config_weights = dict(scorer.config_weights)
+    e5_config = evaluate_kb_qa(KBQA(cfg, index), test_qs)["metrics"]
+    learned = scorer.fit_weights(pairs, labels)
+    scorer.save_weights(get_path("models", cfg) / WEIGHTS_FILE)
+    print("  weights  " + "  ".join(f"{f} {config_weights[f]:.2f}->{scorer.weights[f]:.2f}" for f in FEATURES)
+          + f"  (learned: {scorer.learned}; LR train acc {scorer.fit_info['train_accuracy']:.3f})")
+
+    e4 = evaluate_similarity(scorer, fit_qs, test_qs, passages, config_weights)
+    e4["retrieval_ablation"] = ablation_retrieval(scorer, test_qs, passages)
+    reports = get_path("reports", cfg)
+    write_json(reports / "similarity_eval.json", {**e4, "weights": {"config": config_weights, "learned": learned,
+                                                                     "used": scorer.weights},
+                                                  "fit_info": scorer.fit_info})
+    pd.DataFrame(e4["rows"]).merge(pd.DataFrame(e4["retrieval_ablation"]), on="measure", how="outer") \
+        .to_csv(reports / "similarity_ablation.csv", index=False)
+    print(f"  E4 (held-out {e4['n_test']}): " + "; ".join(
+        f"{r['measure']}: r {r['pearson']:.3f} MAE {r['mae']:.3f} QWK {r['qwk']:.3f}" for r in e4["rows"][:2]))
+
+    kbqa = KBQA(cfg, index)
+    e5 = {split: evaluate_kb_qa(kbqa, qs) for split, qs in (("heldout", test_qs), ("all", questions))}
+    passed = {k: bool(e5["heldout"]["metrics"][k] >= v) for k, v in E5_TARGET.items()}
+    write_json(reports / "kb_qa_eval.json", {"heldout": e5["heldout"], "all": e5["all"]["metrics"],
+                                             "heldout_config_weights": e5_config, "targets": E5_TARGET, "pass": passed})
+    for split in ("heldout", "all"):
+        m = e5[split]["metrics"]
+        print(f"  E5 {split:<7} (n={m['n']}): P@1 {m['precision_at_1']:.3f}  R@3 {m['recall_at_3']:.3f}  MRR {m['mrr']:.3f}  "
+              f"sent-acc@1 {m['sentence_accuracy_at_1']:.3f}  ROUGE-L {m['rouge_l']:.3f}  answered {m['answered_rate']:.2f}")
+    print(f"  E5 held-out with the config weights: MRR {e5_config['mrr']:.3f}")
+    print(f"  E5 target (MRR >= 0.80): {'PASS' if all(passed.values()) else 'FAIL'}")
+    return {"files": [WEIGHTS_FILE, "../reports/similarity_eval.json", "../reports/similarity_ablation.csv",
+                      "../reports/kb_qa_eval.json"],
+            "metric": {"e4": e4["rows"][1], "e5_heldout": e5["heldout"]["metrics"], "weights": scorer.weights},
+            "e5_pass": passed}
 
 
 STEPS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
@@ -596,9 +785,12 @@ STEPS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "intent": step_intent,
     "ensemble": step_ensemble,
     "slots": step_slots,
+    "kb_index": step_kb_index,
+    "similarity": step_similarity,
     "intent_bigru_gpu": step_intent_bigru_gpu,
     "intent_roberta": step_intent_roberta,
     "intent_deberta": step_intent_deberta,
+    "slots_bert": step_slots_bert,
     "joint": step_joint,
     "ensemble_gpu": step_ensemble_gpu,
 }

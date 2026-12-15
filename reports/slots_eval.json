@@ -2,7 +2,7 @@
   "models": {
     "hmm": {
       "val_entity_f1": 0.93173,
-      "train_time_sec": 0.6,
+      "train_time_sec": 0.18,
       "device": "cpu",
       "test": {
         "precision": 0.93385,
@@ -90,7 +90,7 @@
             "support": 48
           }
         },
-        "ms_per_sentence": 0.2944,
+        "ms_per_sentence": 0.5368,
         "n": 1347
       }
     },
@@ -184,13 +184,13 @@
             "support": 48
           }
         },
-        "ms_per_sentence": 0.0656,
+        "ms_per_sentence": 0.0688,
         "n": 1347
       }
     },
     "bilstm_gpu": {
-      "val_entity_f1": 0.98898,
-      "train_time_sec": 20.6,
+      "val_entity_f1": 0.9905,
+      "train_time_sec": 20.58,
       "device": "cuda",
       "test": {
         "precision": 0.99634,
@@ -278,11 +278,119 @@
             "support": 48
           }
         },
-        "ms_per_sentence": 0.0527,
+        "ms_per_sentence": 0.1011,
         "n": 1347
       }
     },
+    "bert": {
+      "val_entity_f1": 0.99392,
+      "train_time_sec": 540.5,
+      "device": "cuda",
+      "test": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 1367,
+        "token_accuracy": 1.0,
+        "per_slot": {
+          "account_type": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 196
+          },
+          "city": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 16
+          },
+          "country": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 25
+          },
+          "customer_name": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 208
+          },
+          "device_model": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 204
+          },
+          "email": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 73
+          },
+          "invoice_number": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 2
+          },
+          "new_address": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 31
+          },
+          "order_number": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 465
+          },
+          "payment_method": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 15
+          },
+          "phone": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 25
+          },
+          "refund_amount": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 59
+          },
+          "serial_number": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 48
+          }
+        },
+        "ms_per_sentence": 0.3217,
+        "n": 1347
+      },
+      "multiseed": {
+        "seeds": [
+          42,
+          1337,
+          2026
+        ],
+        "lr": 3e-05,
+        "best_seed": 1337,
+        "test_entity_f1_mean": 0.99817,
+        "test_entity_f1_std": 0.00256
+      }
+    },
     "joint": {
+      "val_entity_f1": 0.99239,
+      "train_time_sec": 668.0,
+      "device": "cuda",
       "test": {
         "precision": 0.99927,
         "recall": 0.99927,
@@ -369,16 +477,34 @@
             "support": 48
           }
         },
-        "ms_per_sentence": 0.4204,
+        "ms_per_sentence": 0.3295,
         "n": 1347
       },
-      "device": "cuda"
+      "multiseed": {
+        "seeds": [
+          42,
+          1337,
+          2026
+        ],
+        "lr": 3e-05,
+        "best_seed": 1337,
+        "test_entity_f1_mean": 0.99866,
+        "test_entity_f1_std": 0.00106
+      }
     }
   },
   "targets": {
-    "bilstm": 0.9
+    "bilstm": 0.9,
+    "bert": 0.95,
+    "joint": 0.95
   },
   "pass": {
-    "bilstm": true
+    "bilstm": true,
+    "bert": true,
+    "joint": true
+  },
+  "production_tagger": {
+    "cpu": "bilstm",
+    "gpu": "bert"
   }
 }

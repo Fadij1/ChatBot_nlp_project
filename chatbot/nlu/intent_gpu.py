@@ -111,7 +111,7 @@ def _run_dir(final_dir: Path, seed: int, lr: float | None) -> Path:
     return final_dir / "runs" / f"seed{seed}_lr{'cfg' if lr is None else f'{lr:g}'}"
 
 
-def _promote(best_dir: Path, final_dir: Path) -> None:
+def promote_run(best_dir: Path, final_dir: Path) -> None:
     """Replace the model files in ``final_dir`` by those of ``best_dir``; drop ``runs/``."""
     for item in list(final_dir.iterdir()):
         if item.name in ("runs", "seeds"):
@@ -172,7 +172,7 @@ def train_intent_multiseed(name: str, cfg: dict[str, Any], data: dict[str, Inten
                            csv_path=csv_path)
     if not report.best_checkpoint:
         raise RuntimeError(f"{name}: no checkpoint was kept")
-    _promote(Path(report.best_checkpoint), final_dir)
+    promote_run(Path(report.best_checkpoint), final_dir)
 
     meta = read_json(final_dir / META_FILE)
     meta.setdefault("train_info", {})["multiseed"] = {

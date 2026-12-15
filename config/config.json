@@ -193,6 +193,7 @@
   },
   "slots": {
     "production_tagger": "bilstm",
+    "gpu_production_tagger": "auto",
     "train_models": ["hmm", "bilstm"],
     "gpu_train_models": ["bilstm_gpu"],
     "hmm": { "smoothing_k": 0.01, "min_count": 2 },
@@ -233,7 +234,13 @@
     "top_k_passages": 3,
     "top_k_sentences": 2,
     "min_answer_score": 0.40,
-    "max_answer_sentences": 3
+    "max_answer_sentences": 3,
+    "candidate_docs": 20,
+    "intent_boost": 0.10,
+    "keyword_boost": 0.05,
+    "answer_type_bonus": 0.10,
+    "passage_weight": 0.2,
+    "sentence_margin": 0.05
   },
   "sentiment": {
     "hf_model": "distilbert/distilbert-base-uncased-finetuned-sst-2-english",
@@ -322,7 +329,10 @@
       "patience": 2,
       "warmup_ratio": 0.1,
       "weight_decay": 0.01,
-      "dynamic_refill": true
+      "dynamic_refill": true,
+      "augment_p_word": 0.1,
+      "gradient_checkpointing": false,
+      "predict_batch_size": 256
     },
     "joint": {
       "encoder": "google-bert/bert-base-cased",

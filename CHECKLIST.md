@@ -117,18 +117,19 @@ Don't start a phase until the previous phase's ✔ acceptance criteria pass.
 - ✔ (done 2026-12-15) BiLSTM test entity-F1 0.996 (HMM 0.952); regex tests 319/319; merged extractor value-F1 0.977. DECISIONS D-042..D-045
 
 ## P-G2 — Transformer slot tagger + Joint (after P5)
-- [ ] `nlu/slot_transformer.py`: BERT-base-cased token classification, `word_ids()` label alignment (**unit-tested**), dynamic re-filling, offset-mapping spans
-- [ ] Train the joint model; update the entity_extractor priority for the GPU profile
-- [ ] Compare HMM, BiLSTM, BERT and Joint per slot type
-- ✔ Entity F1 ≥ 0.95
+- [x] `nlu/slot_transformer.py`: BERT-base-cased token classification, `word_ids()` label alignment (**unit-tested**, incl. sub-word splits and truncation), dynamic re-filling, offset-mapping spans
+- [x] Train the joint model (done in P-G1, 3 seeds); `JointSlotTagger` exposes its slot head; the entity extractor uses the GPU tagger on the GPU profile (`slots.gpu_production_tagger: auto` → BERT), BiLSTM fallback
+- [x] Compare HMM, BiLSTM, BERT and Joint per slot type (`reports/slot_comparison.csv`, `slot_models.csv`, `slots_eval.json`)
+- ✔ (done 2026-12-15: 853 tests pass, slow + CUDA included) BERT test entity-F1 0.9982 ± 0.0026 over 3 seeds (lr 3e-5), joint slot head 0.9987 ± 0.0011: both ≥ 0.95. Merged extractor value-F1 0.987 with BERT (BiLSTM 0.980). Fixed a transformers-5 best-epoch reload bug (BERT LayerNorm gamma/beta). DECISIONS D-046, D-047
 
 ## P6 — Similarity + KB QA (CPU baseline)
-- [ ] `similarity/text_similarity.py`: char, term, tfidf, lsa, wordnet, w2v, sbert + `SimilarityScorer` (`features`, `score`, `fit_weights` on 50 Qs)
-- [ ] `qa/question_analysis.py`: wh-classification, answer type, focus/keywords, intent hint
-- [ ] `qa/kb_index.py`: paragraphs `doc#n`, TF-IDF + SBERT (cached .npy), `retrieve()` with boosts
-- [ ] `qa/kb_qa.py`: `answer()` → `KBAnswer` (sentence ranking, answer-type bonus, "Source:", min score)
-- [ ] `tests/test_similarity.py`, `tests/test_kb_qa.py`
-- ✔ E4 (Pearson, MAE, QWK + ablation) and E5 computed; **MRR ≥ 0.80**
+- [x] `similarity/text_similarity.py`: char, term, tfidf, lsa, wordnet, w2v, sbert + `SimilarityScorer` (`features`, `score`, `fit_weights` on 50 Qs); edit distance and Wu-Palmer re-implemented fast and checked equal to NLTK
+- [x] `qa/question_analysis.py`: wh-classification, answer type, focus/keywords, intent hint
+- [x] `qa/kb_index.py`: paragraphs `doc#n`, TF-IDF + SBERT (cached .npy), `retrieve()` with boosts
+- [x] `qa/kb_qa.py`: `answer()` → `KBAnswer` (sentence ranking, answer-type bonus, "Source:", min score)
+- [x] `tests/test_similarity.py`, `tests/test_kb_qa.py`; `evaluation/eval_qa.py`; train_all steps `kb_index` + `similarity`
+- [x] E4 (Pearson, MAE, QWK + ablation) and E5 computed (`reports/similarity_eval.json`, `similarity_ablation.csv`, `kb_qa_eval.json`)
+- [ ] **MRR ≥ 0.80 NOT met**: held-out MRR 0.771 (P@1 0.667, R@3 0.867, sentence acc 0.667, ROUGE-L 0.668); 0.800 on all 80 questions. Documented in DECISIONS D-050; P-G3 (target 0.90) is the planned fix. Design choices made by CV on the fit split only (D-048, D-049)
 
 ## P-G3 — GPU retrieval (after P6)
 - [ ] `qa/biencoder.py`: fine-tune MPNet (MNRL + hard negatives: paraphrase, instruction→response, KB question→paragraph), IR evaluator on the hold-out

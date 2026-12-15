@@ -117,15 +117,16 @@ Every hyper-parameter and threshold is read from `config/config.json`. Nothing i
 | `intent.gpu_production_model` / `gpu_ensemble_members` | GPU-profile production model (`ensemble_gpu`, or a single GPU model) and the ensemble's members with their start weights (`roberta` stands for the better of RoBERTa / DeBERTa). Used when the profile is gpu and CUDA is present; otherwise the CPU model is loaded. |
 | `intent.oos_confidence_threshold` / `oos_similarity_threshold` | Defaults of the out-of-scope rule (below both -> OOS); the tuned values are in `reports/thresholds.json` and `models/intent/ensemble/`. |
 | `intent.switch_intent_confidence` | Confidence needed to switch intent while collecting slots. |
-| `slots.production_tagger` | `bilstm` or `hmm` (GPU profile: `transformer` / `joint`). |
+| `slots.production_tagger` | CPU-profile tagger of the entity extractor: `bilstm` or `hmm`. |
+| `slots.gpu_production_tagger` | GPU-profile tagger: `auto` (the trained `bert` tagger or joint slot head with the better val entity-F1), `bert` (alias `transformer`) or `joint`. Without CUDA or a trained GPU tagger the extractor falls back to `production_tagger`. |
 | `slots.train_models` / `gpu_train_models` | Taggers the `slots` step trains (`hmm`, `bilstm`; `bilstm_gpu` only on the GPU profile). |
 | `slots.hmm` | HMM slot tagger: add-k `smoothing_k`, `min_count` (rarer tokens become `<UNK>` shape classes). |
 | `slots.rnn` | BiLSTM slot tagger: `embedding_dim` (skip-gram init when `init_from_word2vec`, `w2v_vectors`), `shape_dim` (orthographic-shape embedding), `hidden_dim`, `num_layers`, dropout, lr, batch, epochs, patience (early stopping on val entity-F1), clipping, `weight_decay`, `min_freq`, `predict_batch_size`. |
 | `slots.extractor.max_confidence` | Confidence ceilings of the learned sources (tagger 0.90, NER 0.85, name heuristics 0.90), so the regex (0.99) and the expected-slot extractor (0.95) always rank first. |
 | `slots.max_attempts_per_slot` | Invalid answers allowed before escalating. |
-| `similarity.weights` | Weights of the 7 similarity measures. `learn_weights` refits them on held-out questions. |
+| `similarity.weights` | Start weights of the 7 similarity measures (char, term, tfidf, lsa, wordnet, w2v, sbert). With `learn_weights` the `similarity` step replaces them by logistic-regression weights fitted on the 50 `fit` KB questions (`models/similarity_weights.json`). |
 | `similarity.lsa_components` | SVD dimensions for LSA. |
-| `kb_qa.*` | Passages/sentences retrieved, minimum answer score, maximum answer length. |
+| `kb_qa.*` | `top_k_passages` / `top_k_sentences` / `max_answer_sentences`, `min_answer_score` (below it: no answer), `candidate_docs` (TF-IDF document pre-selection), `intent_boost` (+0.10 for the intent's KB docs), `keyword_boost` (0.05 × fraction of focus keywords in the passage), `answer_type_bonus` (+0.10 when a sentence matches the expected answer type), `passage_weight` (share of the passage score in sentence ranking), `sentence_margin` (extra sentences must be this close to the best). |
 | `sentiment.hf_model` / `use_transformer` | CPU sentiment model; the lexicon fallback is used when it is disabled or missing. |
 | `sentiment.frustration_weights` | Mix of negative probability, lexicon, CAPS and `!` in the frustration score. |
 | `escalation.always_escalate_intents` | Intents handed to a human once their details are collected. |
@@ -141,7 +142,7 @@ Every hyper-parameter and threshold is read from `config/config.json`. Nothing i
 | `gpu.bigru` / `gpu.bilstm_slots` | Larger RNN settings for the GPU profile. |
 | `gpu.bigru` | GPU BiGRU (`bigru_gpu`): overrides of `intent.rnn` (300-d, 2 × 256, batch 128, 25 epochs), `w2v_vectors` (`sg_gpu` = the 300-d skip-gram), `calibrate` (temperature on val). |
 | `gpu.intent_roberta` / `gpu.intent_deberta` | Transformer intent classifiers: `lr_grid` (LR search on the first seed), epochs, patience, warmup, weight decay, label smoothing, `augment_prob` / `augment_p_word` (typo + casing noise on train rows), `max_len_percentile` (max_len = p99 of train token lengths, multiple of 8, ≤ 128), `predict_batch_size`; DeBERTa: `enabled`, `precision` (bf16 only). |
-| `gpu.slots_bert` / `gpu.joint` | BERT slot tagger and the joint intent+slot model (`encoder`, `max_len`, lr, epochs, patience, `slot_loss_weight`, dropout, `class_weights` of the intent loss, `dynamic_refill` of slot values, `augment_prob` of the intent rows). |
+| `gpu.slots_bert` / `gpu.joint` | BERT slot tagger (`model`, `max_len`, `lr_grid`, epochs, patience, `dynamic_refill` of slot values, `augment_p_word` typo rate on `O` tokens) and the joint intent+slot model (`encoder`, `max_len`, lr, epochs, patience, `slot_loss_weight`, dropout, `class_weights` of the intent loss, `dynamic_refill`, `augment_prob` of the intent rows). |
 | `gpu.biencoder` / `gpu.reranker` / `gpu.reader` | Fine-tuned retrieval stack for KB QA. |
 | `gpu.generator` | FLAN-T5 response generator plus its guardrail thresholds. |
 | `gpu.sentiment` / `gpu.summarizer` | GPU sentiment model and DistilBART abstractive summarizer. |
@@ -179,7 +180,9 @@ python scripts/prepare_data.py                 # builds everything below (determ
 python scripts/train_all.py                    # all steps implemented so far
 python scripts/train_all.py --only pos spell   # or --skip preprocess
 python scripts/train_all.py --only intent ensemble --force-distilbert   # also fine-tune DistilBERT
+python scripts/train_all.py --only kb_index similarity       # KB QA: TF-IDF/LSA + SBERT cache, weights, E4/E5
 python scripts/train_all.py --profile gpu --only intent_bigru_gpu intent_roberta joint ensemble_gpu
+python scripts/train_all.py --profile gpu --only slots_bert  # BERT slot tagger (LR search + 3 seeds)
 python scripts/train_all.py --profile gpu --only intent_roberta --seeds 1   # quick: seed 42 only (still the LR search)
 python scripts/train_all.py --profile gpu --max-quality                  # also DeBERTa-v3-base
 ```
@@ -192,11 +195,14 @@ python scripts/train_all.py --profile gpu --max-quality                  # also 
 | `w2v` | Word2vec skip-gram and CBOW trained on the GPU with PyTorch (100-d; plus 300-d skip-gram on the GPU profile; gensim on the CPU without CUDA) on train utterances + their Bitext responses + KB + Brown, a co-occurrence → PPMI → SVD baseline, the NLTK pretrained sample and a sentence-vector demo → `models/w2v_{sg,cbow}.model`, `reports/w2v.json` |
 | `intent` | Intent models `nb`, `tfidf_lr`, `tfidf_svm` (TF-IDF word 1–2 + char 2–5 grams), `w2v_lr`, `simple_rnn`, `bigru` (PyTorch on the GPU) and `sbert_lr` (SBERT on the GPU), C / alpha tuned on val → `models/intent/<name>/`, `reports/intent_models.csv` (clean + noisy test) |
 | `ensemble` | Soft-voting ensemble (`tfidf_svm` + `bigru` + `sbert_lr`): weights and out-of-scope thresholds tuned on val → `models/intent/ensemble/`, `reports/thresholds.json`, `reports/intent_eval.json` (per-intent report, 20 most confused pairs, E2 targets), `reports/intent_confusion.csv` |
-| `slots` | BIO slot taggers: the from-scratch HMM (Viterbi, forward-backward confidences) and the BiLSTM (word + shape embeddings), plus `bilstm_gpu` on the GPU profile → `models/slots/<name>/`; E3 entity P/R/F1 per slot type on `slots_test` (and the joint model's slot head when trained) → `reports/slot_models.csv`, `reports/slots_eval.json` |
+| `slots` | BIO slot taggers: the from-scratch HMM (Viterbi, forward-backward confidences) and the BiLSTM (word + shape embeddings), plus `bilstm_gpu` on the GPU profile → `models/slots/<name>/`; E3 entity P/R/F1 per slot type on val and `slots_test` for every trained tagger (BERT and the joint slot head too) → `reports/slot_models.csv`, `reports/slot_comparison.csv`, `reports/slots_eval.json` |
+| `kb_index` | TF-IDF + LSA (k = 150) fitted on the KB passages, the KB training questions and the TRAIN utterances; SBERT embeddings of the 74 KB passages → `models/similarity_resources.pkl`, `models/kb_sbert.npy` |
+| `similarity` | Similarity weights learned on the 50 `fit` KB questions → `models/similarity_weights.json`; E4 (Pearson / MAE / QWK + ablation) and E5 (P@1, R@3, MRR, sentence accuracy, ROUGE-L) on the 30 held-out questions → `reports/similarity_eval.json`, `reports/similarity_ablation.csv`, `reports/kb_qa_eval.json` |
 | `intent_bigru_gpu` | GPU profile: BiGRU with `gpu.bigru` (300-d skip-gram init, 2 × 256), 3 seeds, temperature → `models/intent/bigru_gpu/` |
 | `intent_roberta` | GPU profile: RoBERTa-base fine-tune (mask special tokens, typo/casing augmentation, weighted loss + label smoothing): LR search on seed 42, then seeds 1337 and 2026, temperature on val → `models/intent/roberta/` |
 | `intent_deberta` | Same recipe for DeBERTa-v3-base (bf16 only); only with `--max-quality` or `gpu.intent_deberta.enabled` → `models/intent/deberta/` |
-| `joint` | GPU profile: joint intent + BIO slot model (BERT-base-cased, shared encoder, two heads), 3 seeds → `models/intent/joint/` |
+| `slots_bert` | GPU profile: BERT-base-cased token-classification slot tagger (first-sub-word label alignment, slot values re-drawn every epoch): LR search on seed 42, then seeds 1337 and 2026 → `models/slots/bert/`; refreshes the E3 comparison |
+| `joint` | GPU profile: joint intent + BIO slot model (BERT-base-cased, shared encoder, two heads), 3 seeds → `models/intent/joint/`; refreshes the E3 comparison |
 | `ensemble_gpu` | Calibrated soft voting (RoBERTa or DeBERTa + `tfidf_svm` + `bigru_gpu`, start 0.6/0.2/0.2), weights and OOS thresholds re-tuned on val → `models/intent/ensemble_gpu/`, `reports/thresholds_gpu.json`, `reports/intent_eval_gpu.json`, `reports/intent_confusion_gpu.csv`, `reports/intent_errors.csv` |
 
 Every GPU run (LR search and seeds) is a row of `reports/gpu_training.csv` (E10: epochs, best epoch, time, peak VRAM, val metric, test metrics). Test scores are reported as mean ± std over the seeds; the kept checkpoint is the best-**val** seed.
@@ -258,26 +264,61 @@ Notes:
 - **RoBERTa alone almost matches the ensemble** (val 0.9924 vs 0.9928). The val weight search found no weights better than the start weights 0.6 / 0.2 / 0.2, so they stay. The ensemble mainly helps on noisy text (0.968 vs 0.961 for the RoBERTa mean).
 - **Label smoothing makes RoBERTa under-confident** (fitted temperature ≈ 0.59 < 1). Temperature scaling on val cuts its test ECE from 0.077 to 0.002. Averaging calibrated members makes the ensemble slightly under-confident again (ECE 0.0095), still well inside the target.
 - **OOS recall is exactly at the target.** It is 18 of the 20 out-of-scope test messages, so one more miss would fail it. Both misses are predicted as registration_problems. The OOS similarity uses MiniLM SBERT until P-G3's fine-tuned bi-encoder.
-- **The joint model** trades a little intent accuracy (0.977) for a slot head with 0.9987 ± 0.0011 entity-F1 on `slots_test`. That is already above the P-G2 target of 0.95.
+- **The joint model** trades a little intent accuracy (0.977) for a slot head with 0.9987 ± 0.0011 entity-F1 on `slots_test` (P-G2 target 0.95; see the slot table below).
 - **DeBERTa-v3** (`--max-quality`) is implemented but not trained yet.
 
-Slot tagging (E3, P5; `slots_test`, 1,347 BIO sentences; entity-level F1, exact span + type; `reports/slot_models.csv`):
+Slot tagging (E3; `slots_test`, 1,347 BIO sentences; entity-level F1, exact span + type; `reports/slot_comparison.csv`):
 
-| Slot | HMM | BiLSTM | BiLSTM (GPU settings) | Joint slot head (P-G1) |
+| Slot | HMM | BiLSTM | BiLSTM (GPU settings) | BERT-base-cased (P-G2) | Joint slot head |
+|---|---|---|---|---|---|
+| **All (micro)** | 0.952 | 0.996 | 0.996 | **1.000** | 0.999 |
+| customer_name | 0.848 | 0.993 | 0.993 | 1.000 | 0.998 |
+| country | 0.595 | 0.958 | 0.936 | 1.000 | 0.980 |
+| city | 1.000 | 0.970 | 0.970 | 1.000 | 1.000 |
+| phone | 0.847 | 0.980 | 1.000 | 1.000 | 1.000 |
+| refund_amount | 0.843 | 0.975 | 1.000 | 1.000 | 1.000 |
+| serial_number | 0.897 | 1.000 | 1.000 | 1.000 | 1.000 |
+| order / invoice / email / device / payment / address / account type | 1.000 | 1.000 | 0.993–1.000 | 1.000 | 1.000 |
+| val entity-F1 (same evaluator) | 0.932 | 0.972 | 0.991 | 0.994 | 0.992 |
+| mean ± std over 3 seeds (test) | – | – | – | 0.998 ± 0.003 | 0.999 ± 0.001 |
+| train time / ms per sentence | 0.2 s / 0.54 | 35 s / 0.07 | 21 s / 0.10 | 9 min (5 runs) / 0.32 | 11 min per seed (with intents) / 0.33 |
+
+Both E3 targets are met: the BiLSTM (CPU) reaches 0.996 ≥ 0.90, and BERT (0.998 ± 0.003) and the joint slot head (0.999 ± 0.001) reach ≥ 0.95. The HMM is the classical baseline: it handles slots that context words identify (cities, orders, devices) but loses names, countries and amounts, because one first-order transition and one emission per token cannot tell "from Jordan" (a person in this data) from a country. The transformers close the last gaps (countries, names), which depend on casing and wider context. The test sentences are synthetic fillings of templates, so every learned tagger is close to perfect here; the differences matter more on real messages. The kept BERT run (seed 1337, best val) has no error on the test set. The LR search picked 3e-5 (val 0.9875 / 0.9897 / 0.9827 for 2e-5 / 3e-5 / 5e-5).
+
+**Production tagger.** On the GPU profile the entity extractor uses the BERT tagger: `slots.gpu_production_tagger: auto` picks it over the joint head by val entity-F1 (0.9939 vs 0.9924). On the CPU profile, or without CUDA, it uses the BiLSTM. The regex extractors pass all 319 unit tests (≥ 30 per pattern).
+
+The merged entity extractor (regex > expected slot > tagger > NER > dictionary, every value validated; value-level, same test sentences):
+
+| Tagger behind the extractor | Precision | Recall | F1 | ms / message |
 |---|---|---|---|---|
-| **All (micro)** | 0.952 | **0.996** | 0.996 | 0.999 |
-| customer_name | 0.848 | 0.993 | 0.993 | 0.998 |
-| country | 0.595 | 0.958 | 0.936 | 0.980 |
-| city | 1.000 | 0.970 | 0.970 | 1.000 |
-| phone | 0.847 | 0.980 | 1.000 | 1.000 |
-| refund_amount | 0.843 | 0.975 | 1.000 | 1.000 |
-| serial_number | 0.897 | 1.000 | 1.000 | 1.000 |
-| order / invoice / email / device / payment / address / account type | 1.000 | 1.000 | 0.993–1.000 | 1.000 |
-| train time / ms per sentence | 0.6 s / 0.29 | 35 s / 0.07 | 21 s / 0.05 | (joint) / 0.42 |
+| HMM | 0.976 | 0.977 | 0.977 | 10 |
+| BiLSTM (CPU production) | 0.980 | 0.980 | 0.980 | 8 |
+| **BERT (GPU production)** | **0.987** | **0.988** | **0.987** | 17 |
+| Joint slot head | 0.986 | 0.987 | 0.987 | 17 |
 
-The BiLSTM meets the E3 target (entity-F1 ≥ 0.90) with 0.996. The HMM is the classical baseline: it handles slots that context words identify (cities, orders, devices) but loses names, countries and amounts, because one first-order transition and one emission per token cannot tell "from Jordan" (a person in this data) from a country. The regex extractors pass all 319 unit tests (≥ 30 per pattern).
+Text similarity (E4) and KB question answering (E5, P6). Weights are learned and every design choice was made on the 50 `fit` questions only; the numbers are on the 30 held-out questions (`reports/similarity_eval.json`, `reports/kb_qa_eval.json`):
 
-The entity extractor (regex > expected slot > tagger > NER > dictionary, every value validated) scores precision 0.976 / recall 0.977 / F1 0.977 at the value level on the same test sentences with the HMM as its tagger, against 0.951 for the HMM alone (DECISIONS D-045).
+| Measure | E4 Pearson r | E4 MAE (1–5) | E4 QWK | Retrieval MRR alone | P@1 | R@3 |
+|---|---|---|---|---|---|---|
+| char (edit distance + char 3-grams) | 0.257 | 0.812 | 0.078 | 0.274 | 0.13 | 0.27 |
+| term (Jaccard, Dice, BoW cosine) | 0.248 | 0.835 | 0.032 | 0.633 | 0.50 | 0.73 |
+| TF-IDF cosine | 0.170 | 0.861 | 0.039 | 0.609 | 0.47 | 0.77 |
+| LSA (k = 150) | 0.157 | 0.840 | 0.118 | 0.325 | 0.13 | 0.43 |
+| WordNet (Wu-Palmer) | 0.286 | 0.833 | 0.057 | 0.496 | 0.37 | 0.57 |
+| word2vec (TF-IDF-weighted mean) | 0.487 | 0.778 | 0.333 | 0.542 | 0.40 | 0.63 |
+| SBERT (MiniLM) | **0.555** | **0.738** | **0.446** | 0.762 | 0.63 | 0.87 |
+| combined, config weights | 0.452 | 0.813 | 0.284 | – | – | – |
+| combined, learned weights | 0.484 | 0.797 | 0.225 | 0.795 (no boosts) | 0.70 | 0.90 |
+
+Learned weights: sbert 0.38, tfidf 0.17, w2v 0.15, lsa 0.11, wordnet 0.10, term 0.08, char 0.01.
+
+| E5 (held-out, n = 30) | P@1 | R@3 | MRR | Sentence accuracy@1 | ROUGE-L | Answered |
+|---|---|---|---|---|---|---|
+| Full system (learned weights + focus-keyword boost) | 0.667 | 0.867 | **0.771** | 0.667 | 0.668 | 0.90 |
+| Same, config weights | | | 0.758 | | | |
+| All 80 questions (50 of them seen by the weight fit) | 0.700 | 0.887 | 0.800 | 0.600 | 0.639 | 0.95 |
+
+**The E5 target (MRR ≥ 0.80) is not met by the CPU baseline: 0.771 on the held-out questions**, about two questions short (DECISIONS D-050). SBERT carries most of the ranking. The learned combination adds lexical evidence and gains about 0.03 MRR over SBERT alone, but the logistic regression learns from *random* negative passages (spec §7.7), an easier task than ranking the right passage against its close neighbours. The worst misses are questions whose honest answer is "we don't" ("Do you sell gaming consoles?", "Do you have a loyalty points program?"): they share almost nothing with the passage that answers them. P-G3 (fine-tuned MPNet bi-encoder, hybrid search and a cross-encoder re-ranker; target MRR ≥ 0.90) addresses exactly this. On E4, SBERT alone correlates better with the human relevance scores than any combination. The human scores are mostly 4–5 (25 of 30), so correlations on 30 pairs are noisy. A warm answer takes 65 ms on average (p95 96 ms); loading torch + SBERT takes ~5 s once.
 
 ## How the transformer encoder works
 
@@ -296,7 +337,7 @@ Course topic: Transformers. The `sbert_lr` and `distilbert` intent models, RoBER
    Row *i* of the softmax says how much token *i* attends to every other token, and the output is the matching weighted mix of value vectors. In "I did **not** get my refund", the vector for "refund" can take in "not" and "get". Dividing by √d_k keeps the dot products from growing with the dimension, which would saturate the softmax and kill its gradients.
 4. **Multi-head attention.** *h* heads (12 in these models) each run attention in their own *d_model / h*-dimensional subspace. Their outputs are concatenated and projected back to *d_model*, so different heads can track different relations (negation, the object of a verb, an entity placeholder).
 5. **The encoder layer.** Attention → residual connection + LayerNorm → a position-wise feed-forward network (two linear layers with a GELU, 4·d_model wide) → residual + LayerNorm. The layer is stacked N times: 6 in MiniLM and DistilBERT, 12 in RoBERTa-base. Unlike an RNN, every token is processed in parallel, which is what makes GPUs so effective here.
-6. **Why an encoder suits classification.** Classification reads a whole, already-written message, so every token may attend to both its left and right context (bidirectional). A decoder (as in GPT or the generator of P-G4) masks future tokens because it produces text one token at a time. A classifier needs no masked decoder. The sentence is summarized as one vector, either the `[CLS]` token's output (DistilBERT, fine-tuned with a linear softmax head) or the mean of all token outputs (Sentence-BERT, whose frozen 384-d vectors feed the logistic regression in `sbert_lr`). That vector goes to a softmax over the 35 intents. Fine-tuning updates all encoder weights for the task. In P4 the fine-tuned DistilBERT (0.9732 test macro-F1, 0.9487 noisy) and the much cheaper frozen SBERT + LR (0.9731 / 0.9391) are the two strongest single models.
+6. **Why an encoder suits classification and tagging.** Classification reads a whole, already-written message, so every token may attend to both its left and right context (bidirectional). A decoder (as in GPT or the generator of P-G4) masks future tokens because it produces text one token at a time. A classifier needs no masked decoder. The sentence is summarized as one vector, either the `[CLS]` token's output (DistilBERT, fine-tuned with a linear softmax head) or the mean of all token outputs (Sentence-BERT, whose frozen 384-d vectors feed the logistic regression in `sbert_lr`). That vector goes to a softmax over the 35 intents. Fine-tuning updates all encoder weights for the task. In P4 the fine-tuned DistilBERT (0.9732 test macro-F1, 0.9487 noisy) and the much cheaper frozen SBERT + LR (0.9731 / 0.9391) are the two strongest single models. For **slot tagging** (P-G2) the same encoder keeps one output vector per sub-word instead of pooling them: a linear softmax over the BIO tags runs on every token (token classification). WordPiece can split one word into several pieces (`ORD-100234` → `OR ##D - 100 ##23 ##4`), so only the first piece of each word carries the word's training label (`word_ids()` alignment) and gives its prediction.
 
 ## Running the bot
 

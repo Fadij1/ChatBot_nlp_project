@@ -9,12 +9,17 @@ no seqeval) per slot type, and token accuracy. Spec §9 E3.
   on BIO rows and times it.
 * :func:`report_rows` — long-format rows (model, slot, P, R, F1, support) for
   ``reports/slot_models.csv``; slot ``ALL`` is the micro average.
+* :func:`comparison_frame` — wide table for ``reports/slot_comparison.csv``:
+  one row per slot type (+ ``ALL``), one entity-F1 column per tagger (HMM vs
+  BiLSTM vs BERT vs joint, spec §18.6), plus the gold support.
 """
 
 from __future__ import annotations
 
 import time
 from typing import Any, Sequence
+
+import pandas as pd
 
 from chatbot.evaluation.metrics import entity_prf, token_accuracy
 
@@ -46,3 +51,17 @@ def report_rows(name: str, res: dict[str, Any], device: str = "cpu") -> list[dic
     rows = [{**common, "slot": "ALL", **{k: res[k] for k in ("precision", "recall", "f1", "support")}}]
     rows += [{**common, "slot": slot, **vals} for slot, vals in res["per_slot"].items()]
     return rows
+
+
+def comparison_frame(rows: Sequence[dict[str, Any]]) -> pd.DataFrame:
+    """Entity-F1 per slot type (rows, ``ALL`` first) and tagger (columns, in report order) + ``support``."""
+    df = pd.DataFrame(list(rows))
+    if df.empty:
+        return pd.DataFrame(columns=["support"])
+    models = list(dict.fromkeys(df["model"]))
+    wide = df.pivot_table(index="slot", columns="model", values="f1", aggfunc="first")[models]
+    wide["support"] = df.groupby("slot")["support"].max()
+    order = ["ALL", *sorted(s for s in wide.index if s != "ALL")]
+    wide = wide.loc[[s for s in order if s in wide.index]]
+    wide.columns.name = None
+    return wide

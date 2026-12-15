@@ -24,7 +24,9 @@ from the same contextual representations, trained with the summed loss
   Custom loop (:func:`chatbot.training.loop.train_amp`), early stopping on
   ``0.5 * intent macro-F1 + 0.5 * slot entity-F1`` (val). Intent
   probabilities are temperature-calibrated on val.
-  :meth:`JointIntentModel.predict_tags` exposes the slot head for P-G2.
+  :meth:`JointIntentModel.predict_word_tags` exposes the slot head (tags + first
+  sub-word probabilities); :class:`chatbot.nlu.slot_transformer.JointSlotTagger`
+  wraps it as a slot tagger for the entity extractor (P-G2).
 """
 
 from __future__ import annotations
@@ -44,7 +46,7 @@ from torch.utils.data import Dataset
 from chatbot import hw
 from chatbot.nlu.intent_base import IntentData, IntentModel
 from chatbot.nlu.intent_hf import from_pretrained, sorted_batches
-from chatbot.nlu.slot_base import load_slot_split
+from chatbot.nlu.slot_base import IGNORE_INDEX, align_word_labels, first_subword_predictions, load_slot_split
 from chatbot.training.calibration import (
     CALIBRATION_FILE,
     apply_temperature,
@@ -57,7 +59,8 @@ from chatbot.utils.io import read_json, write_json
 
 logger = logging.getLogger(__name__)
 
-IGNORE = -100
+IGNORE = IGNORE_INDEX
+__all__ = ["IGNORE", "JointIntentModel", "JointIntentSlotModel", "align_word_labels", "joint_words"]
 ENCODER_DIR = "encoder"
 HEADS_FILE = "heads.pt"
 SETTINGS_FILE = "joint.json"
@@ -113,19 +116,6 @@ class JointIntentSlotModel(nn.Module):
                 slot_logits.float().reshape(-1, slot_logits.size(-1)), slot_labels.reshape(-1), ignore_index=IGNORE)
         out["loss"] = loss
         return out
-
-
-def align_word_labels(word_ids: Sequence[int | None], word_labels: Sequence[int] | None) -> list[int]:
-    """First sub-word of each word gets the word's label; other sub-words and special tokens get -100."""
-    out: list[int] = []
-    prev: int | None = None
-    for wid in word_ids:
-        if wid is None or word_labels is None or wid == prev:
-            out.append(IGNORE)
-        else:
-            out.append(int(word_labels[wid]))
-        prev = wid
-    return out
 
 
 class _JointDataset(Dataset):
@@ -325,7 +315,7 @@ class JointIntentModel(IntentModel):
     # --- inference --------------------------------------------------------------------
     @torch.inference_mode()
     def _forward_words(self, word_lists: Sequence[Sequence[str]], batch_size: int | None = None) -> tuple[np.ndarray, list[Any]]:
-        """Intent logits [n, C] and, per row, (word_ids, slot-logits array [T, n_tags])."""
+        """Intent logits [n, C] and, per row, (word_ids, slot-logits [T, n_tags], offset_mapping [T, 2])."""
         if self.net is None:
             raise RuntimeError("joint is not fitted")
         batch_size = int(batch_size or self.hp.get("predict_batch_size", 256))
@@ -334,14 +324,16 @@ class JointIntentModel(IntentModel):
         intent = np.zeros((len(word_lists), len(self.labels)), dtype=np.float32)
         slots: list[Any] = [None] * len(word_lists)
         for idx in sorted_batches(word_lists, batch_size):
-            enc = self.tokenizer([list(word_lists[i]) for i in idx], is_split_into_words=True, truncation=True,
-                                 max_length=int(self.hp["max_len"]), padding=True, return_tensors="pt")
+            enc = self.tokenizer([list(word_lists[i]) or ["."] for i in idx], is_split_into_words=True, truncation=True,
+                                 max_length=int(self.hp["max_len"]), padding=True, return_tensors="pt",
+                                 return_offsets_mapping=True)
+            offsets = enc.pop("offset_mapping").numpy()
             with hw.autocast_ctx(self.device, amp):
                 out = self.net(enc["input_ids"].to(self.device), enc["attention_mask"].to(self.device))
             intent[idx] = out["intent_logits"].float().cpu().numpy()
             slot_logits = out["slot_logits"].float().cpu().numpy()
             for row, i in enumerate(idx):
-                slots[i] = (enc.word_ids(row), slot_logits[row])
+                slots[i] = (enc.word_ids(row), slot_logits[row], offsets[row])
         return intent, slots
 
     def logits(self, pre: Sequence[Any]) -> np.ndarray:
@@ -355,21 +347,31 @@ class JointIntentModel(IntentModel):
             return np.zeros((0, len(self.labels)))
         return apply_temperature(self.logits(pre), self.temperature)
 
-    def predict_tags(self, word_lists: Sequence[Sequence[str]]) -> list[list[str]]:
-        """BIO tag per word (first sub-word's prediction; words cut by truncation get ``O``)."""
+    def predict_word_tags(self, word_lists: Sequence[Sequence[str]],
+                          with_offsets: bool = False) -> list[tuple[list[str], list[float]]] | list[Any]:
+        """Per sentence: (BIO tags after repair, softmax probability of each word's tag).
+
+        The first sub-word's prediction is the word's tag; words cut by
+        truncation get ``O``. ``with_offsets`` also returns each row's
+        ``(word_ids, offset_mapping)`` (for character spans).
+        """
         if not word_lists:
             return []
         _, slots = self._forward_words(word_lists)
-        out = []
-        for words, (word_ids, logits) in zip(word_lists, slots):
-            tags = ["O"] * len(words)
-            prev = None
-            for pos, wid in enumerate(word_ids):
-                if wid is not None and wid != prev:
-                    tags[wid] = self.tags[int(logits[pos].argmax())]
-                prev = wid
-            out.append(tags)
+        out: list[Any] = []
+        for words, (word_ids, logits, offsets) in zip(word_lists, slots):
+            if not words:
+                out.append(([], [], [], []) if with_offsets else ([], []))
+                continue
+            z = logits - logits.max(axis=-1, keepdims=True)
+            probs = np.exp(z) / np.exp(z).sum(axis=-1, keepdims=True)
+            tags, word_probs, _ = first_subword_predictions(word_ids, probs, len(words), self.tags)
+            out.append((tags, word_probs, word_ids, offsets) if with_offsets else (tags, word_probs))
         return out
+
+    def predict_tags(self, word_lists: Sequence[Sequence[str]]) -> list[list[str]]:
+        """BIO tag per word (first sub-word's prediction, BIO-repaired; truncated words get ``O``)."""
+        return [tags for tags, _ in self.predict_word_tags(word_lists)]
 
     def slot_scores(self, slot_rows: Sequence[dict[str, Any]]) -> dict[str, float]:
         """Entity-level P/R/F1 + token accuracy of the slot head on BIO rows (E3 preview)."""
