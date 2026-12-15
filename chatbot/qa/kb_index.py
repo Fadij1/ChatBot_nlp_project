@@ -47,6 +47,7 @@ from chatbot.qa.question_analysis import QuestionAnalysis, analyze
 logger = logging.getLogger(__name__)
 
 SBERT_CACHE = "kb_sbert.npy"
+BIENCODER_SIM_CACHE = "kb_biencoder_sim.npy"
 HYBRID_FILE = "hybrid.json"
 DEFAULTS: dict[str, Any] = {"candidate_docs": 20, "intent_boost": 0.10, "keyword_boost": 0.05}
 
@@ -101,7 +102,8 @@ class KBIndex:
         if use_cache:
             from chatbot.config import get_path
 
-            emb = enc.encode_cached(texts, get_path("models", self.cfg) / SBERT_CACHE)
+            cache = SBERT_CACHE if type(enc).__name__ == "SBERTEncoder" else BIENCODER_SIM_CACHE
+            emb = enc.encode_cached(texts, get_path("models", self.cfg) / cache)
             self.scorer.set_sbert(texts, emb)
         else:
             self.scorer.precompute(texts)

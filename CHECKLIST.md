@@ -133,11 +133,12 @@ Don't start a phase until the previous phase's ✔ acceptance criteria pass.
 
 ## P-G3 — GPU retrieval (after P6)
 - [x] `qa/biencoder.py`: fine-tune MPNet (MNRL + hard negatives: paraphrase, instruction→response, KB question→paragraph), IR evaluator on the hold-out; KB pairs ×10 + mined hard negatives
-- [x] Hybrid retrieval in `kb_index.py` (dense weight `w` tuned; final value chosen on the dev questions)
+- [x] Hybrid retrieval in `kb_index.py` (dense weight `w` tuned on the KB training hold-out)
 - [x] `qa/reranker.py`: cross-encoder top-20 → top-3 (+ fine-tune), fused with the first-stage score
 - [x] `qa/reader.py`: RoBERTa SQuAD2 span reader → full sentence + Source; score = 0.5 reader + 0.5 re-ranker (own window decoding: the transformers 5 QA pipeline is gone)
 - [x] Retrieval ablation: TF-IDF | zero-shot | fine-tuned | hybrid | hybrid + rerank (+ fused) → `reports/retrieval_ablation.csv`
-- [x] **Targets NOT met (documented, 2026-12-15)**: test (30 held-out questions) MRR 0.847 < 0.90, R@3 0.933 < 0.95 (P6 CPU 0.771 / 0.867); dev MRR 0.952 / R@3 0.98. Tuned on the 50 dev questions, test scored 3 times for versions fixed on dev. DECISIONS D-055..D-057
+- [x] Fine-tuned bi-encoder also used on the GPU profile for the ensemble's OOS check, the response retriever and the similarity embedding measure; evaluation questions refused by `assert_no_eval_questions`
+- [x] **Targets NOT met (documented, 2026-12-16)**: test (30 held-out questions) MRR 0.828 < 0.90, R@3 0.900 < 0.95 (P6 CPU 0.771 / 0.867), every setting chosen on the KB training hold-out. An earlier version tuned on evaluation questions (0.847 / 0.933) was replaced. DECISIONS D-055..D-058
 
 ## P7 — Sentiment, response engine, mock backend
 - [x] `nlu/sentiment.py`: `SentimentAnalyzer` (transformer + lexicon fallback, caps, exclaim, frustration; fewer than 3 alpha tokens → neg = 0)

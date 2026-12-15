@@ -22,11 +22,10 @@ c) ``kb``              — (KB training question, its paragraph); hard negative 
    ``kb_negatives: "mined"`` replaces the same-document negative by the
    ``kb_n_negatives`` passages the current model wrongly ranks highest.
 
-Selection (``selection``): ``"kb_holdout"`` (spec) picks the checkpoint on a
-20% hold-out of the KB training questions; ``"dev"`` picks it on the 50
-``fit`` questions of the evaluation file (a development set in the same
-paraphrase style as the test questions; the 30 ``heldout`` questions stay the
-untouched test set) and trains on all KB training questions.
+Every choice (checkpoint, hybrid weight, re-ranker, fusion, reader threshold)
+is made on the 20% hold-out of the KB training questions
+(:func:`selection_split`); the evaluation questions are refused by
+:func:`chatbot.evaluation.eval_qa.assert_no_eval_questions`.
 
 Each task is its own dataset; the ``PROPORTIONAL`` multi-dataset sampler
 draws every batch from ONE task, so KB batches compare KB passages with each
@@ -59,7 +58,7 @@ DEFAULTS: dict[str, Any] = {
     "model": "sentence-transformers/all-mpnet-base-v2", "max_seq_length": 128, "batch_size": 32, "epochs": 2,
     "lr": 2e-5, "warmup_ratio": 0.1, "n_paraphrase_pairs": 30000, "n_instr_response_pairs": 20000,
     "use_hard_negatives": True, "hybrid_weight_dense": 0.7, "holdout_frac": 0.2, "eval_steps": 300,
-    "encode_batch_size": 64, "kb_repeat": 1, "kb_negatives": "same_doc", "kb_n_negatives": 1, "selection": "kb_holdout",
+    "encode_batch_size": 64, "kb_repeat": 1, "kb_negatives": "same_doc", "kb_n_negatives": 1,
 }
 _PLACEHOLDER_RE = re.compile(r"\{\{\s*([^}]+?)\s*\}\}")
 
@@ -84,14 +83,16 @@ def load_kb_train_questions(cfg: dict[str, Any] | None = None) -> list[dict[str,
 
 
 def selection_split(cfg: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """(KB training questions used for training, selection questions) for ``gpu.biencoder.selection``."""
+    """(KB training questions used for training, the 20% hold-out used for every P-G3 choice).
+
+    Both come from ``data/kb/kb_train_questions.json``; the guard checks that no evaluation
+    question is among them (spec §18.7: checkpoint, hybrid weight and the rest are chosen on the hold-out).
+    """
+    from chatbot.evaluation.eval_qa import assert_no_eval_questions
+
     hp = hyper_parameters(cfg)
     questions = load_kb_train_questions(cfg)
-    if hp.get("selection", "kb_holdout") == "dev":
-        from chatbot.evaluation.eval_qa import load_kb_eval, split_questions
-
-        dev, _ = split_questions(load_kb_eval(cfg))
-        return questions, [{"question": q["question"], "paragraph_id": q["paragraph_id"]} for q in dev]
+    assert_no_eval_questions(questions, cfg, "bi-encoder / re-ranker training and selection")
     return split_kb_questions(questions, float(hp["holdout_frac"]), int(cfg.get("seed", 42)))
 
 
@@ -292,12 +293,65 @@ class BiEncoder:
                                 normalize_embeddings=True, show_progress_bar=False)
         return np.asarray(emb, dtype=np.float32)
 
+    def ready(self) -> bool:
+        """Load the model once; False (logged) when it cannot be loaded, for callers that fall back (R6)."""
+        try:
+            return self.model is not None
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Bi-encoder %s unavailable (%s)", self.name, exc)
+            return False
+
+    def version(self) -> str:
+        """Identity of the weights: model path + modification time of its weights file (for caches)."""
+        path = Path(self.name)
+        weights = next((f for f in (path / "model.safetensors", path / "pytorch_model.bin") if f.exists()), None)
+        return f"{self.name}@{int(weights.stat().st_mtime)}" if weights is not None else self.name
+
+    def encode_cached(self, texts: Sequence[str], cache_path: str | Path) -> np.ndarray:
+        """:meth:`encode` with an ``.npy`` cache, invalidated when the texts or the weights change."""
+        import hashlib
+        import json
+
+        from chatbot.utils.io import ensure_dir, read_json, write_json
+
+        cache_path = Path(cache_path)
+        meta_path = cache_path.with_suffix(".json")
+        digest = hashlib.sha256(json.dumps([self.version(), list(texts)]).encode("utf-8")).hexdigest()
+        if cache_path.exists() and meta_path.exists():
+            try:
+                if read_json(meta_path).get("sha256") == digest:
+                    return np.load(cache_path)
+            except (OSError, ValueError):
+                logger.warning("Unreadable bi-encoder cache %s; re-encoding", cache_path)
+        emb = self.encode(texts)
+        ensure_dir(cache_path.parent)
+        np.save(cache_path, emb)
+        write_json(meta_path, {"model": self.version(), "n": len(texts), "sha256": digest})
+        return emb
+
     def unload(self) -> None:
         if self._model is not None:
             from chatbot.hw import free_gpu
 
             self._model = None
             free_gpu()
+
+
+def gpu_biencoder(cfg: dict[str, Any], setting: str = "") -> "BiEncoder | None":
+    """The fine-tuned bi-encoder when the GPU profile can use it (profile gpu, CUDA, trained model), else None.
+
+    ``setting`` names the config switch that asked for it (for the log only).
+    """
+    from chatbot import hw
+
+    if cfg.get("hardware", {}).get("profile") != "gpu" or not hw.cuda_available():
+        return None
+    if not (biencoder_dir(cfg) / "config.json").exists():
+        logger.warning("%s: bi-encoder not fine-tuned (train_all.py --profile gpu --only biencoder); MiniLM SBERT used",
+                       setting or "bi-encoder")
+        return None
+    enc = BiEncoder.load(cfg)
+    return enc if enc.ready() else None
 
 
 def _st_imports() -> tuple[Any, Any, Any, Any]:

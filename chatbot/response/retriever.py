@@ -30,6 +30,7 @@ import numpy as np
 logger = logging.getLogger(__name__)
 
 RETRIEVER_FILE = "response_retriever.pkl"
+BIENCODER_CACHE = "response_biencoder.npy"
 
 
 def load_training_pairs(cfg: dict[str, Any] | None = None) -> Any:
@@ -81,10 +82,13 @@ class ResponseRetriever:
         logger.info("Response retriever: %d pairs, %d intents", len(self.instructions), len(self.by_intent))
         return self
 
-    def attach_encoder(self, encoder: Any) -> "ResponseRetriever":
-        """Use bi-encoder cosine instead of TF-IDF (GPU profile)."""
+    def attach_encoder(self, encoder: Any, cache_path: str | Path | None = None) -> "ResponseRetriever":
+        """Use bi-encoder cosine instead of TF-IDF (GPU profile); instruction embeddings cached in ``cache_path``."""
         self.encoder = encoder
-        self.embeddings = encoder.encode(self.instructions)
+        if cache_path is not None and hasattr(encoder, "encode_cached"):
+            self.embeddings = encoder.encode_cached(self.instructions, cache_path)
+        else:
+            self.embeddings = encoder.encode(self.instructions)
         return self
 
     def has_intent(self, intent: str) -> bool:

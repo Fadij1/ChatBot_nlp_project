@@ -23,7 +23,7 @@
       "bigru_gpu": 0.96869
     },
     "val_macro_f1_argmax": 0.99275,
-    "similarity_kind": "sbert",
+    "similarity_kind": "biencoder",
     "thresholds": {
       "confidence": 0.45,
       "similarity": 0.35
@@ -53,7 +53,7 @@
       "weighted_f1": 0.9951,
       "oos_precision": 1.0,
       "oos_recall": 0.9,
-      "ms_per_utt": 0.5999,
+      "ms_per_utt": 1.4198,
       "n": 2661
     },
     "noisy": {
@@ -62,7 +62,7 @@
       "weighted_f1": 0.98231,
       "oos_precision": 0.84211,
       "oos_recall": 0.8,
-      "ms_per_utt": 0.5736,
+      "ms_per_utt": 1.4296,
       "n": 2661
     }
   },

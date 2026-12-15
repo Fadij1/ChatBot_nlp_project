@@ -10,6 +10,7 @@ from __future__ import annotations
 import copy
 import random
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -177,3 +178,25 @@ def test_no_braces_in_1000_rendered_responses() -> None:
         assert "{{" not in out[0] and "}}" not in out[0], out[0]
         rendered += 1
     assert rendered == 1000
+
+
+def test_gpu_profile_attaches_the_biencoder(monkeypatch) -> None:
+    import chatbot.qa.biencoder as be
+
+    class Stub:
+        def encode(self, texts):
+            return np.array([[float("cancel" in t), float("track" in t or "where" in t), 0.1] for t in texts])
+
+        def encode_cached(self, texts, path):
+            return self.encode(texts)
+
+    monkeypatch.setattr(be, "gpu_biencoder", lambda cfg, setting="": Stub())
+    eng = ResponseEngine(copy.deepcopy(load_config()), retriever=None)
+    r = ResponseRetriever().fit(PAIRS)
+    eng._attach_biencoder(r)
+    assert isinstance(r.encoder, Stub) and r.embeddings.shape == (4, 3)
+    assert r.best_response("track_order", "where is it") in set(PAIRS.response[2:])
+    monkeypatch.setattr(be, "gpu_biencoder", lambda cfg, setting="": None)              # CPU profile / no model
+    r2 = ResponseRetriever().fit(PAIRS)
+    eng._attach_biencoder(r2)
+    assert r2.encoder is None

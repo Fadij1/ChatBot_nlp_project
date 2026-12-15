@@ -143,8 +143,9 @@ Every hyper-parameter and threshold is read from `config/config.json`. Nothing i
 | `gpu.bigru` | GPU BiGRU (`bigru_gpu`): overrides of `intent.rnn` (300-d, 2 × 256, batch 128, 25 epochs), `w2v_vectors` (`sg_gpu` = the 300-d skip-gram), `calibrate` (temperature on val). |
 | `gpu.intent_roberta` / `gpu.intent_deberta` | Transformer intent classifiers: `lr_grid` (LR search on the first seed), epochs, patience, warmup, weight decay, label smoothing, `augment_prob` / `augment_p_word` (typo + casing noise on train rows), `max_len_percentile` (max_len = p99 of train token lengths, multiple of 8, ≤ 128), `predict_batch_size`; DeBERTa: `enabled`, `precision` (bf16 only). |
 | `gpu.slots_bert` / `gpu.joint` | BERT slot tagger (`model`, `max_len`, `lr_grid`, epochs, patience, `dynamic_refill` of slot values, `augment_p_word` typo rate on `O` tokens) and the joint intent+slot model (`encoder`, `max_len`, lr, epochs, patience, `slot_loss_weight`, dropout, `class_weights` of the intent loss, `dynamic_refill`, `augment_prob` of the intent rows). |
-| `gpu.biencoder` | MPNet bi-encoder fine-tune (`model`, `max_seq_length`, batch, epochs, lr, warmup, `n_paraphrase_pairs`, `n_instr_response_pairs`, `use_hard_negatives`), `kb_repeat` (repeat the KB pairs per epoch), `kb_negatives` (`same_doc` or `mined` with the current model) / `kb_n_negatives`, `selection` (`kb_holdout` or `dev`), `holdout_frac`, `eval_steps`, `hybrid_weight_dense` (default dense weight of the hybrid search). |
-| `gpu.reranker` | Cross-encoder re-ranker (`model`, `finetune`, epochs, lr, batch, `n_hard_negatives`, `max_length`), `rerank_top_n` / `keep_top_k`, `fusion_alpha` (1 = plain re-ranking, < 1 mixes in the first-stage score), `tune_on` (questions `kb_tune` tunes on: `dev`). |
+| `gpu.biencoder` | MPNet bi-encoder fine-tune (`model`, `max_seq_length`, batch, epochs, lr, warmup, `n_paraphrase_pairs`, `n_instr_response_pairs`, `use_hard_negatives`), `kb_repeat` (repeat the KB pairs per epoch), `kb_negatives` (`same_doc` or `mined` with the current model) / `kb_n_negatives`, `holdout_frac` (KB training questions kept for every choice), `eval_steps`, `hybrid_weight_dense` (default dense weight of the hybrid search). |
+| `gpu.reranker` | Cross-encoder re-ranker (`model`, `finetune`, epochs, lr, batch, `n_hard_negatives`, `max_length`), `rerank_top_n` / `keep_top_k`, `fusion_alpha` (1 = plain re-ranking, < 1 mixes in the first-stage score; the tuned value is in `models/kb_retrieval_tuned.json`). |
+| `intent.gpu_oos_similarity` / `similarity.gpu_embedding` / `response.gpu_use_biencoder` | GPU profile uses of the fine-tuned bi-encoder (spec §18.5 / §18.7): the GPU ensemble's out-of-scope similarity, the embedding measure of the similarity scorer (the CPU baseline steps keep MiniLM), and the response retriever (instead of TF-IDF). Without CUDA or the trained model they fall back to MiniLM / TF-IDF. |
 | `gpu.reader` | SQuAD 2.0 span reader (`model`, `max_seq_len`, `doc_stride`, `max_answer_len`, `min_span_score`, `top_k_passages`). |
 | `gpu.biencoder` / `gpu.reranker` / `gpu.reader` | Fine-tuned retrieval stack for KB QA. |
 | `gpu.generator` | FLAN-T5 response generator plus its guardrail thresholds. |
@@ -210,7 +211,7 @@ python scripts/train_all.py --profile gpu --max-quality                  # also 
 | `joint` | GPU profile: joint intent + BIO slot model (BERT-base-cased, shared encoder, two heads), 3 seeds → `models/intent/joint/`; refreshes the E3 comparison |
 | `biencoder` | GPU profile: fine-tune all-mpnet-base-v2 (MNRL, paraphrase + instruction→response + KB question→paragraph triplets, KB pairs ×10 with mined hard negatives); best checkpoint on a hold-out of the KB training questions; hybrid weight → `models/biencoder/` |
 | `reranker` | GPU profile: fine-tune the MiniLM cross-encoder on the KB training questions (kept only if it beats the zero-shot model) → `models/reranker/` |
-| `kb_tune` | GPU profile: hybrid weight, re-ranker fusion alpha and reader threshold chosen on the 50 dev questions → `models/kb_retrieval_tuned.json` |
+| `kb_tune` | GPU profile: hybrid weight, re-ranker fusion alpha and reader threshold chosen on the hold-out of the KB training questions (evaluation questions are refused) → `models/kb_retrieval_tuned.json` |
 | `kb_qa_gpu` | GPU profile: E5 ablation (TF-IDF, zero-shot / fine-tuned MPNet, hybrid, + re-ranker, fused) and reader answers on the 30 test questions (and all 80) → `reports/kb_qa_eval_gpu.json`, `reports/retrieval_ablation.csv` |
 | `ensemble_gpu` | Calibrated soft voting (RoBERTa or DeBERTa + `tfidf_svm` + `bigru_gpu`, start 0.6/0.2/0.2), weights and OOS thresholds re-tuned on val → `models/intent/ensemble_gpu/`, `reports/thresholds_gpu.json`, `reports/intent_eval_gpu.json`, `reports/intent_confusion_gpu.csv`, `reports/intent_errors.csv` |
 
@@ -272,7 +273,7 @@ All GPU-profile E2 targets are met by `ensemble_gpu`: macro-F1 0.9908 ≥ 0.985 
 Notes:
 - **RoBERTa alone almost matches the ensemble** (val 0.9924 vs 0.9928). The val weight search found no weights better than the start weights 0.6 / 0.2 / 0.2, so they stay. The ensemble mainly helps on noisy text (0.968 vs 0.961 for the RoBERTa mean).
 - **Label smoothing makes RoBERTa under-confident** (fitted temperature ≈ 0.59 < 1). Temperature scaling on val cuts its test ECE from 0.077 to 0.002. Averaging calibrated members makes the ensemble slightly under-confident again (ECE 0.0095), still well inside the target.
-- **OOS recall is exactly at the target.** It is 18 of the 20 out-of-scope test messages, so one more miss would fail it. Both misses are predicted as registration_problems. The OOS similarity uses MiniLM SBERT until P-G3's fine-tuned bi-encoder.
+- **OOS recall is exactly at the target.** It is 18 of the 20 out-of-scope test messages, so one more miss would fail it. Both misses are predicted as registration_problems. Since P-G3 the GPU ensemble's OOS similarity uses the fine-tuned bi-encoder (`intent.gpu_oos_similarity`); the re-tuned thresholds and all E2 GPU numbers stayed the same.
 - **The joint model** trades a little intent accuracy (0.977) for a slot head with 0.9987 ± 0.0011 entity-F1 on `slots_test` (P-G2 target 0.95; see the slot table below).
 - **DeBERTa-v3** (`--max-quality`) is implemented but not trained yet.
 
@@ -329,21 +330,21 @@ Learned weights: sbert 0.38, tfidf 0.17, w2v 0.15, lsa 0.11, wordnet 0.10, term 
 
 **The E5 target (MRR ≥ 0.80) is not met by the CPU baseline: 0.771 on the held-out questions**, about two questions short (DECISIONS D-050). SBERT carries most of the ranking. The learned combination adds lexical evidence and gains about 0.03 MRR over SBERT alone, but the logistic regression learns from *random* negative passages (spec §7.7), an easier task than ranking the right passage against its close neighbours. The worst misses are questions whose honest answer is "we don't" ("Do you sell gaming consoles?", "Do you have a loyalty points program?"): they share almost nothing with the passage that answers them. P-G3 (fine-tuned MPNet bi-encoder, hybrid search and a cross-encoder re-ranker; target MRR ≥ 0.90) addresses exactly this. On E4, SBERT alone correlates better with the human relevance scores than any combination. The human scores are mostly 4–5 (25 of 30), so correlations on 30 pairs are noisy. A warm answer takes 65 ms on average (p95 96 ms); loading torch + SBERT takes ~5 s once.
 
-**GPU KB retrieval (P-G3, E5).** Fine-tuned MPNet bi-encoder → hybrid with TF-IDF → cross-encoder re-ranker fused with the first-stage score → SQuAD 2.0 span reader. Settings were chosen on the 50 dev ("fit") questions; the 30 held-out questions are the test set (`reports/kb_qa_eval_gpu.json`, `reports/retrieval_ablation.csv`):
+**GPU KB retrieval (P-G3, E5).** Fine-tuned MPNet bi-encoder → hybrid with TF-IDF → cross-encoder re-ranker fused with the first-stage score → SQuAD 2.0 span reader. Every setting (checkpoints, hybrid weight, fusion alpha, reader threshold) was chosen on the hold-out of the KB *training* questions; the 30 held-out evaluation questions are the test set (`reports/kb_qa_eval_gpu.json`, `reports/retrieval_ablation.csv`):
 
 | Test set (30 questions) | P@1 | R@3 | MRR |
 |---|---|---|---|
 | TF-IDF | 0.467 | 0.767 | 0.595 |
 | MPNet zero-shot | 0.700 | 0.800 | 0.774 |
 | MPNet fine-tuned | 0.733 | 0.867 | 0.814 |
-| Hybrid (w = 0.9) | 0.733 | 0.933 | 0.825 |
+| **Hybrid (w = 0.8)** | **0.767** | **0.900** | **0.839** |
 | Hybrid + re-ranker (spec: re-ranker order) | 0.767 | 0.867 | 0.820 |
-| **Hybrid + re-ranker, fused (alpha 0.3)** | **0.767** | **0.933** | **0.847** |
+| Hybrid + re-ranker, fused (alpha 0.7) — the production pipeline | 0.733 | 0.900 | 0.828 |
 | CPU system (P6) | 0.667 | 0.867 | 0.771 |
 
-Answers on the test set: exact-sentence accuracy 0.767 (CPU 0.667), exact match 0.533, token-F1 0.718, ROUGE-L 0.714, every question answered. On the dev set the same system reaches MRR 0.952 and R@3 0.98, and on all 80 questions MRR 0.913 / R@3 0.963.
+Answers on the test set: exact-sentence accuracy 0.767 (CPU 0.667), exact match 0.533, token-F1 0.714, ROUGE-L 0.704, 97% answered. On all 80 evaluation questions the pipeline reaches MRR 0.860 / R@3 0.938 (hybrid alone 0.878 / 0.938).
 
-**The E5 GPU targets (MRR ≥ 0.90, R@3 ≥ 0.95) are not met on the test set: MRR 0.847, R@3 0.933** (28 of 30 in the top 3; 29 would pass). What helped: repeating the 201 KB pairs ×10 in the bi-encoder training (they were 0.4% of the batches), mined hard negatives, and **fusing** the re-ranker with the first-stage score: with a good fine-tuned bi-encoder, the cross-encoder alone made the ranking worse. The test set was scored three times, each time for a version already fixed on dev (0.804 → 0.847 → 0.847); tuning then stopped instead of iterating on the test score (DECISIONS D-055..D-057).
+**The E5 GPU targets (MRR ≥ 0.90, R@3 ≥ 0.95) are not met: MRR 0.828, R@3 0.900 on the test set.** What helped most: repeating the 201 KB pairs ×10 in the bi-encoder training (they were 0.4% of the batches) and mined hard negatives. On the KB hold-out the re-ranker still helps a little (fused MRR 0.955 vs plain 0.947), but on the test questions — paraphrases that share few words with the KB — the hybrid alone ranks best: the re-ranker was fine-tuned on KB training questions in a different style. An earlier version tuned its settings on the 50 "fit" evaluation questions and scored 0.847 / 0.933; that broke the rule that evaluation data never tunes anything, so it was replaced (DECISIONS D-055..D-058).
 
 ## How the transformer encoder works
 

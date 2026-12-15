@@ -39,6 +39,10 @@ weights) and the OOS thresholds are re-tuned on the new probabilities
 the model is trained, otherwise ``intent.production_model`` (CPU fallback).
 A single model is wrapped as a one-member ensemble so callers always get
 :class:`IntentPrediction` objects.
+
+GPU ensemble: with ``intent.gpu_oos_similarity: biencoder`` the out-of-scope similarity test
+uses the fine-tuned MPNet bi-encoder of P-G3 (spec §18.5) instead of MiniLM SBERT; the
+thresholds are tuned with it (``train_all.py --only ensemble_gpu``).
 """
 
 from __future__ import annotations
@@ -132,7 +136,8 @@ class SimilarityIndex:
     def __init__(self) -> None:
         self.tfidf: TfidfVectorizer | None = None
         self.tfidf_train: Any = None
-        self.sbert_train: np.ndarray | None = None
+        self.sbert_train: np.ndarray | None = None      # sentence embeddings of the in-scope TRAIN utterances
+        self.encoder: str = "sbert"                     # which model made them: "sbert" (MiniLM) or "biencoder"
         self.in_scope_idx: np.ndarray | None = None
 
     def fit(self, train: IntentData, sbert_train: np.ndarray | None) -> "SimilarityIndex":
@@ -147,7 +152,7 @@ class SimilarityIndex:
 
     @property
     def kind(self) -> str:
-        return "sbert" if self.sbert_train is not None else "tfidf"
+        return self.encoder if self.sbert_train is not None else "tfidf"
 
     def max_sim_sbert(self, emb: np.ndarray, chunk: int = 1024) -> np.ndarray:
         assert self.sbert_train is not None
@@ -221,10 +226,22 @@ class EnsembleIntentModel(IntentModel):
                 return m
         return None
 
+    def _wants_biencoder(self) -> bool:
+        """The GPU ensemble's OOS similarity uses the fine-tuned bi-encoder (spec §18.5) when configured."""
+        return self.name == GPU_ENSEMBLE and self.cfg.get("intent", {}).get("gpu_oos_similarity", "sbert") == "biencoder"
+
+    def _biencoder(self) -> Any:
+        """The fine-tuned bi-encoder (loaded once) or None (MiniLM / TF-IDF similarity instead)."""
+        if not hasattr(self, "_bi"):
+            from chatbot.qa.biencoder import gpu_biencoder
+
+            self._bi = gpu_biencoder(self.cfg, "intent.gpu_oos_similarity") if self._wants_biencoder() else None
+        return self._bi
+
     def _embeddings(self, pre: Sequence[Any]) -> np.ndarray | None:
         """SBERT embeddings (shared by the sbert_lr member and the similarity test), or None."""
         member = self._sbert_member()
-        need = member is not None or self.sim.sbert_train is not None
+        need = member is not None or (self.sim.sbert_train is not None and self.sim.encoder == "sbert")
         if not need:
             return None
         try:
@@ -268,7 +285,16 @@ class EnsembleIntentModel(IntentModel):
         return np.asarray(mixed, dtype=np.float64)
 
     def max_similarity(self, pre: Sequence[Any], emb: np.ndarray | None) -> tuple[np.ndarray | None, str]:
-        if self.sim.sbert_train is not None and emb is not None:
+        if self.sim.sbert_train is not None and self.sim.encoder == "biencoder":
+            bi = self._biencoder()
+            if bi is not None:
+                from chatbot.nlu.intent_transformer import neural_text
+
+                try:
+                    return self.sim.max_sim_sbert(bi.encode([neural_text(p) for p in pre])), "biencoder"
+                except Exception as exc:  # noqa: BLE001 - R6: TF-IDF similarity instead
+                    logger.warning("Bi-encoder similarity failed (%s); TF-IDF similarity", exc)
+        elif self.sim.sbert_train is not None and emb is not None:
             return self.sim.max_sim_sbert(emb), "sbert"
         if self.sim.tfidf is not None:
             return self.sim.max_sim_tfidf(pre), "tfidf"
@@ -286,7 +312,12 @@ class EnsembleIntentModel(IntentModel):
         sbert_train = None
         if self._sbert_member() is not None or ecfg.get("similarity", "sbert") == "sbert":
             sbert_train = self._train_embeddings(train)
-        self.sim.fit(train, sbert_train)
+        bi_train = self._biencoder_train_embeddings(train)
+        if bi_train is not None:
+            self.sim.fit(train, bi_train)
+            self.sim.encoder = "biencoder"
+        else:
+            self.sim.fit(train, sbert_train)
 
         emb = self._embeddings(val.pre)
         probas = self.member_probas(val.pre, emb)
@@ -315,6 +346,19 @@ class EnsembleIntentModel(IntentModel):
         logger.info("[ensemble] weights %s, thresholds %s (%s similarity), val macro-F1 %.4f",
                     self.weights, self.thresholds, kind, tuned["val_macro_f1"])
         return self
+
+    def _biencoder_train_embeddings(self, train: IntentData) -> np.ndarray | None:
+        """Fine-tuned bi-encoder embeddings of the TRAIN utterances (cached), or None when not used / unavailable."""
+        bi = self._biencoder()
+        if bi is None:
+            return None
+        from chatbot.nlu.intent_transformer import neural_text
+
+        try:
+            return bi.encode_cached([neural_text(p) for p in train.pre], biencoder_train_cache(self.cfg))
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Bi-encoder train embeddings unavailable (%s); MiniLM SBERT similarity", exc)
+            return None
 
     def _train_embeddings(self, train: IntentData) -> np.ndarray | None:
         from chatbot.nlu.intent_transformer import neural_text, sbert_train_cache
@@ -414,6 +458,15 @@ class EnsembleIntentModel(IntentModel):
         with open(directory / SIM_FILE, "rb") as fh:
             state = pickle.load(fh)
         self.sim.tfidf, self.sim.tfidf_train, self.sim.in_scope_idx = state["tfidf"], state["tfidf_train"], state["in_scope_idx"]
+        if self.sim_kind_tuned == "biencoder":
+            path = biencoder_train_cache(self.cfg)
+            if path.exists() and self.sim.in_scope_idx is not None and self._biencoder() is not None:
+                emb = np.load(path)
+                if len(emb) > int(self.sim.in_scope_idx.max()):
+                    self.sim.sbert_train = emb[self.sim.in_scope_idx].astype(np.float32)
+                    self.sim.encoder = "biencoder"
+            if self.sim.sbert_train is None:
+                logger.warning("Bi-encoder OOS similarity unavailable (%s or the model missing); TF-IDF similarity", path)
         if self.sim_kind_tuned == "sbert":
             from chatbot.nlu.intent_transformer import sbert_train_cache
 
@@ -428,6 +481,16 @@ class EnsembleIntentModel(IntentModel):
         self.load_members()
         if saved_labels and saved_labels != self.labels:
             self.labels = saved_labels
+
+
+BIENCODER_TRAIN_EMB = "biencoder_train_emb.npy"
+
+
+def biencoder_train_cache(cfg: dict[str, Any]) -> Path:
+    """Cache of the fine-tuned bi-encoder embeddings of the TRAIN intent utterances (OOS similarity)."""
+    from chatbot.config import get_path
+
+    return get_path("models", cfg) / BIENCODER_TRAIN_EMB
 
 
 def _wrap_single(name: str, base: EnsembleIntentModel, cfg: dict[str, Any]) -> EnsembleIntentModel:

@@ -31,7 +31,9 @@ SEMANTIC — knowledge-based
 SEMANTIC — embedding-based
 * ``w2v``     — cosine of TF-IDF-weighted mean word2vec vectors (domain
   skip-gram, :mod:`chatbot.representation.sentence_vectors`), clipped at 0.
-* ``sbert``   — cosine of Sentence-BERT embeddings (all-MiniLM-L6-v2), clipped at 0.
+* ``sbert``   — cosine of Sentence-BERT embeddings (all-MiniLM-L6-v2), clipped at 0;
+  on the GPU profile the fine-tuned MPNet bi-encoder of P-G3 (``similarity.gpu_embedding``).
+  The CPU baseline steps (``kb_index``, ``similarity``) always use MiniLM.
 
 Tokens come from the project :class:`~chatbot.preprocessing.preprocessor.Preprocessor`
 (lemmas minus stopwords = ``content_tokens``; POS from §7.3), so the TF-IDF
@@ -335,7 +337,7 @@ class SimilarityScorer:
 
     def __init__(self, cfg: dict[str, Any] | None = None, resources: SimilarityResources | None = None,
                  preprocessor: Any = None, sbert: Any = "auto", kv: Any = "auto",
-                 weights: dict[str, float] | None = None) -> None:
+                 weights: dict[str, float] | None = None, embedding: str = "auto") -> None:
         if cfg is None:
             from chatbot.config import load_config
 
@@ -346,6 +348,7 @@ class SimilarityScorer:
         self._pre = preprocessor
         self._sbert = sbert
         self._kv = kv
+        self.embedding = embedding             # "auto" (GPU profile -> bi-encoder), "sbert" or "biencoder"
         self.config_weights = normalize_weights(sc.get("weights", {f: 1.0 for f in FEATURES}))
         self.weights = normalize_weights(weights) if weights is not None else dict(self.config_weights)
         self.learned = False
@@ -386,11 +389,25 @@ class SimilarityScorer:
 
     @property
     def sbert(self) -> Any:
-        if self._sbert == "auto":
-            from chatbot.representation.sentence_vectors import SBERTEncoder
+        """The sentence encoder of the embedding measure (loaded once), or None (feature = 0).
 
-            enc = SBERTEncoder(cfg=self.cfg)
-            self._sbert = enc if enc.load() else None
+        ``embedding="auto"`` uses the fine-tuned bi-encoder on the GPU profile when
+        ``similarity.gpu_embedding`` is ``"biencoder"`` (spec §18.7), else MiniLM SBERT.
+        """
+        if self._sbert == "auto":
+            enc: Any = None
+            want = self.embedding == "biencoder" or (
+                self.embedding == "auto" and self.cfg.get("similarity", {}).get("gpu_embedding", "sbert") == "biencoder")
+            if want:
+                from chatbot.qa.biencoder import gpu_biencoder
+
+                enc = gpu_biencoder(self.cfg, "similarity.gpu_embedding")
+            if enc is None:
+                from chatbot.representation.sentence_vectors import SBERTEncoder
+
+                sb = SBERTEncoder(cfg=self.cfg)
+                enc = sb if sb.load() else None
+            self._sbert = enc
         return self._sbert
 
     @property

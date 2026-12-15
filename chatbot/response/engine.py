@@ -21,7 +21,9 @@ substitution, length control and light personalization. Spec §7.13 ``engine.py`
 * :meth:`ResponseEngine.personalize` — the customer's first name, at most once
   every 3 bot turns (the caller passes the turn counters).
 * :meth:`ResponseEngine.respond` — retrieval (:mod:`retriever`) + all of the
-  above; None when the intent has no Bitext responses.
+  above; None when the intent has no Bitext responses. On the GPU profile the
+  retriever compares messages with the fine-tuned bi-encoder (P-G3) instead of
+  TF-IDF (``response.gpu_use_biencoder``).
 """
 
 from __future__ import annotations
@@ -117,7 +119,25 @@ class ResponseEngine:
             except Exception as exc:  # noqa: BLE001
                 logger.warning("Response retriever unavailable (%s): template replies only", exc)
                 self._retriever = None
+            if self._retriever is not None and self.cfg.get("response", {}).get("gpu_use_biencoder", True):
+                self._attach_biencoder(self._retriever)
         return self._retriever
+
+    def _attach_biencoder(self, retriever: Any) -> None:
+        """GPU profile: similarity by the fine-tuned bi-encoder instead of TF-IDF (spec §7.13 / §18.7)."""
+        from chatbot.config import get_path
+        from chatbot.qa.biencoder import gpu_biencoder
+        from chatbot.response.retriever import BIENCODER_CACHE
+
+        bi = gpu_biencoder(self.cfg, "response.gpu_use_biencoder")
+        if bi is None:
+            return
+        try:
+            retriever.attach_encoder(bi, get_path("models", self.cfg) / BIENCODER_CACHE)
+            logger.info("Response retriever uses the fine-tuned bi-encoder")
+        except Exception as exc:  # noqa: BLE001 - keep TF-IDF (R6)
+            logger.warning("Bi-encoder response retrieval unavailable (%s); TF-IDF", exc)
+            retriever.encoder, retriever.embeddings = None, None
 
     # --- templates ---------------------------------------------------------------------------------
     def fill_markers(self, template: str, ctx: Mapping[str, Any]) -> str:

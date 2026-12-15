@@ -22,6 +22,7 @@ the 30 ``heldout`` questions are the reported test set.
 from __future__ import annotations
 
 import random
+import re
 from typing import Any, Sequence
 
 import numpy as np
@@ -34,6 +35,24 @@ def load_kb_eval(cfg: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     from chatbot.utils.io import read_json
 
     return list(read_json(get_path("eval", cfg) / "kb_qa_eval.json")["questions"])
+
+
+def _norm_question(text: str) -> str:
+    return " ".join(re.sub(r"[^\w\s]", " ", str(text).lower()).split())
+
+
+def assert_no_eval_questions(questions: Sequence[dict[str, Any]], cfg: dict[str, Any] | None = None,
+                             what: str = "training / tuning") -> None:
+    """Refuse any question of ``data/eval/kb_qa_eval.json`` in ``questions`` (normalized-text match).
+
+    The evaluation questions are never used to train, select or tune a model (spec §6.7); the only
+    exception is the CPU similarity-weight fit on the 50 ``fit`` questions (spec §7.7), which does not
+    call this guard.
+    """
+    eval_texts = {_norm_question(q["question"]) for q in load_kb_eval(cfg)}
+    leaked = [q["question"] for q in questions if _norm_question(q["question"]) in eval_texts]
+    if leaked:
+        raise ValueError(f"{len(leaked)} evaluation question(s) in the {what} data, e.g. {leaked[0]!r}")
 
 
 def split_questions(questions: Sequence[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -275,16 +294,19 @@ def evaluate_kb_qa_gpu(kbqa: Any, questions: Sequence[dict[str, Any]]) -> dict[s
     for q, rank in zip(questions, ranks):
         ans = kbqa.answer(q["question"])
         text = ans.answer_only if ans else ""
-        rows.append({"id": q["id"], "split": q.get("split"), "question": q["question"], "rank": rank,
+        gold = q.get("answer_sentence", "")
+        passage = ans.passage_ids[0] if ans and ans.passage_ids else None
+        rows.append({"id": q.get("id"), "split": q.get("split"), "question": q["question"], "rank": rank,
                      "method": ans.method if ans else None, "span": ans.span if ans else None,
-                     "answer_passage": ans.passage_ids[0] if ans and ans.passage_ids else None,
-                     "sentence_correct": any(_same_sentence(s, q["answer_sentence"]) for s in (ans.sentences if ans else [])),
-                     "exact_match": exact_match(text, q["answer_sentence"]),
-                     "token_f1": round(token_f1(text, q["answer_sentence"]), 4),
-                     "rouge_l": round(rouge_l(text, q["answer_sentence"]), 4), "score": ans.score if ans else None})
+                     "answer_passage": passage, "passage_correct": passage == q["paragraph_id"],
+                     "sentence_correct": bool(gold) and any(_same_sentence(s, gold) for s in (ans.sentences if ans else [])),
+                     "exact_match": exact_match(text, gold) if gold else 0.0,
+                     "token_f1": round(token_f1(text, gold), 4) if gold else 0.0,
+                     "rouge_l": round(rouge_l(text, gold), 4) if gold else 0.0, "score": ans.score if ans else None})
     n = max(1, len(rows))
     mean = lambda k: round(float(np.mean([r[k] for r in rows])) if rows else 0.0, 4)   # noqa: E731
     metrics = {**retrieval_metrics(ranks), "sentence_accuracy": round(sum(r["sentence_correct"] for r in rows) / n, 4),
+               "passage_accuracy": round(sum(r["passage_correct"] for r in rows) / n, 4),
                "exact_match": mean("exact_match"), "token_f1": mean("token_f1"), "rouge_l": mean("rouge_l"),
                "reader_rate": round(sum(r["method"] == "reader" for r in rows) / n, 4),
                "answered_rate": round(sum(r["method"] is not None for r in rows) / n, 4), "n": len(rows)}

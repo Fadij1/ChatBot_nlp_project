@@ -114,7 +114,12 @@ class KBQA:
             cfg = load_config()
         self.cfg = cfg
         self.params = {**DEFAULTS, **cfg.get("kb_qa", {})}
-        self.index = index if index is not None else KBIndex(cfg)
+        if index is None:
+            from chatbot.similarity.text_similarity import SimilarityScorer
+
+            # the CPU pipeline is the P6 baseline (MiniLM); the GPU pipeline uses the bi-encoder (spec §18.7)
+            index = KBIndex(cfg, scorer=SimilarityScorer.load(cfg, embedding="sbert" if mode == "cpu" else "auto"))
+        self.index = index
         self.scorer = self.index.scorer
         self.reranker = reranker
         self.reader = reader
@@ -144,6 +149,8 @@ class KBQA:
             from chatbot.qa.reranker import Reranker
 
             if self.index.biencoder is None:
+                if biencoder is None and isinstance(self.scorer._sbert, BiEncoder):
+                    biencoder = self.scorer._sbert       # one MPNet in memory for retrieval and the similarity feature
                 self.index.attach_dense(biencoder if biencoder is not None else BiEncoder.load(self.cfg))
             self.reranker = self.reranker if self.reranker is not None else Reranker.load(self.cfg)
             self.reader = self.reader if self.reader is not None else SpanReader(self.cfg)
@@ -312,15 +319,23 @@ def tune_kb_retrieval(kbqa: KBQA, questions: list[dict[str, Any]], w_grid: Seque
 
 def tune_reader_threshold(kbqa: KBQA, questions: list[dict[str, Any]],
                           grid: Sequence[float]) -> tuple[float, list[dict[str, Any]]]:
-    """Reader ``min_span_score`` with the best exact-sentence accuracy (then token-F1); ties -> the larger threshold."""
+    """Reader ``min_span_score`` by answer quality on ``questions``; ties -> the larger threshold.
+
+    With gold answer sentences: exact-sentence accuracy, then token-F1. Without them (the KB training
+    hold-out has only paragraph ids): the share of answers taken from the gold paragraph.
+    """
     from chatbot.evaluation.eval_qa import evaluate_kb_qa_gpu
 
+    has_sentences = all(q.get("answer_sentence") for q in questions)
     rows = []
     for t in grid:
         kbqa.reader.hp["min_span_score"] = float(t)
         m = evaluate_kb_qa_gpu(kbqa, questions)["metrics"]
-        rows.append({"min_span_score": float(t), **{k: m[k] for k in ("sentence_accuracy", "token_f1", "exact_match",
-                                                                         "reader_rate", "answered_rate")}})
-    best = max(rows, key=lambda r: (r["sentence_accuracy"], r["token_f1"], r["min_span_score"]))
+        rows.append({"min_span_score": float(t), **{k: m[k] for k in ("passage_accuracy", "sentence_accuracy", "token_f1",
+                                                                         "exact_match", "reader_rate", "answered_rate")}})
+    if has_sentences:
+        best = max(rows, key=lambda r: (r["sentence_accuracy"], r["token_f1"], r["min_span_score"]))
+    else:
+        best = max(rows, key=lambda r: (r["passage_accuracy"], r["answered_rate"], r["min_span_score"]))
     kbqa.reader.hp["min_span_score"] = best["min_span_score"]
     return best["min_span_score"], rows

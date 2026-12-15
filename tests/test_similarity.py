@@ -204,3 +204,31 @@ def test_weighted_combination_manual_example(scorer: SimilarityScorer) -> None:
     s.weights = {"char": 0.05, "term": 0.05, "tfidf": 0.05, "lsa": 0.05, "wordnet": 0.80, "w2v": 0.0, "sbert": 0.0}
     feats = np.array([[1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0]])
     assert float(s.combine(feats)[0]) == pytest.approx(0.20)
+
+
+def test_embedding_measure_uses_biencoder_only_when_asked(monkeypatch) -> None:
+    import chatbot.qa.biencoder as be
+    import chatbot.representation.sentence_vectors as sv
+
+    class Stub:
+        def encode(self, texts):
+            return np.ones((len(texts), 2), dtype=np.float32) / np.sqrt(2)
+
+    class FakeSBERT:
+        def __init__(self, cfg=None):
+            pass
+
+        def load(self):
+            return True
+
+    calls: list[str] = []
+    stub = Stub()
+    monkeypatch.setattr(be, "gpu_biencoder", lambda cfg, setting="": calls.append(setting) or stub)
+    monkeypatch.setattr(sv, "SBERTEncoder", FakeSBERT)
+    cfg = copy.deepcopy(load_config())
+    cfg["similarity"]["gpu_embedding"] = "biencoder"
+    assert SimilarityScorer(cfg, kv=None).sbert is stub                                    # GPU profile, auto
+    assert isinstance(SimilarityScorer(cfg, kv=None, embedding="sbert").sbert, FakeSBERT)  # CPU baseline steps
+    cfg["similarity"]["gpu_embedding"] = "sbert"
+    assert isinstance(SimilarityScorer(cfg, kv=None).sbert, FakeSBERT)
+    assert calls == ["similarity.gpu_embedding"]

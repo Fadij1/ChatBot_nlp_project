@@ -14,8 +14,8 @@ bi-encoder but needs one forward pass per pair, so it only re-orders the top
 * Score fusion (``fusion_alpha`` = alpha): the top candidates are ordered by
   ``alpha * sigmoid(logit) + (1 - alpha) * minmax(first-stage score)``. alpha = 1
   is the spec's plain re-ranking; with the fine-tuned models the cross-encoder
-  alone re-ordered a good first-stage ranking for the worse on the development
-  questions (MRR 0.90 -> 0.82), while an equal mix gave 0.93 (DECISIONS D-055).
+  alone can re-order a good first-stage ranking for the worse, so alpha is
+  tuned on the KB training hold-out (DECISIONS D-055).
   :func:`load_tuned` reads the alpha and the hybrid weight chosen by
   ``train_all.py --only kb_tune``.
 * :func:`reranker_examples` / :func:`finetune_reranker` — with
@@ -44,8 +44,7 @@ META_FILE = "reranker_meta.json"
 TUNED_FILE = "kb_retrieval_tuned.json"
 DEFAULTS: dict[str, Any] = {"model": "cross-encoder/ms-marco-MiniLM-L6-v2", "finetune": True, "epochs": 2, "lr": 2e-5,
                             "batch_size": 16, "rerank_top_n": 20, "keep_top_k": 3, "n_hard_negatives": 3,
-                            "max_length": 256, "warmup_ratio": 0.1, "fusion_alpha": 1.0,
-                            "tune_on": "dev"}
+                            "max_length": 256, "warmup_ratio": 0.1, "fusion_alpha": 1.0}
 
 
 def hyper_parameters(cfg: dict[str, Any]) -> dict[str, Any]:

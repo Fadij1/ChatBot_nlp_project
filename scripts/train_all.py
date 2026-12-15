@@ -61,7 +61,7 @@ GPU profile (spec §18; skipped on the CPU profile or without CUDA):
    15.  reranker          fine-tune the MiniLM cross-encoder on KB TRAIN questions (kept
                           only if the hold-out improves) -> models/reranker/
         kb_tune           hybrid weight, re-ranker fusion alpha and reader threshold
-                          tuned on the 50 dev ('fit') questions -> models/kb_retrieval_tuned.json
+                          tuned on the KB training hold-out -> models/kb_retrieval_tuned.json
         kb_qa_gpu         E5 (GPU): ablation TF-IDF | zero-shot MPNet | fine-tuned MPNet
                           | hybrid | hybrid + re-ranker, SQuAD2 reader answers ->
                           reports/kb_qa_eval_gpu.json, reports/retrieval_ablation.csv
@@ -708,7 +708,7 @@ def step_kb_index(cfg: dict[str, Any]) -> dict[str, Any]:
     from chatbot.qa.kb_index import SBERT_CACHE, KBIndex
     from chatbot.similarity.text_similarity import RESOURCES_FILE, SimilarityResources, SimilarityScorer
 
-    scorer = SimilarityScorer(cfg)
+    scorer = SimilarityScorer(cfg, embedding="sbert")          # CPU baseline: MiniLM
     docs = load_kb(get_path("kb", cfg))
     kb_texts = [p.text for p in all_paragraphs(docs).values()]
     kb_questions = [q["question"] for q in read_json(get_path("kb", cfg) / "kb_train_questions.json")["questions"]]
@@ -748,7 +748,7 @@ def step_similarity(cfg: dict[str, Any]) -> dict[str, Any]:
     from chatbot.qa.kb_qa import KBQA
     from chatbot.similarity.text_similarity import FEATURES, WEIGHTS_FILE, SimilarityScorer
 
-    scorer = SimilarityScorer.load(cfg)
+    scorer = SimilarityScorer.load(cfg, embedding="sbert")     # CPU baseline: MiniLM
     scorer.weights, scorer.learned = dict(scorer.config_weights), False      # learn from scratch
     passages = {pid: p.text for pid, p in all_paragraphs(load_kb(get_path("kb", cfg))).items()}
     questions = load_kb_eval(cfg)
@@ -836,7 +836,7 @@ def step_biencoder(cfg: dict[str, Any]) -> dict[str, Any]:
     passages, train_qs, holdout = _kb_retrieval_setup(cfg)
     data = build_training_data(cfg, train_qs, passages)
     print("  training examples: " + ", ".join(f"{k} {len(v):,}" for k, v in data.items())
-          + f"; selection: {len(holdout)} questions ({hyper_parameters(cfg).get('selection', 'kb_holdout')})")
+          + f"; hold-out {len(holdout)} KB training questions")
     info = finetune_biencoder(cfg, data, holdout, passages)
     print(f"  hold-out MRR@10 {info['holdout_before']['mrr@10']:.4f} (zero-shot) -> {info['holdout_after']['mrr@10']:.4f} "
           f"(fine-tuned); {info['global_steps']} steps, {info['train_time_sec']:.0f}s, peak {info['peak_vram_gb']:.2f} GB")
@@ -868,6 +868,9 @@ def step_reranker(cfg: dict[str, Any]) -> dict[str, Any]:
     passages, train_qs, holdout = _kb_retrieval_setup(cfg)
     index = _dense_index(cfg)
     top_n = int(hp["rerank_top_n"])
+    from chatbot.evaluation.eval_qa import assert_no_eval_questions
+
+    assert_no_eval_questions(holdout, cfg, "re-ranker selection")
     examples = reranker_examples(train_qs, passages, lambda q: [r.passage_id for r in index.hybrid(q, top_n)],
                                  int(hp["n_hard_negatives"]))
     info = finetune_reranker(cfg, examples, holdout, lambda q: index.hybrid(q, top_n))
@@ -881,23 +884,18 @@ def step_reranker(cfg: dict[str, Any]) -> dict[str, Any]:
 
 
 def step_kb_tune(cfg: dict[str, Any]) -> dict[str, Any]:
-    """Tune the hybrid weight, the re-ranker fusion alpha and the reader threshold on the selection questions
-    (``gpu.reranker.tune_on``: ``dev`` = the 50 'fit' evaluation questions; never the 'heldout' test questions)."""
-    from chatbot.evaluation.eval_qa import load_kb_eval, split_questions
+    """Tune the hybrid weight, the re-ranker fusion alpha and the reader threshold on the hold-out of the KB
+    training questions (spec §18.7); evaluation questions are refused."""
+    from chatbot.evaluation.eval_qa import assert_no_eval_questions
     from chatbot.qa.biencoder import hyper_parameters as be_hp
-    from chatbot.qa.biencoder import load_kb_train_questions, split_kb_questions
     from chatbot.qa.kb_qa import KBQA, tune_kb_retrieval, tune_reader_threshold
-    from chatbot.qa.reranker import TUNED_FILE, hyper_parameters
+    from chatbot.qa.reranker import TUNED_FILE
 
     reason = _gpu_skip_reason(cfg)
     if reason:
         return _skipped(reason)
-    hp = hyper_parameters(cfg)
-    if hp.get("tune_on", "dev") == "dev":
-        questions, _ = split_questions(load_kb_eval(cfg))
-    else:
-        _, questions = split_kb_questions(load_kb_train_questions(cfg), float(be_hp(cfg)["holdout_frac"]),
-                                          int(cfg.get("seed", 42)))
+    _, _, questions = _kb_retrieval_setup(cfg)
+    assert_no_eval_questions(questions, cfg, "kb_tune")
     tuned_path = get_path("models", cfg) / TUNED_FILE
     tuned_path.unlink(missing_ok=True)                 # tune from the config defaults, not from an older tuning
     kbqa = KBQA(cfg, mode="gpu")
@@ -908,19 +906,16 @@ def step_kb_tune(cfg: dict[str, Any]) -> dict[str, Any]:
     best, rows = tune_kb_retrieval(kbqa, questions, w_grid, alpha_grid, float(be_hp(cfg)["hybrid_weight_dense"]))
     kbqa.index.hybrid_weight, kbqa.fusion_alpha = best["hybrid_weight"], best["fusion_alpha"]
     plain = next(r for r in rows if r["hybrid_weight"] == best["hybrid_weight"] and r["fusion_alpha"] == 1.0)
-    print(f"  retrieval on {len(questions)} {hp.get('tune_on', 'dev')} questions: w = {best['hybrid_weight']:g}, "
+    print(f"  retrieval on {len(questions)} KB hold-out questions: w = {best['hybrid_weight']:g}, "
           f"alpha = {best['fusion_alpha']:g} -> P@1 {best['precision_at_1']:.3f}  R@3 {best['recall_at_3']:.3f}  "
           f"MRR {best['mrr']:.3f} (plain re-ranking at that w: MRR {plain['mrr']:.3f})")
-    threshold, reader_rows = (None, [])
-    if all("answer_sentence" in q for q in questions):
-        threshold, reader_rows = tune_reader_threshold(kbqa, questions, [0.0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4])
-        r = next(x for x in reader_rows if x["min_span_score"] == threshold)
-        print(f"  reader min_span_score = {threshold:g}: sentence acc {r['sentence_accuracy']:.3f}, token-F1 "
-              f"{r['token_f1']:.3f}, reader used for {r['reader_rate']:.0%} of the answers")
-    out = {"hybrid_weight": best["hybrid_weight"], "fusion_alpha": best["fusion_alpha"], "tuned_on": hp.get("tune_on", "dev"),
+    threshold, reader_rows = tune_reader_threshold(kbqa, questions, [0.0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4])
+    r = next(x for x in reader_rows if x["min_span_score"] == threshold)
+    print(f"  reader min_span_score = {threshold:g}: answer from the gold paragraph {r['passage_accuracy']:.3f}, "
+          f"reader used for {r['reader_rate']:.0%} of the answers")
+    out = {"hybrid_weight": best["hybrid_weight"], "fusion_alpha": best["fusion_alpha"], "tuned_on": "kb_holdout",
            "n_questions": len(questions), "retrieval": best, "retrieval_grid": rows, "reader_grid": reader_rows}
-    if threshold is not None:
-        out["min_span_score"] = threshold
+    out["min_span_score"] = threshold
     write_json(tuned_path, out)
     return {"files": [TUNED_FILE], "metric": {k: v for k, v in out.items() if not k.endswith("grid")}}
 

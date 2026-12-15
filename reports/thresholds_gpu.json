@@ -1,7 +1,7 @@
 {
   "oos_confidence_threshold": 0.45,
   "oos_similarity_threshold": 0.35,
-  "similarity_kind": "sbert",
+  "similarity_kind": "biencoder",
   "tfidf_fallback": {
     "confidence": 0.35,
     "similarity": 0.35

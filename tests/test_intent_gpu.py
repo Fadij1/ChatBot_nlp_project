@@ -361,3 +361,28 @@ def test_gpu_production_classifier_on_real_messages() -> None:
     preds = clf.predict_intents([pre.process(t) for t in cases])
     got = {t: p.intent for t, p in zip(cases, preds)}
     assert sum(got[t] == want for t, want in cases.items()) >= 6, got
+
+
+def test_gpu_ensemble_oos_similarity_with_biencoder(cfg: dict, train: IntentData, monkeypatch) -> None:
+    """intent.gpu_oos_similarity = biencoder: the similarity test embeds with the (stub) bi-encoder, not MiniLM."""
+
+    class StubBi:
+        def encode(self, texts):
+            vecs = np.array([[float("cancel" in t), float("refund" in t) + float("money" in t),
+                              float("track" in t) + float("where" in t) + float("status" in t), float("joke" in t), 0.1]
+                             for t in texts], dtype=np.float32)
+            return vecs / np.linalg.norm(vecs, axis=1, keepdims=True)
+
+    c = copy.deepcopy(cfg)
+    c["intent"]["gpu_oos_similarity"] = "biencoder"
+    ens = EnsembleIntentModel(name=GPU_ENSEMBLE, cfg=c, member_names=[])
+    assert ens._wants_biencoder()
+    monkeypatch.setattr(EnsembleIntentModel, "_biencoder", lambda self: StubBi())
+    texts = [p.text_for_neural for p in train.pre]
+    ens.sim.fit(train, StubBi().encode(texts))
+    ens.sim.encoder = "biencoder"
+    assert ens.sim.kind == "biencoder" and ens._embeddings(train.pre[:2]) is None     # no MiniLM needed
+    sims, kind = ens.max_similarity([FakePre.of("cancel my order 123456"), FakePre.of("tell me a joke")], None)
+    assert kind == "biencoder" and sims[0] == pytest.approx(1.0, abs=1e-5) and sims[1] < sims[0]
+    single = EnsembleIntentModel(name="ensemble", cfg=c, member_names=[])
+    assert not single._wants_biencoder()                                             # only the GPU ensemble
