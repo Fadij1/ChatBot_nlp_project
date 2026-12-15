@@ -116,7 +116,7 @@ Every hyper-parameter and threshold is read from `config/config.json`. Nothing i
 | `intent.distilbert` | Optional DistilBERT fine-tune (CPU profile only, off by default): `model`, epochs, lr, batch, `max_len`, `train_subset`, `predict_batch_size`. When enabled, it is skipped without CUDA unless `train_all.py --force-distilbert` is given. The flag also trains it when disabled. |
 | `intent.gpu_production_model` / `gpu_ensemble_members` | GPU-profile production model (`ensemble_gpu`, or a single GPU model) and the ensemble's members with their start weights (`roberta` stands for the better of RoBERTa / DeBERTa). Used when the profile is gpu and CUDA is present; otherwise the CPU model is loaded. |
 | `intent.oos_confidence_threshold` / `oos_similarity_threshold` | Defaults of the out-of-scope rule (below both -> OOS); the tuned values are in `reports/thresholds.json` and `models/intent/ensemble/`. |
-| `intent.switch_intent_confidence` | Confidence needed to switch intent while collecting slots. |
+| `intent.switch_intent_confidence` | While the bot waits for a slot, a short message with a valid value becomes the `inform` pseudo-intent, unless the classifier is at least this sure of a different, non-meta intent than the active one. |
 | `slots.production_tagger` | CPU-profile tagger of the entity extractor: `bilstm` or `hmm`. |
 | `slots.gpu_production_tagger` | GPU-profile tagger: `auto` (the trained `bert` tagger or joint slot head with the better val entity-F1), `bert` (alias `transformer`) or `joint`. Without CUDA or a trained GPU tagger the extractor falls back to `production_tagger`. |
 | `slots.train_models` / `gpu_train_models` | Taggers the `slots` step trains (`hmm`, `bilstm`; `bilstm_gpu` only on the GPU profile). |
@@ -133,7 +133,7 @@ Every hyper-parameter and threshold is read from `config/config.json`. Nothing i
 | `escalation.max_consecutive_fallbacks` | Misunderstood turns in a row before handoff. |
 | `escalation.frustration_single_turn` / `frustration_two_turns` | Frustration thresholds (one turn / two turns in a row). |
 | `escalation.low_confidence_sensitive` / `sensitive_intents` | Below this confidence, sensitive intents get a clarifying question first. |
-| `response.max_sentences` | Trim retrieved responses to this many sentences. |
+| `response.max_sentences` | Trim retrieved responses to this many sentences (list lines count as one and a started list is finished). |
 | `response.randomize_templates` | Pick template variants with the seeded RNG. |
 | `handoff.summary_sentences` | Sentences in the extractive ticket summary. |
 | `handoff.poll_interval_sec` | How often the CLIs poll the message channel. |
@@ -143,6 +143,9 @@ Every hyper-parameter and threshold is read from `config/config.json`. Nothing i
 | `gpu.bigru` | GPU BiGRU (`bigru_gpu`): overrides of `intent.rnn` (300-d, 2 × 256, batch 128, 25 epochs), `w2v_vectors` (`sg_gpu` = the 300-d skip-gram), `calibrate` (temperature on val). |
 | `gpu.intent_roberta` / `gpu.intent_deberta` | Transformer intent classifiers: `lr_grid` (LR search on the first seed), epochs, patience, warmup, weight decay, label smoothing, `augment_prob` / `augment_p_word` (typo + casing noise on train rows), `max_len_percentile` (max_len = p99 of train token lengths, multiple of 8, ≤ 128), `predict_batch_size`; DeBERTa: `enabled`, `precision` (bf16 only). |
 | `gpu.slots_bert` / `gpu.joint` | BERT slot tagger (`model`, `max_len`, `lr_grid`, epochs, patience, `dynamic_refill` of slot values, `augment_p_word` typo rate on `O` tokens) and the joint intent+slot model (`encoder`, `max_len`, lr, epochs, patience, `slot_loss_weight`, dropout, `class_weights` of the intent loss, `dynamic_refill`, `augment_prob` of the intent rows). |
+| `gpu.biencoder` | MPNet bi-encoder fine-tune (`model`, `max_seq_length`, batch, epochs, lr, warmup, `n_paraphrase_pairs`, `n_instr_response_pairs`, `use_hard_negatives`), `kb_repeat` (repeat the KB pairs per epoch), `kb_negatives` (`same_doc` or `mined` with the current model) / `kb_n_negatives`, `selection` (`kb_holdout` or `dev`), `holdout_frac`, `eval_steps`, `hybrid_weight_dense` (default dense weight of the hybrid search). |
+| `gpu.reranker` | Cross-encoder re-ranker (`model`, `finetune`, epochs, lr, batch, `n_hard_negatives`, `max_length`), `rerank_top_n` / `keep_top_k`, `fusion_alpha` (1 = plain re-ranking, < 1 mixes in the first-stage score), `tune_on` (questions `kb_tune` tunes on: `dev`). |
+| `gpu.reader` | SQuAD 2.0 span reader (`model`, `max_seq_len`, `doc_stride`, `max_answer_len`, `min_span_score`, `top_k_passages`). |
 | `gpu.biencoder` / `gpu.reranker` / `gpu.reader` | Fine-tuned retrieval stack for KB QA. |
 | `gpu.generator` | FLAN-T5 response generator plus its guardrail thresholds. |
 | `gpu.sentiment` / `gpu.summarizer` | GPU sentiment model and DistilBART abstractive summarizer. |
@@ -183,6 +186,7 @@ python scripts/train_all.py --only intent ensemble --force-distilbert   # also f
 python scripts/train_all.py --only kb_index similarity       # KB QA: TF-IDF/LSA + SBERT cache, weights, E4/E5
 python scripts/train_all.py --profile gpu --only intent_bigru_gpu intent_roberta joint ensemble_gpu
 python scripts/train_all.py --profile gpu --only slots_bert  # BERT slot tagger (LR search + 3 seeds)
+python scripts/train_all.py --profile gpu --only biencoder reranker kb_tune kb_qa_gpu   # GPU KB retrieval (P-G3)
 python scripts/train_all.py --profile gpu --only intent_roberta --seeds 1   # quick: seed 42 only (still the LR search)
 python scripts/train_all.py --profile gpu --max-quality                  # also DeBERTa-v3-base
 ```
@@ -198,11 +202,16 @@ python scripts/train_all.py --profile gpu --max-quality                  # also 
 | `slots` | BIO slot taggers: the from-scratch HMM (Viterbi, forward-backward confidences) and the BiLSTM (word + shape embeddings), plus `bilstm_gpu` on the GPU profile → `models/slots/<name>/`; E3 entity P/R/F1 per slot type on val and `slots_test` for every trained tagger (BERT and the joint slot head too) → `reports/slot_models.csv`, `reports/slot_comparison.csv`, `reports/slots_eval.json` |
 | `kb_index` | TF-IDF + LSA (k = 150) fitted on the KB passages, the KB training questions and the TRAIN utterances; SBERT embeddings of the 74 KB passages → `models/similarity_resources.pkl`, `models/kb_sbert.npy` |
 | `similarity` | Similarity weights learned on the 50 `fit` KB questions → `models/similarity_weights.json`; E4 (Pearson / MAE / QWK + ablation) and E5 (P@1, R@3, MRR, sentence accuracy, ROUGE-L) on the 30 held-out questions → `reports/similarity_eval.json`, `reports/similarity_ablation.csv`, `reports/kb_qa_eval.json` |
+| `response` | Response retriever: TF-IDF over the 19,198 TRAIN Bitext (instruction, response) pairs of 27 intents → `models/response_retriever.pkl` |
 | `intent_bigru_gpu` | GPU profile: BiGRU with `gpu.bigru` (300-d skip-gram init, 2 × 256), 3 seeds, temperature → `models/intent/bigru_gpu/` |
 | `intent_roberta` | GPU profile: RoBERTa-base fine-tune (mask special tokens, typo/casing augmentation, weighted loss + label smoothing): LR search on seed 42, then seeds 1337 and 2026, temperature on val → `models/intent/roberta/` |
 | `intent_deberta` | Same recipe for DeBERTa-v3-base (bf16 only); only with `--max-quality` or `gpu.intent_deberta.enabled` → `models/intent/deberta/` |
 | `slots_bert` | GPU profile: BERT-base-cased token-classification slot tagger (first-sub-word label alignment, slot values re-drawn every epoch): LR search on seed 42, then seeds 1337 and 2026 → `models/slots/bert/`; refreshes the E3 comparison |
 | `joint` | GPU profile: joint intent + BIO slot model (BERT-base-cased, shared encoder, two heads), 3 seeds → `models/intent/joint/`; refreshes the E3 comparison |
+| `biencoder` | GPU profile: fine-tune all-mpnet-base-v2 (MNRL, paraphrase + instruction→response + KB question→paragraph triplets, KB pairs ×10 with mined hard negatives); best checkpoint on a hold-out of the KB training questions; hybrid weight → `models/biencoder/` |
+| `reranker` | GPU profile: fine-tune the MiniLM cross-encoder on the KB training questions (kept only if it beats the zero-shot model) → `models/reranker/` |
+| `kb_tune` | GPU profile: hybrid weight, re-ranker fusion alpha and reader threshold chosen on the 50 dev questions → `models/kb_retrieval_tuned.json` |
+| `kb_qa_gpu` | GPU profile: E5 ablation (TF-IDF, zero-shot / fine-tuned MPNet, hybrid, + re-ranker, fused) and reader answers on the 30 test questions (and all 80) → `reports/kb_qa_eval_gpu.json`, `reports/retrieval_ablation.csv` |
 | `ensemble_gpu` | Calibrated soft voting (RoBERTa or DeBERTa + `tfidf_svm` + `bigru_gpu`, start 0.6/0.2/0.2), weights and OOS thresholds re-tuned on val → `models/intent/ensemble_gpu/`, `reports/thresholds_gpu.json`, `reports/intent_eval_gpu.json`, `reports/intent_confusion_gpu.csv`, `reports/intent_errors.csv` |
 
 Every GPU run (LR search and seeds) is a row of `reports/gpu_training.csv` (E10: epochs, best epoch, time, peak VRAM, val metric, test metrics). Test scores are reported as mean ± std over the seeds; the kept checkpoint is the best-**val** seed.
@@ -320,6 +329,22 @@ Learned weights: sbert 0.38, tfidf 0.17, w2v 0.15, lsa 0.11, wordnet 0.10, term 
 
 **The E5 target (MRR ≥ 0.80) is not met by the CPU baseline: 0.771 on the held-out questions**, about two questions short (DECISIONS D-050). SBERT carries most of the ranking. The learned combination adds lexical evidence and gains about 0.03 MRR over SBERT alone, but the logistic regression learns from *random* negative passages (spec §7.7), an easier task than ranking the right passage against its close neighbours. The worst misses are questions whose honest answer is "we don't" ("Do you sell gaming consoles?", "Do you have a loyalty points program?"): they share almost nothing with the passage that answers them. P-G3 (fine-tuned MPNet bi-encoder, hybrid search and a cross-encoder re-ranker; target MRR ≥ 0.90) addresses exactly this. On E4, SBERT alone correlates better with the human relevance scores than any combination. The human scores are mostly 4–5 (25 of 30), so correlations on 30 pairs are noisy. A warm answer takes 65 ms on average (p95 96 ms); loading torch + SBERT takes ~5 s once.
 
+**GPU KB retrieval (P-G3, E5).** Fine-tuned MPNet bi-encoder → hybrid with TF-IDF → cross-encoder re-ranker fused with the first-stage score → SQuAD 2.0 span reader. Settings were chosen on the 50 dev ("fit") questions; the 30 held-out questions are the test set (`reports/kb_qa_eval_gpu.json`, `reports/retrieval_ablation.csv`):
+
+| Test set (30 questions) | P@1 | R@3 | MRR |
+|---|---|---|---|
+| TF-IDF | 0.467 | 0.767 | 0.595 |
+| MPNet zero-shot | 0.700 | 0.800 | 0.774 |
+| MPNet fine-tuned | 0.733 | 0.867 | 0.814 |
+| Hybrid (w = 0.9) | 0.733 | 0.933 | 0.825 |
+| Hybrid + re-ranker (spec: re-ranker order) | 0.767 | 0.867 | 0.820 |
+| **Hybrid + re-ranker, fused (alpha 0.3)** | **0.767** | **0.933** | **0.847** |
+| CPU system (P6) | 0.667 | 0.867 | 0.771 |
+
+Answers on the test set: exact-sentence accuracy 0.767 (CPU 0.667), exact match 0.533, token-F1 0.718, ROUGE-L 0.714, every question answered. On the dev set the same system reaches MRR 0.952 and R@3 0.98, and on all 80 questions MRR 0.913 / R@3 0.963.
+
+**The E5 GPU targets (MRR ≥ 0.90, R@3 ≥ 0.95) are not met on the test set: MRR 0.847, R@3 0.933** (28 of 30 in the top 3; 29 would pass). What helped: repeating the 201 KB pairs ×10 in the bi-encoder training (they were 0.4% of the batches), mined hard negatives, and **fusing** the re-ranker with the first-stage score: with a good fine-tuned bi-encoder, the cross-encoder alone made the ranking worse. The test set was scored three times, each time for a version already fixed on dev (0.804 → 0.847 → 0.847); tuning then stopped instead of iterating on the test score (DECISIONS D-055..D-057).
+
 ## How the transformer encoder works
 
 Course topic: Transformers. The `sbert_lr` and `distilbert` intent models, RoBERTa / DeBERTa and the joint intent + slot model of the GPU profile are BERT-style **encoders**. This is what happens inside one.
@@ -338,6 +363,15 @@ Course topic: Transformers. The `sbert_lr` and `distilbert` intent models, RoBER
 4. **Multi-head attention.** *h* heads (12 in these models) each run attention in their own *d_model / h*-dimensional subspace. Their outputs are concatenated and projected back to *d_model*, so different heads can track different relations (negation, the object of a verb, an entity placeholder).
 5. **The encoder layer.** Attention → residual connection + LayerNorm → a position-wise feed-forward network (two linear layers with a GELU, 4·d_model wide) → residual + LayerNorm. The layer is stacked N times: 6 in MiniLM and DistilBERT, 12 in RoBERTa-base. Unlike an RNN, every token is processed in parallel, which is what makes GPUs so effective here.
 6. **Why an encoder suits classification and tagging.** Classification reads a whole, already-written message, so every token may attend to both its left and right context (bidirectional). A decoder (as in GPT or the generator of P-G4) masks future tokens because it produces text one token at a time. A classifier needs no masked decoder. The sentence is summarized as one vector, either the `[CLS]` token's output (DistilBERT, fine-tuned with a linear softmax head) or the mean of all token outputs (Sentence-BERT, whose frozen 384-d vectors feed the logistic regression in `sbert_lr`). That vector goes to a softmax over the 35 intents. Fine-tuning updates all encoder weights for the task. In P4 the fine-tuned DistilBERT (0.9732 test macro-F1, 0.9487 noisy) and the much cheaper frozen SBERT + LR (0.9731 / 0.9391) are the two strongest single models. For **slot tagging** (P-G2) the same encoder keeps one output vector per sub-word instead of pooling them: a linear softmax over the BIO tags runs on every token (token classification). WordPiece can split one word into several pieces (`ORD-100234` → `OR ##D - 100 ##23 ##4`), so only the first piece of each word carries the word's training label (`word_ids()` alignment) and gives its prediction.
+
+## Responses, backend and the NLU facade (P7)
+
+- **NLU** (`chatbot/nlu/pipeline.py`): `NLU.load()` loads the pre-processor, the production intent classifier, the entity extractor and the sentiment analyzer once; `parse(text, expected_slot, active_intent)` returns intent, confidence, top-3, out-of-scope flag, entities, invalid values and sentiment. A short message (≤ 6 tokens) with a valid value for the slot the bot asked for becomes the `inform` pseudo-intent, unless the classifier is confident of a *different* non-meta intent. About 65 ms per message on the CPU with the transformer models, ~30 ms with `--no-transformers` (TF-IDF classifier, BiLSTM tagger, lexicon sentiment).
+- **Sentiment** (`chatbot/nlu/sentiment.py`): negative probability from DistilBERT SST-2 (lexicon fallback), plus lexicon hits, ALL-CAPS ratio and exclamation marks → frustration in [0, 1]. Replies with fewer than 3 words ("ORD-100234", "yes") are never negative. The binary CPU model also rates plain requests as negative (frustration ≈ 0.6, below the escalation thresholds); P-G4 switches to a 3-class model with a neutral class.
+- **Replies** (`chatbot/response/`): our own templates (2–3 variants for every question, validation error, confirmation and backend result; facts filled from `company_info.json`) and retrieval-based Bitext responses (the TRAIN response whose instruction is closest to the message, `{{Placeholders}}` filled from slots, company facts and fallbacks, trimmed to 6 sentences, personalised with the first name at most every 3 turns). **P7 acceptance:** no `{{` in 1,000 responses rendered for test instructions.
+- **Mock backend** (`chatbot/backend/mock_api.py`): order status, cancel, address change, default address, invoices, refunds, password reset and newsletter on the seeded fixtures in `data/mock_backend/`, with an ownership check (another customer's order answers "not found"). Writes go to `*.runtime.json` copies; the fixtures never change.
+
+**Why a mock backend?** NovaTech is a fictional company, so there is no real order system to call. The scripted evaluation dialogues (E8) need fixed, known orders, and tests must never cancel a real order or read real customer data. The dialogue manager only uses `call(action, **args)` and the result codes (`success`, `not_found`, `not_allowed`, `unknown_email`), so a client for a real API with the same interface could replace the mock without changing the bot.
 
 ## Running the bot
 

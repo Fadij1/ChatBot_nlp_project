@@ -191,3 +191,101 @@ def evaluate_kb_qa(kbqa: Any, questions: Sequence[dict[str, Any]]) -> dict[str, 
                "rouge_l_top_sentence": round(float(np.mean([r["rouge_l_top_sentence"] for r in rows])) if rows else 0.0, 4),
                "answered_rate": round(sum(r["answered"] for r in rows) / n, 4), "n": len(rows)}
     return {"metrics": metrics, "rows": rows}
+
+
+# --- E5, GPU profile (spec §9 E5 GPU, §18.7 ablation) ------------------------------------------------------
+
+def _squad_normalize(text: str) -> list[str]:
+    import re
+    import string
+
+    text = text.lower()
+    text = "".join(ch for ch in text if ch not in set(string.punctuation))
+    text = re.sub(r"\b(a|an|the)\b", " ", text)
+    return text.split()
+
+
+def exact_match(prediction: str, reference: str) -> float:
+    """SQuAD exact match (lower case, no punctuation / articles / extra spaces)."""
+    return float(_squad_normalize(prediction) == _squad_normalize(reference))
+
+
+def token_f1(prediction: str, reference: str) -> float:
+    """SQuAD token-level F1."""
+    from collections import Counter
+
+    pred, ref = _squad_normalize(prediction), _squad_normalize(reference)
+    if not pred or not ref:
+        return float(pred == ref)
+    common = sum((Counter(pred) & Counter(ref)).values())
+    if common == 0:
+        return 0.0
+    p, r = common / len(pred), common / len(ref)
+    return 2 * p * r / (p + r)
+
+
+def ranks_of(ranked_ids: Any, questions: Sequence[dict[str, Any]]) -> list[int | None]:
+    """1-based rank of each question's gold paragraph in ``ranked_ids(question)``."""
+    out: list[int | None] = []
+    for q in questions:
+        ids = list(ranked_ids(q["question"]))
+        out.append(ids.index(q["paragraph_id"]) + 1 if q["paragraph_id"] in ids else None)
+    return out
+
+
+def dense_ranker(encoder: Any, index: Any) -> Any:
+    """``question -> passage ids`` by cosine with ``encoder`` alone (e.g. zero-shot MPNet)."""
+    pids = list(index.passages)
+    emb = encoder.encode([index.passages[p].text for p in pids])
+
+    def rank(question: str) -> list[str]:
+        s = emb @ encoder.encode([question])[0]
+        return [pids[i] for i in sorted(range(len(pids)), key=lambda i: (-s[i], pids[i]))]
+
+    return rank
+
+
+def retrieval_ablation_gpu(kbqa: Any, questions: Sequence[dict[str, Any]], zero_shot: Any = None,
+                           cpu_kbqa: Any = None) -> list[dict[str, Any]]:
+    """E5 ablation: TF-IDF | zero-shot MPNet | fine-tuned MPNet | hybrid | hybrid + re-ranker (+ fused, + CPU system)."""
+    index = kbqa.index
+    pids = index.pids
+
+    def by_scores(fn: Any) -> Any:
+        return lambda q: [pids[i] for i in sorted(range(len(pids)), key=lambda i, s=fn(q): (-s[i], pids[i]))]
+
+    systems: list[tuple[str, Any]] = [("tfidf", by_scores(index.tfidf_scores))]
+    if zero_shot is not None:
+        systems.append(("mpnet zero-shot", dense_ranker(zero_shot, index)))
+    systems += [("mpnet fine-tuned", by_scores(index.dense_scores)),
+                (f"hybrid (w={index.hybrid_weight:g})", lambda q: [r.passage_id for r in index.hybrid(q)]),
+                ("hybrid + re-ranker", lambda q: kbqa.gpu_ranked_ids(q, alpha=1.0))]
+    alpha = float(getattr(kbqa, "fusion_alpha", 1.0))
+    if alpha != 1.0:
+        systems.append((f"hybrid + re-ranker, fused (alpha={alpha:g})", kbqa.gpu_ranked_ids))
+    if cpu_kbqa is not None:
+        systems.append(("CPU system (P6)", lambda q: cpu_kbqa.index.ranked_ids(q)))
+    return [{"system": name, **retrieval_metrics(ranks_of(fn, questions))} for name, fn in systems]
+
+
+def evaluate_kb_qa_gpu(kbqa: Any, questions: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """E5 for the GPU pipeline: retrieval after re-ranking + reader answer quality vs ``answer_sentence``."""
+    ranks = ranks_of(kbqa.gpu_ranked_ids, questions)
+    rows = []
+    for q, rank in zip(questions, ranks):
+        ans = kbqa.answer(q["question"])
+        text = ans.answer_only if ans else ""
+        rows.append({"id": q["id"], "split": q.get("split"), "question": q["question"], "rank": rank,
+                     "method": ans.method if ans else None, "span": ans.span if ans else None,
+                     "answer_passage": ans.passage_ids[0] if ans and ans.passage_ids else None,
+                     "sentence_correct": any(_same_sentence(s, q["answer_sentence"]) for s in (ans.sentences if ans else [])),
+                     "exact_match": exact_match(text, q["answer_sentence"]),
+                     "token_f1": round(token_f1(text, q["answer_sentence"]), 4),
+                     "rouge_l": round(rouge_l(text, q["answer_sentence"]), 4), "score": ans.score if ans else None})
+    n = max(1, len(rows))
+    mean = lambda k: round(float(np.mean([r[k] for r in rows])) if rows else 0.0, 4)   # noqa: E731
+    metrics = {**retrieval_metrics(ranks), "sentence_accuracy": round(sum(r["sentence_correct"] for r in rows) / n, 4),
+               "exact_match": mean("exact_match"), "token_f1": mean("token_f1"), "rouge_l": mean("rouge_l"),
+               "reader_rate": round(sum(r["method"] == "reader" for r in rows) / n, 4),
+               "answered_rate": round(sum(r["method"] is not None for r in rows) / n, 4), "n": len(rows)}
+    return {"metrics": metrics, "rows": rows}

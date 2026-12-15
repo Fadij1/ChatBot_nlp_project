@@ -38,6 +38,9 @@ Steps implemented so far (later phases add theirs to ``STEPS``):
                   reports/similarity_eval.json, reports/similarity_ablation.csv,
                   reports/kb_qa_eval.json
 
+  10. response    response retriever: TF-IDF over the TRAIN Bitext instructions, one
+                  response per (instruction) -> models/response_retriever.pkl
+
 GPU profile (spec §18; skipped on the CPU profile or without CUDA):
    G-M4 intent_bigru_gpu  BiGRU with gpu.bigru (300-d skip-gram init), seeds,
                           temperature -> models/intent/bigru_gpu/
@@ -51,6 +54,17 @@ GPU profile (spec §18; skipped on the CPU profile or without CUDA):
                           slot comparison (HMM vs BiLSTM vs BERT vs joint)
    13.  joint             joint intent + slot model (BERT-base-cased), seeds
                           -> models/intent/joint/ (+ refreshes the E3 comparison)
+   14.  biencoder         fine-tune all-mpnet-base-v2 (MNRL + hard negatives: paraphrase,
+                          instruction->response, KB question->paragraph), best checkpoint
+                          on a 20% hold-out of the KB training questions; hybrid dense
+                          weight tuned on that hold-out -> models/biencoder/
+   15.  reranker          fine-tune the MiniLM cross-encoder on KB TRAIN questions (kept
+                          only if the hold-out improves) -> models/reranker/
+        kb_tune           hybrid weight, re-ranker fusion alpha and reader threshold
+                          tuned on the 50 dev ('fit') questions -> models/kb_retrieval_tuned.json
+        kb_qa_gpu         E5 (GPU): ablation TF-IDF | zero-shot MPNet | fine-tuned MPNet
+                          | hybrid | hybrid + re-ranker, SQuAD2 reader answers ->
+                          reports/kb_qa_eval_gpu.json, reports/retrieval_ablation.csv
    17.  ensemble_gpu      calibrated soft voting (transformer + tfidf_svm +
                           bigru_gpu), weights + OOS thresholds re-tuned on val
                           -> models/intent/ensemble_gpu/, reports/thresholds_gpu.json,
@@ -777,6 +791,181 @@ def step_similarity(cfg: dict[str, Any]) -> dict[str, Any]:
             "e5_pass": passed}
 
 
+def step_response(cfg: dict[str, Any]) -> dict[str, Any]:
+    """Spec §8 step 10: the response retriever (TRAIN Bitext instruction -> response pairs)."""
+    from chatbot.response.retriever import RETRIEVER_FILE, ResponseRetriever, load_training_pairs
+
+    pairs = load_training_pairs(cfg)
+    retriever = ResponseRetriever().fit(pairs)
+    retriever.save(get_path("models", cfg) / RETRIEVER_FILE)
+    print(f"  {len(pairs):,} TRAIN (instruction, response) pairs for {len(retriever.by_intent)} intents "
+          f"-> models/{RETRIEVER_FILE}")
+    return {"files": [RETRIEVER_FILE], "metric": {"pairs": len(pairs), "intents": len(retriever.by_intent)}}
+
+
+# --- GPU retrieval: bi-encoder, re-ranker, E5 (P-G3, spec §18.7 / §18.8) ---------------------------------
+
+E5_GPU_TARGETS = {"mrr": 0.90, "recall_at_3": 0.95}
+
+
+def _kb_retrieval_setup(cfg: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]]]:
+    from chatbot.qa.biencoder import selection_split
+    from chatbot.qa.kb_docs import all_paragraphs, load_kb
+
+    passages = all_paragraphs(load_kb(get_path("kb", cfg)))
+    train_qs, holdout = selection_split(cfg)
+    return passages, train_qs, holdout
+
+
+def _dense_index(cfg: dict[str, Any]) -> Any:
+    from chatbot.qa.biencoder import BiEncoder
+    from chatbot.qa.kb_index import KBIndex
+
+    return KBIndex(cfg).attach_dense(BiEncoder.load(cfg))
+
+
+def step_biencoder(cfg: dict[str, Any]) -> dict[str, Any]:
+    """Spec §8 step 14: fine-tune MPNet (MNRL + hard negatives), then tune the hybrid dense weight on the hold-out."""
+    from chatbot.qa.biencoder import biencoder_dir, build_training_data, finetune_biencoder, hyper_parameters
+    from chatbot.qa.kb_index import HYBRID_FILE, tune_hybrid_weight
+    from chatbot.training.multiseed import log_gpu_training
+
+    reason = _gpu_skip_reason(cfg)
+    if reason:
+        return _skipped(reason)
+    passages, train_qs, holdout = _kb_retrieval_setup(cfg)
+    data = build_training_data(cfg, train_qs, passages)
+    print("  training examples: " + ", ".join(f"{k} {len(v):,}" for k, v in data.items())
+          + f"; selection: {len(holdout)} questions ({hyper_parameters(cfg).get('selection', 'kb_holdout')})")
+    info = finetune_biencoder(cfg, data, holdout, passages)
+    print(f"  hold-out MRR@10 {info['holdout_before']['mrr@10']:.4f} (zero-shot) -> {info['holdout_after']['mrr@10']:.4f} "
+          f"(fine-tuned); {info['global_steps']} steps, {info['train_time_sec']:.0f}s, peak {info['peak_vram_gb']:.2f} GB")
+    index = _dense_index(cfg)
+    default = float(hyper_parameters(cfg)["hybrid_weight_dense"])
+    w, table = tune_hybrid_weight(index, holdout, default)
+    write_json(biencoder_dir(cfg) / HYBRID_FILE, {"weight": w, "default": default, "holdout_questions": len(holdout),
+                                                  "grid": table})
+    print("  hybrid weight (hold-out MRR): " + "  ".join(f"{r['weight']:g}:{r['mrr']:.3f}" for r in table) + f"  -> w = {w:g}")
+    log_gpu_training({"model": "biencoder", "phase": "finetune", "seed": cfg.get("seed", 42),
+                      "lr": hyper_parameters(cfg)["lr"], "epochs_run": hyper_parameters(cfg)["epochs"],
+                      "train_time_sec": info["train_time_sec"], "peak_vram_gb": info["peak_vram_gb"],
+                      "val_metric": info["holdout_after"]["mrr@10"], "device": info["device"],
+                      "notes": f"hold-out MRR@10 zero-shot {info['holdout_before']['mrr@10']}; hybrid w={w}"})
+    return {"files": ["biencoder/", "../reports/gpu_training.csv"], "metric": {**info, "hybrid_weight": w}}
+
+
+def step_reranker(cfg: dict[str, Any]) -> dict[str, Any]:
+    """Spec §8 step 15: fine-tune the cross-encoder on KB TRAIN questions (kept only if the hold-out improves)."""
+    from chatbot.qa.reranker import finetune_reranker, hyper_parameters, reranker_examples
+    from chatbot.training.multiseed import log_gpu_training
+
+    reason = _gpu_skip_reason(cfg)
+    if reason:
+        return _skipped(reason)
+    hp = hyper_parameters(cfg)
+    if not hp.get("finetune", True):
+        return _skipped("gpu.reranker.finetune is false (zero-shot cross-encoder)")
+    passages, train_qs, holdout = _kb_retrieval_setup(cfg)
+    index = _dense_index(cfg)
+    top_n = int(hp["rerank_top_n"])
+    examples = reranker_examples(train_qs, passages, lambda q: [r.passage_id for r in index.hybrid(q, top_n)],
+                                 int(hp["n_hard_negatives"]))
+    info = finetune_reranker(cfg, examples, holdout, lambda q: index.hybrid(q, top_n))
+    print(f"  {len(examples):,} pairs; hold-out MRR after re-ranking {info['holdout_mrr_zero_shot']:.4f} (zero-shot) -> "
+          f"{info['holdout_mrr_fine_tuned']:.4f} (fine-tuned): keeping {info['kept']}; {info['train_time_sec']:.0f}s")
+    log_gpu_training({"model": "reranker", "phase": "finetune", "seed": cfg.get("seed", 42), "lr": hp["lr"],
+                      "epochs_run": hp["epochs"], "train_time_sec": info["train_time_sec"],
+                      "peak_vram_gb": info["peak_vram_gb"], "val_metric": info["holdout_mrr_fine_tuned"],
+                      "device": info["device"], "notes": f"zero-shot {info['holdout_mrr_zero_shot']}; kept {info['kept']}"})
+    return {"files": ["reranker/", "reranker_meta.json", "../reports/gpu_training.csv"], "metric": info}
+
+
+def step_kb_tune(cfg: dict[str, Any]) -> dict[str, Any]:
+    """Tune the hybrid weight, the re-ranker fusion alpha and the reader threshold on the selection questions
+    (``gpu.reranker.tune_on``: ``dev`` = the 50 'fit' evaluation questions; never the 'heldout' test questions)."""
+    from chatbot.evaluation.eval_qa import load_kb_eval, split_questions
+    from chatbot.qa.biencoder import hyper_parameters as be_hp
+    from chatbot.qa.biencoder import load_kb_train_questions, split_kb_questions
+    from chatbot.qa.kb_qa import KBQA, tune_kb_retrieval, tune_reader_threshold
+    from chatbot.qa.reranker import TUNED_FILE, hyper_parameters
+
+    reason = _gpu_skip_reason(cfg)
+    if reason:
+        return _skipped(reason)
+    hp = hyper_parameters(cfg)
+    if hp.get("tune_on", "dev") == "dev":
+        questions, _ = split_questions(load_kb_eval(cfg))
+    else:
+        _, questions = split_kb_questions(load_kb_train_questions(cfg), float(be_hp(cfg)["holdout_frac"]),
+                                          int(cfg.get("seed", 42)))
+    tuned_path = get_path("models", cfg) / TUNED_FILE
+    tuned_path.unlink(missing_ok=True)                 # tune from the config defaults, not from an older tuning
+    kbqa = KBQA(cfg, mode="gpu")
+    if kbqa.mode != "gpu":
+        raise RuntimeError("GPU KB QA could not be loaded (train the biencoder step first)")
+    w_grid = [round(x, 1) for x in [i / 10 for i in range(11)]]
+    alpha_grid = [0.0, 0.1, 0.2, 0.3, 0.5, 0.7, 1.0]
+    best, rows = tune_kb_retrieval(kbqa, questions, w_grid, alpha_grid, float(be_hp(cfg)["hybrid_weight_dense"]))
+    kbqa.index.hybrid_weight, kbqa.fusion_alpha = best["hybrid_weight"], best["fusion_alpha"]
+    plain = next(r for r in rows if r["hybrid_weight"] == best["hybrid_weight"] and r["fusion_alpha"] == 1.0)
+    print(f"  retrieval on {len(questions)} {hp.get('tune_on', 'dev')} questions: w = {best['hybrid_weight']:g}, "
+          f"alpha = {best['fusion_alpha']:g} -> P@1 {best['precision_at_1']:.3f}  R@3 {best['recall_at_3']:.3f}  "
+          f"MRR {best['mrr']:.3f} (plain re-ranking at that w: MRR {plain['mrr']:.3f})")
+    threshold, reader_rows = (None, [])
+    if all("answer_sentence" in q for q in questions):
+        threshold, reader_rows = tune_reader_threshold(kbqa, questions, [0.0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4])
+        r = next(x for x in reader_rows if x["min_span_score"] == threshold)
+        print(f"  reader min_span_score = {threshold:g}: sentence acc {r['sentence_accuracy']:.3f}, token-F1 "
+              f"{r['token_f1']:.3f}, reader used for {r['reader_rate']:.0%} of the answers")
+    out = {"hybrid_weight": best["hybrid_weight"], "fusion_alpha": best["fusion_alpha"], "tuned_on": hp.get("tune_on", "dev"),
+           "n_questions": len(questions), "retrieval": best, "retrieval_grid": rows, "reader_grid": reader_rows}
+    if threshold is not None:
+        out["min_span_score"] = threshold
+    write_json(tuned_path, out)
+    return {"files": [TUNED_FILE], "metric": {k: v for k, v in out.items() if not k.endswith("grid")}}
+
+
+def step_kb_qa_gpu(cfg: dict[str, Any]) -> dict[str, Any]:
+    """E5 (GPU): retrieval ablation + reader answers on the KB evaluation questions."""
+    from chatbot.evaluation.eval_qa import evaluate_kb_qa_gpu, load_kb_eval, retrieval_ablation_gpu, split_questions
+    from chatbot.qa.biencoder import BiEncoder
+    from chatbot.qa.kb_qa import KBQA
+
+    reason = _gpu_skip_reason(cfg)
+    if reason:
+        return _skipped(reason)
+    questions = load_kb_eval(cfg)
+    _, heldout = split_questions(questions)
+    kbqa = KBQA(cfg, mode="gpu")
+    if kbqa.mode != "gpu":
+        raise RuntimeError("GPU KB QA could not be loaded (train the biencoder step first)")
+    cpu = KBQA(cfg, mode="cpu")
+    zero = BiEncoder.load(cfg, fine_tuned=False)
+    results: dict[str, Any] = {}
+    rows = []
+    for split, qs in (("heldout", heldout), ("all", questions)):
+        abl = retrieval_ablation_gpu(kbqa, qs, zero_shot=zero, cpu_kbqa=cpu)
+        ev = evaluate_kb_qa_gpu(kbqa, qs)
+        results[split] = {"ablation": abl, "metrics": ev["metrics"], "rows": ev["rows"]}
+        rows += [{"split": split, **r} for r in abl]
+        print(f"  {split} (n={len(qs)})")
+        for r in abl:
+            print(f"    {r['system']:<22} P@1 {r['precision_at_1']:.3f}  R@3 {r['recall_at_3']:.3f}  MRR {r['mrr']:.3f}")
+        m = ev["metrics"]
+        print(f"    answers: sentence acc {m['sentence_accuracy']:.3f}  EM {m['exact_match']:.3f}  token-F1 {m['token_f1']:.3f}"
+              f"  ROUGE-L {m['rouge_l']:.3f}  reader {m['reader_rate']:.2f}  answered {m['answered_rate']:.2f}")
+    m = results["heldout"]["metrics"]
+    passed = {k: bool(m[k] >= v) for k, v in E5_GPU_TARGETS.items()}
+    reports = get_path("reports", cfg)
+    pd.DataFrame(rows).to_csv(reports / "retrieval_ablation.csv", index=False)
+    write_json(reports / "kb_qa_eval_gpu.json", {**results, "targets": E5_GPU_TARGETS, "pass": passed,
+                                                 "hybrid_weight": kbqa.index.hybrid_weight,
+                                                 "reranker": kbqa.reranker.name, "biencoder": kbqa.index.biencoder.name})
+    print(f"  E5 GPU targets (held-out MRR >= 0.90, R@3 >= 0.95): {'PASS' if all(passed.values()) else 'FAIL ' + str(passed)}")
+    return {"files": ["../reports/kb_qa_eval_gpu.json", "../reports/retrieval_ablation.csv"],
+            "metric": {"heldout": m, "all": results["all"]["metrics"]}, "e5_gpu_pass": passed}
+
+
 STEPS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "pos": step_pos,
     "spell": step_spell,
@@ -787,11 +976,16 @@ STEPS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "slots": step_slots,
     "kb_index": step_kb_index,
     "similarity": step_similarity,
+    "response": step_response,
     "intent_bigru_gpu": step_intent_bigru_gpu,
     "intent_roberta": step_intent_roberta,
     "intent_deberta": step_intent_deberta,
     "slots_bert": step_slots_bert,
     "joint": step_joint,
+    "biencoder": step_biencoder,
+    "reranker": step_reranker,
+    "kb_tune": step_kb_tune,
+    "kb_qa_gpu": step_kb_qa_gpu,
     "ensemble_gpu": step_ensemble_gpu,
 }
 

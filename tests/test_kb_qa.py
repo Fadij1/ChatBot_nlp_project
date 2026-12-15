@@ -198,9 +198,38 @@ def test_e5_mrr_floor_on_heldout() -> None:
 
 
 @pytest.mark.slow
-def test_kb_answers_real_questions() -> None:
-    qa = KBQA()
-    ans = qa.answer("How many days do I have to ask for a refund?")
-    assert ans is not None and "14 days" in ans.answer_only and "Source: " in ans.text
-    assert qa.answer("Who won the football world cup in 1998?") is None or qa.answer(
-        "Who won the football world cup in 1998?").score < 0.6
+@pytest.mark.parametrize("question,doc", [
+    ("How many days do I have to ask for a refund?", "refund_policy"),
+    ("How long does delivery take in Egypt?", "shipping_and_delivery"),
+    ("How long is the warranty on a laptop?", "warranty_policy"),
+    ("Which payment methods do you accept?", "payment_methods"),
+    ("How do I reset my password?", "password_and_security"),
+])
+def test_kb_answers_easy_questions_from_the_right_doc(question: str, doc: str) -> None:
+    from chatbot.config import get_path
+    from chatbot.similarity.text_similarity import RESOURCES_FILE
+
+    if not (get_path("models") / RESOURCES_FILE).exists():
+        pytest.skip("run python scripts/train_all.py --only kb_index similarity")
+    ans = _cpu_kbqa().answer(question)
+    assert ans is not None and ans.passage_ids[0].startswith(doc + "#") and "Source: " in ans.text
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("nonsense", ["asdkjh qwpoe zxmnv", "Who won the football world cup in 1998?"])
+def test_kb_returns_none_for_nonsense(nonsense: str) -> None:
+    from chatbot.config import get_path
+    from chatbot.similarity.text_similarity import RESOURCES_FILE
+
+    if not (get_path("models") / RESOURCES_FILE).exists():
+        pytest.skip("run python scripts/train_all.py --only kb_index similarity")
+    assert _cpu_kbqa().answer(nonsense) is None
+
+
+_CPU_KBQA: list[KBQA] = []
+
+
+def _cpu_kbqa() -> KBQA:
+    if not _CPU_KBQA:
+        _CPU_KBQA.append(KBQA(mode="cpu"))
+    return _CPU_KBQA[0]

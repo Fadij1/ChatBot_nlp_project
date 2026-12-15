@@ -230,12 +230,13 @@ class EntityExtractor:
                 valid.append(c)
                 continue
             ok, norm, err = V.validate(c.slot, c.normalized if c.source == "regex" else c.value)
-            if ok and c.slot == "customer_name" and c.source.split(":")[0] in ("tagger", "ner") and c.value.islower():
+            if ok and c.slot == "customer_name" and c.source.split(":")[0] in ("tagger", "ner") \
+                    and (c.value.islower() or (c.value.isupper() and len(c.value) >= 3)):
                 from chatbot.nlu.ner import first_names
 
-                # learned sources tag unknown lower-case words as names ("canxeling"): a lower-case
-                # name must start with a known first name, as for the name heuristics
-                ok = c.value.split()[0] in first_names()
+                # learned sources tag unknown lower-case words ("canxeling") and shouted words
+                # ("RIDICULOUS") as names: such a name must start with a known first name
+                ok = c.value.split()[0].lower() in first_names()
                 err = V.ERRORS["customer_name"]
             if ok:
                 c.normalized = norm

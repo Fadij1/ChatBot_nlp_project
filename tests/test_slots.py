@@ -133,7 +133,8 @@ def test_name_patterns(text: str, expected: str) -> None:
     assert [e.normalized for e in name_heuristics(text)] == [expected]
 
 
-@pytest.mark.parametrize("text", ["I am having a problem", "i'm not happy", "this is broken", "I am very angry"])
+@pytest.mark.parametrize("text", ["I am having a problem", "i'm not happy", "this is broken", "I am very angry",
+                                  "This is RIDICULOUS!!!", "I AM FURIOUS"])
 def test_name_patterns_ignore_non_names(text: str) -> None:
     assert name_heuristics(text) == []
 
@@ -189,6 +190,14 @@ def test_invalid_expected_value_is_reported() -> None:
     assert res.entities == {}
     assert [(i.slot, i.value) for i in res.invalid_entities] == [("email", "sara@gmail")]
     assert "email" in res.invalid_entities[0].error.lower()
+
+
+def test_shouted_word_from_a_learned_source_is_not_a_name() -> None:
+    text = "This is RIDICULOUS!!!"
+    shouted = Entity("customer_name", "RIDICULOUS", "RIDICULOUS", 8, 18, "tagger:stub", 0.9)
+    assert "customer_name" not in extractor([shouted]).extract(text)
+    sara = Entity("customer_name", "SARA ALI", "SARA ALI", 11, 19, "tagger:stub", 0.9)
+    assert extractor([sara]).extract("my name is SARA ALI")["customer_name"].normalized == "Sara Ali"
 
 
 def test_invalid_tagger_guess_is_not_reported() -> None:

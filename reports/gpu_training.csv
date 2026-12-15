@@ -20,3 +20,9 @@ timestamp,model,phase,seed,lr,epochs_run,best_epoch,train_time_sec,peak_vram_gb,
 2026-12-15T02:16:42,bert,lr_search,42,5e-05,4,2,97.1,2.133,0.98267,"{""entity_f1"": 0.99744, ""entity_precision"": 0.99708, ""entity_recall"": 0.99781, ""token_accuracy"": 0.99972}",cuda,
 2026-12-15T02:18:57,bert,seed,1337,3e-05,5,3,133.1,2.156,0.99392,"{""entity_f1"": 1.0, ""entity_precision"": 1.0, ""entity_recall"": 1.0, ""token_accuracy"": 1.0}",cuda,
 2026-12-15T02:21:31,bert,seed,2026,3e-05,6,4,152.9,2.153,0.98601,"{""entity_f1"": 0.99927, ""entity_precision"": 0.99927, ""entity_recall"": 0.99927, ""token_accuracy"": 0.99991}",cuda,
+2026-12-15T14:54:00,biencoder,finetune,42,2e-05,2,,793.8,6.079,0.83567,,cuda,hold-out MRR@10 zero-shot 0.77086; hybrid w=0.8
+2026-12-15T14:54:16,reranker,finetune,42,2e-05,2,,8.6,1.396,0.94667,,cuda,zero-shot 0.89733; kept fine_tuned
+2026-12-15T15:11:10,biencoder,finetune,42,2e-05,2,,786.7,6.078,0.84689,,cuda,hold-out MRR@10 zero-shot 0.77086; hybrid w=0.8
+2026-12-15T15:11:23,reranker,finetune,42,2e-05,2,,7.2,1.395,0.93667,,cuda,zero-shot 0.89733; kept fine_tuned
+2026-12-15T17:12:39,biencoder,finetune,42,2e-05,2,,872.9,6.085,0.8565,,cuda,hold-out MRR@10 zero-shot 0.77086; hybrid w=0.8
+2026-12-15T17:12:52,reranker,finetune,42,2e-05,2,,7.3,1.376,0.94667,,cuda,zero-shot 0.89733; kept fine_tuned

@@ -24,6 +24,13 @@ word2vec). Passage SBERT embeddings are cached in ``models/kb_sbert.npy``
    the passage lemmas; no focus -> no boost. (Using all keywords instead was
    worse in 5-fold cross-validation on the 50 fit questions: MRR 0.797 vs
    0.817, DECISIONS D-049.)
+
+GPU profile (spec §18.7) — hybrid first stage, :meth:`KBIndex.hybrid`:
+``score = w * cosine(bi-encoder) + (1 - w) * minmax(TF-IDF cosine)`` over all
+passages, with the fine-tuned MPNet bi-encoder (:mod:`chatbot.qa.biencoder`)
+and ``w`` tuned on the KB training hold-out (:func:`tune_hybrid_weight`,
+stored in ``models/biencoder/hybrid.json``); the top ``rerank_top_n`` (20)
+go to the cross-encoder.
 """
 
 from __future__ import annotations
@@ -40,6 +47,7 @@ from chatbot.qa.question_analysis import QuestionAnalysis, analyze
 logger = logging.getLogger(__name__)
 
 SBERT_CACHE = "kb_sbert.npy"
+HYBRID_FILE = "hybrid.json"
 DEFAULTS: dict[str, Any] = {"candidate_docs": 20, "intent_boost": 0.10, "keyword_boost": 0.05}
 
 
@@ -77,6 +85,10 @@ class KBIndex:
 
             intent_docs = load_company_info().get("intent_to_kb_docs", {})
         self.intent_docs = intent_docs
+        self.pids: list[str] = list(self.passages)
+        self.biencoder: Any = None
+        self.dense_emb: np.ndarray | None = None
+        self.hybrid_weight: float = load_hybrid_weight(cfg)
         self._index(use_sbert_cache)
 
     def _index(self, use_cache: bool) -> None:
@@ -130,8 +142,82 @@ class KBIndex:
         out.sort(key=lambda r: (-r.score, r.passage_id))
         return out if k is None else out[:k]
 
+    # --- GPU profile: dense + hybrid first stage (spec §18.7) ---------------------------------
+    def attach_dense(self, biencoder: Any) -> "KBIndex":
+        """Encode every passage with ``biencoder`` (enables :meth:`dense_scores` / :meth:`hybrid`)."""
+        self.biencoder = biencoder
+        self.pids = list(self.passages)
+        self.dense_emb = biencoder.encode([self.passages[p].text for p in self.pids])
+        return self
+
+
+    def dense_scores(self, question: str) -> np.ndarray:
+        """Bi-encoder cosine of the question with every passage (``self.pids`` order)."""
+        if self.biencoder is None or self.dense_emb is None:
+            raise RuntimeError("no bi-encoder attached (KBIndex.attach_dense)")
+        return self.dense_emb @ self.biencoder.encode([question])[0]
+
+
+    def tfidf_scores(self, question: str) -> np.ndarray:
+        return self.scorer.feature_matrix(question, [self.passages[p].text for p in self.pids], only=("tfidf",))[:, 2]
+
+
+    def hybrid(self, question: str, k: int | None = None, w: float | None = None) -> list[RetrievedPassage]:
+        """Passages by hybrid score, best first (all when ``k`` is None)."""
+        w = self.hybrid_weight if w is None else w
+        dense = self.dense_scores(question)
+        tfidf = self.tfidf_scores(question) if w < 1.0 else np.zeros(len(self.pids))
+        scores = hybrid_scores(dense, tfidf, w)
+        order = sorted(range(len(self.pids)), key=lambda i: (-scores[i], self.pids[i]))
+        out = []
+        for i in order[: k if k is not None else len(order)]:
+            p = self.passages[self.pids[i]]
+            out.append(RetrievedPassage(p.paragraph_id, float(scores[i]), float(dense[i]), p.doc_id, p.title, p.text))
+        return out
+
     def ranked_ids(self, question: str, intent: str | None = None) -> list[str]:
         return [r.passage_id for r in self.retrieve(question, None, intent)]
 
     def texts(self) -> Sequence[str]:
         return [p.text for p in self.passages.values()]
+
+
+# --- GPU profile helpers ----------------------------------------------------------------------
+
+def minmax(x: np.ndarray) -> np.ndarray:
+    x = np.asarray(x, dtype=np.float64)
+    span = float(x.max() - x.min()) if x.size else 0.0
+    return (x - x.min()) / span if span > 0 else np.zeros_like(x)
+
+
+def hybrid_scores(dense: np.ndarray, tfidf: np.ndarray, w: float) -> np.ndarray:
+    """``w * dense cosine + (1 - w) * minmax(TF-IDF cosine)``."""
+    return w * np.asarray(dense, dtype=np.float64) + (1.0 - w) * minmax(tfidf)
+
+
+def load_hybrid_weight(cfg: dict[str, Any]) -> float:
+    """The tuned dense weight (``models/biencoder/hybrid.json``), else ``gpu.biencoder.hybrid_weight_dense``."""
+    from chatbot.qa.biencoder import biencoder_dir
+    from chatbot.utils.io import read_json
+
+    path = biencoder_dir(cfg) / HYBRID_FILE
+    if path.exists():
+        return float(read_json(path)["weight"])
+    return float(cfg.get("gpu", {}).get("biencoder", {}).get("hybrid_weight_dense", 0.7))
+
+
+def tune_hybrid_weight(index: KBIndex, questions: Sequence[dict[str, Any]], default: float = 0.7,
+                       grid: Sequence[float] | None = None) -> tuple[float, list[dict[str, float]]]:
+    """Dense weight with the best MRR on ``questions`` (KB training hold-out); ties -> closest to ``default``."""
+    grid = list(grid) if grid is not None else [round(x, 2) for x in np.arange(0.0, 1.0001, 0.1)]
+    cache = [(index.dense_scores(q["question"]), index.tfidf_scores(q["question"]), index.pids.index(q["paragraph_id"]))
+             for q in questions]
+    table = []
+    for w in grid:
+        rr = []
+        for dense, tfidf, gold in cache:
+            sc = hybrid_scores(dense, tfidf, w)
+            rr.append(1.0 / (int((sc > sc[gold]).sum()) + 1))
+        table.append({"weight": float(w), "mrr": round(float(np.mean(rr)), 5)})
+    best = max(table, key=lambda r: (r["mrr"], -abs(r["weight"] - default)))
+    return best["weight"], table

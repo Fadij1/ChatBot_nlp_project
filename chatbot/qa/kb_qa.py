@@ -21,6 +21,18 @@ and validated against a minimum score. Spec §7.8 ``kb_qa.py``.
   score is within ``sentence_margin`` (0.05) of it, re-ordered as in the KB,
   then ``"Source: <doc title>"``;
 * validation: ``None`` when the best score is below ``min_answer_score``.
+
+GPU profile (spec §18.7 / §18.8; ``mode="gpu"``): hybrid first stage
+(fine-tuned MPNet + TF-IDF, top ``rerank_top_n``) -> cross-encoder re-ranker
+(top ``keep_top_k``) -> SQuAD2 span reader on those passages. The answer is
+the full sentence(s) around the best span + "Source:", scored
+``0.5 * reader score + 0.5 * passage score`` (the passage score is
+``sigmoid(re-ranker logit)``, fused with the first stage when
+``fusion_alpha`` < 1, see :mod:`chatbot.qa.reranker`). When the reader finds
+no span, the sentence-ranking extractor above runs on the re-ranked passages
+(fallback). ``mode="auto"`` uses the GPU pipeline on the GPU profile when CUDA
+and the fine-tuned bi-encoder are available, and falls back to the CPU
+pipeline (with a WARNING) if any GPU component fails to load (rules R4 / R6).
 """
 
 from __future__ import annotations
@@ -28,7 +40,7 @@ from __future__ import annotations
 import logging
 import re
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Sequence
 
 from chatbot.qa.kb_docs import split_sentences
 from chatbot.qa.kb_index import KBIndex
@@ -82,6 +94,8 @@ class KBAnswer:
     doc_titles: list[str]
     sentences: list[str] = field(default_factory=list)
     answer_type: str = "TEXT"
+    method: str = "sentence_ranking"            # or "reader" (GPU profile)
+    span: str | None = None                     # the reader's answer span
 
     @property
     def answer_only(self) -> str:
@@ -92,7 +106,8 @@ class KBAnswer:
 class KBQA:
     """Question analysis -> passage retrieval -> answer extraction."""
 
-    def __init__(self, cfg: dict[str, Any] | None = None, index: KBIndex | None = None) -> None:
+    def __init__(self, cfg: dict[str, Any] | None = None, index: KBIndex | None = None, mode: str = "auto",
+                 reranker: Any = None, reader: Any = None, biencoder: Any = None) -> None:
         if cfg is None:
             from chatbot.config import load_config
 
@@ -101,15 +116,108 @@ class KBQA:
         self.params = {**DEFAULTS, **cfg.get("kb_qa", {})}
         self.index = index if index is not None else KBIndex(cfg)
         self.scorer = self.index.scorer
+        self.reranker = reranker
+        self.reader = reader
+        self.mode = "cpu"
+        if mode == "gpu" or (mode == "auto" and self._gpu_wanted()):
+            self._setup_gpu(biencoder)
+
+    def _gpu_wanted(self) -> bool:
+        from chatbot import hw
+        from chatbot.qa.biencoder import biencoder_dir
+
+        if self.cfg.get("hardware", {}).get("profile") != "gpu":
+            return False
+        if not hw.cuda_available():
+            logger.warning("GPU profile requested but CUDA is unavailable: CPU KB question answering")
+            return False
+        if not (biencoder_dir(self.cfg) / "config.json").exists():
+            logger.warning("Bi-encoder not fine-tuned (train_all.py --profile gpu --only biencoder): CPU KB QA")
+            return False
+        return True
+
+    def _setup_gpu(self, biencoder: Any = None) -> None:
+        """Load the bi-encoder, re-ranker and reader; stay on the CPU pipeline if one fails (R6)."""
+        try:
+            from chatbot.qa.biencoder import BiEncoder
+            from chatbot.qa.reader import SpanReader
+            from chatbot.qa.reranker import Reranker
+
+            if self.index.biencoder is None:
+                self.index.attach_dense(biencoder if biencoder is not None else BiEncoder.load(self.cfg))
+            self.reranker = self.reranker if self.reranker is not None else Reranker.load(self.cfg)
+            self.reader = self.reader if self.reader is not None else SpanReader(self.cfg)
+            self._apply_tuned()
+            self.mode = "gpu"
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("GPU KB QA unavailable (%s): using the CPU pipeline", exc)
+            self.mode = "cpu"
+
+    # --- GPU pipeline ------------------------------------------------------------------------
+    def _apply_tuned(self) -> None:
+        """Hybrid weight, fusion alpha and reader threshold from ``train_all.py --only kb_tune``, if present."""
+        from chatbot.qa.reranker import load_tuned
+
+        tuned = load_tuned(self.cfg)
+        self.fusion_alpha = float(tuned.get("fusion_alpha", self.gpu_hp().get("fusion_alpha", 1.0)))
+        if "hybrid_weight" in tuned:
+            self.index.hybrid_weight = float(tuned["hybrid_weight"])
+        if "min_span_score" in tuned and hasattr(self.reader, "hp"):
+            self.reader.hp["min_span_score"] = float(tuned["min_span_score"])
+
+    def gpu_hp(self) -> dict[str, Any]:
+        from chatbot.qa.reranker import hyper_parameters
+
+        return hyper_parameters(self.cfg)
+
+    def rerank(self, question: str, keep: int | None = None, alpha: float | None = None,
+               w: float | None = None) -> list[Any]:
+        """Hybrid top ``rerank_top_n`` re-ordered by the cross-encoder, fused with the first-stage score
+        (``fusion_alpha``; 1.0 = plain re-ranking). ``keep`` best (all when None)."""
+        from chatbot.qa.reranker import fuse
+
+        hp = self.gpu_hp()
+        alpha = getattr(self, "fusion_alpha", float(hp.get("fusion_alpha", 1.0))) if alpha is None else alpha
+        cands = self.index.hybrid(question, int(hp["rerank_top_n"]), w=w)
+        out = fuse(self.reranker.rerank(question, cands), alpha)
+        return out if keep is None else out[:keep]
+
+    def gpu_ranked_ids(self, question: str, alpha: float | None = None, w: float | None = None) -> list[str]:
+        """Every passage: the re-ranked top ``rerank_top_n``, then the rest in hybrid order."""
+        top = [r.passage_id for r in self.rerank(question, alpha=alpha, w=w)]
+        rest = [r.passage_id for r in self.index.hybrid(question, w=w) if r.passage_id not in set(top)]
+        return top + rest
+
+    def _answer_gpu(self, question: str, qa: QuestionAnalysis) -> KBAnswer | None:
+        from chatbot.qa.reader import span_sentences
+
+        top = self.rerank(question, int(self.gpu_hp()["keep_top_k"]))
+        if not top:
+            return None
+        by_id = {r.passage_id: r for r in top}
+        spans = self.reader.read(question, top)
+        if spans:
+            best = max(spans, key=lambda sp: (0.5 * sp.score + 0.5 * by_id[sp.passage_id].score, sp.score))
+            p = by_id[best.passage_id]
+            sentences = span_sentences(p.text, best.start, best.end)
+            score = 0.5 * best.score + 0.5 * p.score
+            return KBAnswer(text=" ".join(sentences) + "\nSource: " + p.title, score=round(score, 4),
+                            passage_ids=[p.passage_id], doc_titles=[p.title], sentences=sentences,
+                            answer_type=qa.answer_type, method="reader", span=best.text)
+        from chatbot.qa.kb_index import RetrievedPassage
+
+        passages = [RetrievedPassage(r.passage_id, r.score, r.rerank_prob, r.doc_id, r.title, r.text) for r in top]
+        return self._compose(self.rank_sentences(question, qa=qa, passages=passages), qa)
 
     def analyze(self, question: str, intent: str | None = None) -> QuestionAnalysis:
         return analyze(question, intent=intent, preprocessor=self.scorer.preprocessor)
 
-    def rank_sentences(self, question: str, intent: str | None = None,
-                       qa: QuestionAnalysis | None = None) -> list[CandidateSentence]:
-        """Every candidate sentence of the top passages, best first."""
+    def rank_sentences(self, question: str, intent: str | None = None, qa: QuestionAnalysis | None = None,
+                       passages: Sequence[Any] | None = None) -> list[CandidateSentence]:
+        """Every candidate sentence of the top passages (or of ``passages``), best first."""
         qa = qa or self.analyze(question, intent)
-        passages = self.index.retrieve(qa, int(self.params["top_k_passages"]), intent)
+        if passages is None:
+            passages = self.index.retrieve(qa, int(self.params["top_k_passages"]), intent)
         cands: list[tuple[str, Any, int, int]] = []
         for rank, p in enumerate(passages):
             for pos, sent in enumerate(split_sentences(p.text)):
@@ -131,7 +239,15 @@ class KBQA:
     def answer(self, question_text: str, intent: str | None = None) -> KBAnswer | None:
         """An extractive answer, or None when no sentence scores at least ``min_answer_score``."""
         qa = self.analyze(question_text, intent)
-        ranked = self.rank_sentences(question_text, intent, qa)
+        if self.mode == "gpu":
+            try:
+                return self._answer_gpu(question_text, qa)
+            except Exception as exc:  # noqa: BLE001 - a GPU failure must not break the turn (R6)
+                logger.warning("GPU KB QA failed (%s): CPU pipeline for this question", exc)
+        return self._compose(self.rank_sentences(question_text, intent, qa), qa)
+
+    def _compose(self, ranked: list[CandidateSentence], qa: QuestionAnalysis) -> KBAnswer | None:
+        """Answer generation + validation from ranked sentences (see module docstring)."""
         if not ranked:
             return None
         best = ranked[0]
@@ -148,3 +264,63 @@ class KBQA:
         text = " ".join(sentences) + "\nSource: " + "; ".join(titles)
         return KBAnswer(text=text, score=round(best.score, 4), passage_ids=list(dict.fromkeys(c.passage_id for c in chosen)),
                         doc_titles=titles, sentences=sentences, answer_type=qa.answer_type)
+
+
+# --- tuning on a selection set (train_all.py --only kb_tune) ---------------------------------------------
+
+def tune_kb_retrieval(kbqa: KBQA, questions: list[dict[str, Any]], w_grid: Sequence[float], alpha_grid: Sequence[float],
+                      default_w: float = 0.7) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Grid of (hybrid weight, fusion alpha) by MRR then R@3 on ``questions``; ties -> closest to (default_w, 1)."""
+    import numpy as np
+
+    from chatbot.evaluation.eval_qa import retrieval_metrics
+    from chatbot.qa.kb_index import hybrid_scores
+    from chatbot.qa.reranker import sigmoid
+
+    idx = kbqa.index
+    top_n = int(kbqa.gpu_hp()["rerank_top_n"])
+    logit_cache: dict[tuple[int, str], float] = {}
+    base = [(idx.dense_scores(q["question"]), idx.tfidf_scores(q["question"]), idx.pids.index(q["paragraph_id"]))
+            for q in questions]
+    rows = []
+    for w in w_grid:
+        per_q = []
+        for qi, (q, (dense, tfidf, gold)) in enumerate(zip(questions, base)):
+            h = hybrid_scores(dense, tfidf, w)
+            order = sorted(range(len(idx.pids)), key=lambda i: (-h[i], idx.pids[i]))
+            top = order[:top_n]
+            missing = [i for i in top if (qi, idx.pids[i]) not in logit_cache]
+            if missing:
+                z = kbqa.reranker.logits(q["question"], [idx.passages[idx.pids[i]].text for i in missing])
+                logit_cache.update({(qi, idx.pids[i]): float(v) for i, v in zip(missing, z)})
+            per_q.append((qi, h, order, top, gold))
+        for a in alpha_grid:
+            ranks = []
+            for qi, h, order, top, gold in per_q:
+                hs = np.array([h[i] for i in top])
+                hn = (hs - hs.min()) / (hs.max() - hs.min()) if hs.max() > hs.min() else np.zeros_like(hs)
+                logit = np.array([logit_cache[(qi, idx.pids[i])] for i in top])
+                fused = a * np.array([sigmoid(float(z)) for z in logit]) + (1 - a) * hn
+                ranked = [top[j] for j in sorted(range(len(top)), key=lambda j: (-fused[j], -logit[j], idx.pids[top[j]]))]
+                ranked += order[top_n:]
+                ranks.append(ranked.index(gold) + 1)
+            rows.append({"hybrid_weight": float(w), "fusion_alpha": float(a), **retrieval_metrics(ranks)})
+    best = max(rows, key=lambda r: (r["mrr"], r["recall_at_3"], -abs(r["hybrid_weight"] - default_w),
+                                    -abs(r["fusion_alpha"] - 1.0)))
+    return best, rows
+
+
+def tune_reader_threshold(kbqa: KBQA, questions: list[dict[str, Any]],
+                          grid: Sequence[float]) -> tuple[float, list[dict[str, Any]]]:
+    """Reader ``min_span_score`` with the best exact-sentence accuracy (then token-F1); ties -> the larger threshold."""
+    from chatbot.evaluation.eval_qa import evaluate_kb_qa_gpu
+
+    rows = []
+    for t in grid:
+        kbqa.reader.hp["min_span_score"] = float(t)
+        m = evaluate_kb_qa_gpu(kbqa, questions)["metrics"]
+        rows.append({"min_span_score": float(t), **{k: m[k] for k in ("sentence_accuracy", "token_f1", "exact_match",
+                                                                         "reader_rate", "answered_rate")}})
+    best = max(rows, key=lambda r: (r["sentence_accuracy"], r["token_f1"], r["min_span_score"]))
+    kbqa.reader.hp["min_span_score"] = best["min_span_score"]
+    return best["min_span_score"], rows

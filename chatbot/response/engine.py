@@ -1,0 +1,244 @@
+"""Response engine: fills templates and Bitext responses, trims and personalizes them.
+
+Course topic: Chatbots — response generation for a task-oriented bot:
+template filling (slot markers), retrieval-based responses with placeholder
+substitution, length control and light personalization. Spec §7.13 ``engine.py``.
+
+* :meth:`ResponseEngine.render` — one of our templates (:mod:`templates`);
+  ``{marker}`` values come from the context (slots, backend results), then the
+  company facts (``config/company_info.json``), then
+  :data:`templates.MARKER_FALLBACKS`.
+* :meth:`ResponseEngine.fill_placeholders` — Bitext ``{{Placeholder}}``:
+  (1) slot echo (``slot_data.PLACEHOLDER_TO_SLOT`` + the known slots),
+  (2) company facts (``placeholder_values``), (3) ``generic_placeholder_fallbacks``,
+  (4) a naming rule for the ~300 other placeholders (:func:`placeholder_default`):
+  pages / URLs -> the account page, e-mail / phone / hours -> the support facts,
+  "... Number" / "... Status" -> "your ...", anything else is a UI label and
+  stays as written ("Forgot PIN"). Then **no "{{" may be left** (asserted).
+* :meth:`ResponseEngine.trim` — at most ``response.max_sentences`` sentences;
+  numbered / bulleted lines count as one sentence each and are never cut, and
+  a list that is already started is finished.
+* :meth:`ResponseEngine.personalize` — the customer's first name, at most once
+  every 3 bot turns (the caller passes the turn counters).
+* :meth:`ResponseEngine.respond` — retrieval (:mod:`retriever`) + all of the
+  above; None when the intent has no Bitext responses.
+"""
+
+from __future__ import annotations
+
+import logging
+import random
+import re
+from typing import Any, Mapping
+
+from chatbot.response import templates as T
+
+logger = logging.getLogger(__name__)
+
+PLACEHOLDER_RE = re.compile(r"\{\{\s*([^{}]+?)\s*\}\}")
+LIST_LINE_RE = re.compile(r"^\s*(?:\d+[.)]|[-*•])\s+")
+PERSONALIZE_EVERY = 3
+_KEEP_CASE_FIRST = ("I", "I'm", "I've", "I'll", "I'd")
+_GREETING_START = re.compile(r"^(Hi|Hello|Hey)\b[,!]?\s*", re.IGNORECASE)
+
+
+def _join_list(items: list[str]) -> str:
+    items = [str(i) for i in items if str(i)]
+    if len(items) <= 1:
+        return "".join(items)
+    return ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def company_facts(company: Mapping[str, Any]) -> dict[str, str]:
+    """Template markers filled from ``company_info.json``."""
+    pol = company.get("policies", {})
+    sup = company.get("support", {})
+    return {
+        "bot_name": company.get("bot_name", "Nova"), "company_name": company.get("company_name", "NovaTech"),
+        "support_hours": sup.get("hours", {}).get("display", ""), "support_phone": sup.get("phone", ""),
+        "support_email": sup.get("email", ""), "ticket_response_time": sup.get("ticket_response_time", ""),
+        "refund_processing": pol.get("refund_processing", ""), "refund_window_days": str(pol.get("refund_window_days", "")),
+        "currency": pol.get("currency", "EGP"), "orders_page": company.get("orders_page_url", ""),
+        "account_page": company.get("account_page_url", ""), "warranty_months": str(pol.get("warranty_months", "")),
+        "payment_methods": _join_list(pol.get("payment_methods", [])),
+        "reset_link_hours": str(pol.get("password_reset_link_valid_hours", "")),
+    }
+
+
+def placeholder_default(name: str, company: Mapping[str, Any]) -> str:
+    """Fallback text for a Bitext placeholder that no slot, fact or generic fallback covers."""
+    low = name.lower()
+    sup = company.get("support", {})
+    if "url" in low or "page" in low:
+        return str(company.get("account_page_url") or company.get("website_url") or "our website")
+    if "email" in low:
+        return str(sup.get("email", "our support email"))
+    if "phone" in low or "toll-free" in low or "number" in low and ("support" in low or "contact" in low):
+        return str(sup.get("phone", "our support line"))
+    if "hours" in low:
+        return str(sup.get("hours", {}).get("display", "our working hours"))
+    if "team" in low or low in ("company", "company name"):
+        return str(company.get("company_name", "NovaTech")) + (" support team" if "team" in low else "")
+    if re.search(r"\b(number|status|tracking|history|time|date|amount|id|code)\b", low):
+        return f"your {low}"
+    return name.strip()
+
+
+class ResponseEngine:
+    """Template rendering + Bitext response filling (see module docstring)."""
+
+    def __init__(self, cfg: dict[str, Any] | None = None, retriever: Any = "auto",
+                 company: Mapping[str, Any] | None = None, seed: int | None = None) -> None:
+        if cfg is None:
+            from chatbot.config import load_config
+
+            cfg = load_config()
+        self.cfg = cfg
+        rc = cfg.get("response", {})
+        self.max_sentences = int(rc.get("max_sentences", 6))
+        self.rng = random.Random(seed if seed is not None else int(cfg.get("seed", 42))) \
+            if rc.get("randomize_templates", True) else None
+        if company is None:
+            from chatbot.config import load_company_info
+
+            company = load_company_info()
+        self.company = company
+        self.facts = company_facts(company)
+        self._retriever = retriever
+
+    @property
+    def retriever(self) -> Any:
+        """The response retriever (loaded once), or None when it is missing (R6: templates only)."""
+        if self._retriever == "auto":
+            from chatbot.response.retriever import ResponseRetriever
+
+            try:
+                self._retriever = ResponseRetriever.load(cfg=self.cfg)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Response retriever unavailable (%s): template replies only", exc)
+                self._retriever = None
+        return self._retriever
+
+    # --- templates ---------------------------------------------------------------------------------
+    def fill_markers(self, template: str, ctx: Mapping[str, Any]) -> str:
+        def value(m: re.Match[str]) -> str:
+            key = m.group(1)
+            v = ctx.get(key)
+            if v is None or v == "":
+                v = self.facts.get(key) or T.MARKER_FALLBACKS.get(key, "")
+            return str(v)
+
+        out = T.MARKER_RE.sub(value, template)
+        return re.sub(r"\s+([.,!?])", r"\1", re.sub(r"[ \t]{2,}", " ", out)).strip()
+
+    def render(self, kind: str, **ctx: Any) -> str:
+        """A filled template of ``kind`` (``fallback`` for an unknown kind, with a WARNING)."""
+        if kind not in T.TEMPLATES:
+            logger.warning("Unknown template kind %r; using fallback", kind)
+            kind = "fallback"
+        out = self.fill_markers(T.choose(kind, self.rng), ctx)
+        assert "{" not in out, f"unfilled marker in {kind!r}: {out}"
+        return out
+
+    # --- Bitext responses ----------------------------------------------------------------------------
+    def fill_placeholders(self, text: str, slots: Mapping[str, Any] | None = None) -> str:
+        """Replace every ``{{Placeholder}}`` (see module docstring); asserts that none is left."""
+        from chatbot.nlu.slot_data import PLACEHOLDER_TO_SLOT
+
+        slots = slots or {}
+        values = self.company.get("placeholder_values", {})
+        generic = {k: v for k, v in self.company.get("generic_placeholder_fallbacks", {}).items() if k != "_default"}
+
+        def value(m: re.Match[str]) -> str:
+            name = m.group(1).strip()
+            slot = PLACEHOLDER_TO_SLOT.get(name)
+            if slot == "customer_name" and slots.get("customer_name"):
+                full = str(slots["customer_name"]).split()
+                if name == "Client First Name":
+                    return full[0]
+                if name == "Client Last Name":
+                    return " ".join(full[1:])
+                return " ".join(full)
+            if slot and slot != "customer_name" and slots.get(slot) and name != "Currency Symbol":
+                return str(slots[slot])
+            if name in values:
+                return str(values[name])
+            if name in generic:
+                return str(generic[name])
+            return placeholder_default(name, self.company)
+
+        out = PLACEHOLDER_RE.sub(value, text)
+        out = re.sub(r"[ \t]{2,}", " ", out)
+        out = re.sub(r"\s+([.,!?;:])", r"\1", out)
+        assert "{{" not in out, f"unfilled placeholder: {out[:120]}"
+        return out.strip()
+
+    def trim(self, text: str, max_sentences: int | None = None) -> str:
+        """At most ``max_sentences`` sentences; list lines are kept whole and a started list is finished."""
+        from chatbot.qa.kb_docs import split_sentences
+
+        limit = int(max_sentences or self.max_sentences)
+        out: list[str] = []
+        count = 0
+        in_list = False
+        for line in text.splitlines():
+            if not line.strip():
+                if count < limit and out:
+                    out.append("")
+                in_list = False
+                continue
+            if LIST_LINE_RE.match(line):
+                if count >= limit and not in_list:
+                    break
+                out.append(line.rstrip())
+                count += 1
+                in_list = True
+                continue
+            if count >= limit:
+                break
+            in_list = False
+            keep = []
+            for sent in split_sentences(line.strip()):
+                if count >= limit:
+                    break
+                keep.append(sent)
+                count += 1
+            out.append(" ".join(keep))
+        return "\n".join(out).strip()
+
+    @staticmethod
+    def should_personalize(bot_turn: int, last_personalized_turn: int | None) -> bool:
+        return last_personalized_turn is None or bot_turn - last_personalized_turn >= PERSONALIZE_EVERY
+
+    def personalize(self, text: str, first_name: str | None, bot_turn: int = 0,
+                    last_personalized_turn: int | None = None) -> tuple[str, bool]:
+        """Add the first name ("Hi Sara, ..." / "Sara, ...") when allowed; returns (text, used)."""
+        if not first_name or not text or not self.should_personalize(bot_turn, last_personalized_turn):
+            return text, False
+        if first_name.lower() in text.lower():
+            return text, False
+        m = _GREETING_START.match(text)
+        if m:
+            return f"{m.group(1)} {first_name}, {text[m.end():]}", True
+        first = text.split()[0]
+        rest = text
+        if first not in _KEEP_CASE_FIRST and not (first[:2].isupper() or first.startswith(self.facts["company_name"])):
+            rest = text[0].lower() + text[1:]
+        return f"{first_name}, {rest}", True
+
+    def respond(self, intent: str, user_text: str, slots: Mapping[str, Any] | None = None,
+                first_name: str | None = None, bot_turn: int = 0,
+                last_personalized_turn: int | None = None) -> tuple[str, bool] | None:
+        """Retrieved + filled + trimmed + personalized Bitext response, or None (no response for this intent)."""
+        r = self.retriever
+        if r is None or not r.has_intent(intent):
+            return None
+        raw = r.best_response(intent, user_text)
+        if raw is None:
+            return None
+        try:
+            text = self.trim(self.fill_placeholders(raw, slots))
+        except AssertionError as exc:
+            logger.error("Response filling failed (%s); template reply instead", exc)
+            return None
+        return self.personalize(text, first_name, bot_turn, last_personalized_turn)

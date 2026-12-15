@@ -78,8 +78,13 @@ def first_names() -> frozenset[str]:
 
 
 def _name_like(words: list[str]) -> bool:
-    """A short reply looks like a name: title-cased words, or lower-case words starting with a known first name."""
-    if any(w[:1].isupper() for w in words):
+    """A short reply looks like a name: title-cased words, or lower-case words starting with a known first name.
+
+    ALL-CAPS words count as lower-case ones: shouting ("This is RIDICULOUS") is not a capitalised name,
+    so they need a known first name too ("SARA ALI" still works).
+    """
+    shouting = any(len(w) >= 3 and w.isupper() for w in words)
+    if not shouting and any(w[:1].isupper() for w in words):
         return all(w[:1].isupper() for w in words)
     return words[0].lower() in first_names()
 

@@ -175,3 +175,32 @@ def test_trained_scorer_features() -> None:
     f = s.features("Can I get my money back?", PASSAGES[0])
     assert f["sbert"] > 0.3 and f["w2v"] > 0.3
     assert s.score("Can I get my money back?", PASSAGES[0]) > s.score("Can I get my money back?", PASSAGES[2])
+
+
+# --- spec §12 checks ------------------------------------------------------------------------------------
+
+def test_identical_strings_score_one_on_every_measure(scorer: SimilarityScorer) -> None:
+    f = scorer.features(PASSAGES[0], PASSAGES[0])
+    for name in ("char", "term", "tfidf", "lsa", "wordnet"):
+        assert f[name] == pytest.approx(1.0, abs=1e-6), name
+
+
+def test_measures_are_symmetric_and_bounded(scorer: SimilarityScorer) -> None:
+    a, b = "Can I get my money back after delivery?", PASSAGES[0]
+    fab, fba = scorer.features(a, b), scorer.features(b, a)
+    for name in FEATURES:
+        assert fab[name] == pytest.approx(fba[name], abs=1e-9), name
+        assert 0.0 <= fab[name] <= 1.0
+
+
+def test_unrelated_texts_score_low(scorer: SimilarityScorer) -> None:
+    f = scorer.features("zebra quantum violin", PASSAGES[1])
+    assert f["term"] == 0.0 and f["tfidf"] == 0.0 and f["char"] < 0.3
+
+
+def test_weighted_combination_manual_example(scorer: SimilarityScorer) -> None:
+    """Four measures at 1.0 with weight 0.05 each, the rest at 0 -> 0.05 * 4 = 0.20."""
+    s = copy.copy(scorer)
+    s.weights = {"char": 0.05, "term": 0.05, "tfidf": 0.05, "lsa": 0.05, "wordnet": 0.80, "w2v": 0.0, "sbert": 0.0}
+    feats = np.array([[1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0]])
+    assert float(s.combine(feats)[0]) == pytest.approx(0.20)
