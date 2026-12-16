@@ -188,6 +188,7 @@ python scripts/train_all.py --only kb_index similarity       # KB QA: TF-IDF/LSA
 python scripts/train_all.py --profile gpu --only intent_bigru_gpu intent_roberta joint ensemble_gpu
 python scripts/train_all.py --profile gpu --only slots_bert  # BERT slot tagger (LR search + 3 seeds)
 python scripts/train_all.py --profile gpu --only biencoder reranker kb_tune kb_qa_gpu   # GPU KB retrieval (P-G3)
+python scripts/train_all.py --profile gpu --only generator response_eval summary_eval   # FLAN-T5 generator, E6, E7 (P-G4)
 python scripts/train_all.py --profile gpu --only intent_roberta --seeds 1   # quick: seed 42 only (still the LR search)
 python scripts/train_all.py --profile gpu --max-quality                  # also DeBERTa-v3-base
 ```
@@ -214,6 +215,9 @@ python scripts/train_all.py --profile gpu --max-quality                  # also 
 | `kb_tune` | GPU profile: hybrid weight, re-ranker fusion alpha and reader threshold chosen on the hold-out of the KB training questions (evaluation questions are refused) → `models/kb_retrieval_tuned.json` |
 | `kb_qa_gpu` | GPU profile: E5 ablation (TF-IDF, zero-shot / fine-tuned MPNet, hybrid, + re-ranker, fused) and reader answers on the 30 test questions (and all 80) → `reports/kb_qa_eval_gpu.json`, `reports/retrieval_ablation.csv` |
 | `ensemble_gpu` | Calibrated soft voting (RoBERTa or DeBERTa + `tfidf_svm` + `bigru_gpu`, start 0.6/0.2/0.2), weights and OOS thresholds re-tuned on val → `models/intent/ensemble_gpu/`, `reports/thresholds_gpu.json`, `reports/intent_eval_gpu.json`, `reports/intent_confusion_gpu.csv`, `reports/intent_errors.csv` |
+| `generator` | GPU profile: fine-tune FLAN-T5-base on the TRAIN (instruction → response) pairs (`{{Placeholders}}` kept, `{{` `}}` and newline added as tokens), bf16 + gradient checkpointing, epoch chosen on val ROUGE-L of 500 generated replies → `models/generator/` |
+| `response_eval` | GPU profile: E6 on 1,000 TEST instructions: retrieval vs generator vs guarded generator, predicted and oracle intent, BLEU / ROUGE-1/2/L, guardrail rejections, guardrails on VAL gold replies → `reports/response_eval.json` |
+| `summary_eval` | E7: extractive vs DistilBART abstractive handoff summaries, ROUGE-1/2/L against the 20 reference summaries → `reports/summary_eval.json` |
 
 Every GPU run (LR search and seeds) is a row of `reports/gpu_training.csv` (E10: epochs, best epoch, time, peak VRAM, val metric, test metrics). Test scores are reported as mean ± std over the seeds; the kept checkpoint is the best-**val** seed.
 
@@ -368,11 +372,39 @@ Course topic: Transformers. The `sbert_lr` and `distilbert` intent models, RoBER
 ## Responses, backend and the NLU facade (P7)
 
 - **NLU** (`chatbot/nlu/pipeline.py`): `NLU.load()` loads the pre-processor, the production intent classifier, the entity extractor and the sentiment analyzer once; `parse(text, expected_slot, active_intent)` returns intent, confidence, top-3, out-of-scope flag, entities, invalid values and sentiment. A short message (≤ 6 tokens) with a valid value for the slot the bot asked for becomes the `inform` pseudo-intent, unless the classifier is confident of a *different* non-meta intent. About 65 ms per message on the CPU with the transformer models, ~30 ms with `--no-transformers` (TF-IDF classifier, BiLSTM tagger, lexicon sentiment).
-- **Sentiment** (`chatbot/nlu/sentiment.py`): negative probability from DistilBERT SST-2 (lexicon fallback), plus lexicon hits, ALL-CAPS ratio and exclamation marks → frustration in [0, 1]. Replies with fewer than 3 words ("ORD-100234", "yes") are never negative. The binary CPU model also rates plain requests as negative (frustration ≈ 0.6, below the escalation thresholds); P-G4 switches to a 3-class model with a neutral class.
+- **Sentiment** (`chatbot/nlu/sentiment.py`): negative probability from DistilBERT SST-2 on the CPU profile, the 3-class Twitter RoBERTa on the GPU profile (P-G4; lexicon fallback), plus lexicon hits, ALL-CAPS ratio and exclamation marks → frustration in [0, 1]. Replies with fewer than 3 words ("ORD-100234", "yes") are never negative. The binary CPU model also rates plain requests as negative (frustration ≈ 0.6, below the escalation thresholds); the GPU model's "neutral" class fixes this.
 - **Replies** (`chatbot/response/`): our own templates (2–3 variants for every question, validation error, confirmation and backend result; facts filled from `company_info.json`) and retrieval-based Bitext responses (the TRAIN response whose instruction is closest to the message, `{{Placeholders}}` filled from slots, company facts and fallbacks, trimmed to 6 sentences, personalised with the first name at most every 3 turns). **P7 acceptance:** no `{{` in 1,000 responses rendered for test instructions.
 - **Mock backend** (`chatbot/backend/mock_api.py`): order status, cancel, address change, default address, invoices, refunds, password reset and newsletter on the seeded fixtures in `data/mock_backend/`, with an ownership check (another customer's order answers "not found"). Writes go to `*.runtime.json` copies; the fixtures never change.
 
 **Why a mock backend?** NovaTech is a fictional company, so there is no real order system to call. The scripted evaluation dialogues (E8) need fixed, known orders, and tests must never cancel a real order or read real customer data. The dialogue manager only uses `call(action, **args)` and the result codes (`success`, `not_found`, `not_allowed`, `unknown_email`), so a client for a real API with the same interface could replace the mock without changing the bot.
+
+## GPU generation, sentiment and handoff summaries (P-G4)
+
+- **Sentiment on the GPU profile**: `cardiffnlp/twitter-roberta-base-sentiment-latest` (negative / neutral / positive, trained on tweets, so closer to chat than SST-2 movie reviews); `neg_prob` = P(negative). Without CUDA the CPU model is used.
+- **Response generator** (`chatbot/response/generator.py`): FLAN-T5-base (encoder-decoder; the decoder's self-attention is masked so each token sees only earlier ones; trained with teacher forcing, decoded with beam search) fine-tuned on the 19,198 TRAIN pairs `intent: … | customer: … | known: slot=value` → Bitext response with its `{{Placeholders}}` kept, so the model writes `{{Order Number}}` and the engine fills it. T5's vocabulary has no `{` / `}` and treats a newline as a space, so `{{`, `}}` and `\n` are added as tokens (they fit in T5's 28 unused embedding rows: resizing the matrix would shrink it and tie FLAN-T5's separate output layer to its input embeddings). bf16 (never fp16 with T5), gradient checkpointing, batch 8 × 4, epoch chosen on validation ROUGE-L of 500 generated replies.
+- **Guardrails** (`chatbot/response/guardrails.py`): the generated reply is used only for INFO intents and only if all checks pass, otherwise the retrieved reply is sent: (1) every `{{Placeholder}}` is known to the engine; (2) every number appears in the company file, the KB or the current slots, with its unit ("3 days" needs "3 days" in the facts, `24/7`, prices and percentages included); (3) fine-tuned bi-encoder cosine with the retrieved reply ≥ 0.5; (4) 1–8 sentences (a list counts as one) and no URL or e-mail outside `novatech.example`; (5) the intent classifier is not ≥ 0.80 sure that the reply belongs to another category than the active intent. Missing tools fail the check. Every rejection is logged with its reasons. Run on 300 correct human-written validation replies, the guardrails reject 1.7% (19.7% before the list rule, a URL bug fix and the confidence condition, all chosen on validation data).
+- **Handoff summaries** (`chatbot/handoff/summarizer.py`): extractive (user sentences scored by mean TF-IDF weight of their lemmas + slot / entity bonus + frustration + first-request bonus; top 3 in order) on every profile; abstractive with DistilBART-CNN on the GPU profile (lazy-loaded, CPU fallback; input "Customer said: …" lines + the collected slots in words; the minimum length is capped at the input length so a one-line request is not padded with invented content). Tickets will show both (P8), because the abstractive one can still change details.
+
+**E6 — response text** (1,000 test instructions, gold and replies filled with the same slot values; `reports/response_eval.json`):
+
+| System | BLEU | ROUGE-1 | ROUGE-2 | ROUGE-L |
+|---|---|---|---|---|
+| Retrieval | 0.258 | 0.554 | 0.280 | 0.396 |
+| FLAN-T5 generator (no guardrails) | 0.292 | 0.568 | 0.333 | 0.435 |
+| Guarded generator (retrieval when rejected) | 0.312 | 0.593 | 0.346 | **0.454** |
+| Bot policy (guarded generator for INFO intents only) | 0.275 | 0.570 | 0.305 | 0.418 |
+
+The generator beats retrieval, as the spec expected; with the true intent instead of the predicted one the numbers change by < 0.001 (intent accuracy 0.997). 6.5% of generated replies are rejected, almost all for broken or invented placeholders. Higher ROUGE means closer wording to Bitext, not more correct facts: the guardrails check numbers, links and placeholders, not names such as payment methods.
+
+**E7 — handoff summaries** (20 reference summaries; `reports/summary_eval.json`):
+
+| Summary | ROUGE-1 | ROUGE-2 | ROUGE-L |
+|---|---|---|---|
+| Extractive (3 sentences) | 0.496 | 0.349 | **0.484** |
+| DistilBART abstractive | 0.482 | 0.285 | 0.404 |
+| DistilBART, spec's fixed minimum length 30 | 0.457 | 0.261 | 0.372 |
+
+The references paraphrase the customer's own words, which favours the extractive summary.
 
 ## Running the bot
 

@@ -1,0 +1,308 @@
+{
+  "n": 1000,
+  "seed": 42,
+  "intent_accuracy": 0.997,
+  "generator": {
+    "base_model": "google/flan-t5-base",
+    "val_rougeL": 0.4571,
+    "best_epoch": 3.0,
+    "epochs_run": 3,
+    "train_time_sec": 2855.6
+  },
+  "systems": {
+    "predicted": {
+      "retrieval": {
+        "bleu": 0.258,
+        "rouge1": 0.5539,
+        "rouge2": 0.2804,
+        "rougeL": 0.3959
+      },
+      "generator": {
+        "bleu": 0.2924,
+        "rouge1": 0.568,
+        "rouge2": 0.3328,
+        "rougeL": 0.4351
+      },
+      "guarded": {
+        "bleu": 0.3118,
+        "rouge1": 0.5934,
+        "rouge2": 0.3461,
+        "rougeL": 0.4537
+      },
+      "production": {
+        "bleu": 0.2746,
+        "rouge1": 0.5695,
+        "rouge2": 0.3052,
+        "rougeL": 0.4176
+      },
+      "info_only": {
+        "n": 364,
+        "retrieval": {
+          "bleu": 0.2882,
+          "rouge1": 0.5585,
+          "rouge2": 0.293,
+          "rougeL": 0.4112
+        },
+        "generator": {
+          "bleu": 0.296,
+          "rouge1": 0.5554,
+          "rouge2": 0.3386,
+          "rougeL": 0.4384
+        },
+        "guarded": {
+          "bleu": 0.329,
+          "rouge1": 0.6013,
+          "rouge2": 0.3612,
+          "rougeL": 0.4708
+        }
+      },
+      "retrieval_coverage": 1.0
+    },
+    "oracle": {
+      "retrieval": {
+        "bleu": 0.259,
+        "rouge1": 0.5545,
+        "rouge2": 0.281,
+        "rougeL": 0.3964
+      },
+      "generator": {
+        "bleu": 0.2929,
+        "rouge1": 0.5685,
+        "rouge2": 0.3333,
+        "rougeL": 0.4355
+      },
+      "guarded": {
+        "bleu": 0.3123,
+        "rouge1": 0.5939,
+        "rouge2": 0.3466,
+        "rougeL": 0.4544
+      },
+      "production": {
+        "bleu": 0.275,
+        "rouge1": 0.5699,
+        "rouge2": 0.3056,
+        "rougeL": 0.4181
+      },
+      "info_only": {
+        "n": 366,
+        "retrieval": {
+          "bleu": 0.2883,
+          "rouge1": 0.5583,
+          "rouge2": 0.2931,
+          "rougeL": 0.411
+        },
+        "generator": {
+          "bleu": 0.2942,
+          "rouge1": 0.5542,
+          "rouge2": 0.339,
+          "rougeL": 0.4375
+        },
+        "guarded": {
+          "bleu": 0.3271,
+          "rouge1": 0.6008,
+          "rouge2": 0.3614,
+          "rougeL": 0.47
+        }
+      },
+      "retrieval_coverage": 1.0
+    }
+  },
+  "guardrails": {
+    "predicted": {
+      "checked": 1000,
+      "used": 935,
+      "rejected": 65,
+      "rejection_rate": 0.065,
+      "reasons": {
+        "malformed_placeholder": 53,
+        "fill_error": 45,
+        "unknown_placeholder": 19,
+        "unsupported_number": 2,
+        "off_topic": 1
+      },
+      "info_checked": 364,
+      "info_rejection_rate": 0.1044
+    },
+    "oracle": {
+      "checked": 1000,
+      "used": 936,
+      "rejected": 64,
+      "rejection_rate": 0.064,
+      "reasons": {
+        "malformed_placeholder": 53,
+        "fill_error": 45,
+        "unknown_placeholder": 19,
+        "unsupported_number": 2
+      },
+      "info_checked": 366,
+      "info_rejection_rate": 0.1038
+    }
+  },
+  "guardrail_calibration_val_gold": {
+    "n": 300,
+    "false_rejection_rate": 0.0167,
+    "reasons": {
+      "foreign_email": 2,
+      "unknown_placeholder": 2,
+      "unsupported_number": 1
+    }
+  },
+  "generator_beats_retrieval_rougeL": {
+    "predicted": true,
+    "oracle": true
+  },
+  "examples": [
+    {
+      "text": "where can I check the termination fees?",
+      "intent": "check_cancellation_fee",
+      "predicted": "check_cancellation_fee",
+      "gold": "I'll do my best! To view the termination fees, you can access your account online and navigate to the \"Fees and Charges\" section. There you will find all the information regarding the termination fees applicable to your account.",
+      "retrieval": "You can find information on termination fees in the terms and conditions section of our website or by contacting our customer service department.",
+      "generator": "To check the termination fees, you can log in to your account on our website and navigate to the \"Fees and Charges\" section. There, you will find all the information regarding termination fees. If you have any further questions or need assistance, feel free to reach out to our customer support team.",
+      "accepted": true,
+      "reasons": []
+    },
+    {
+      "text": "what do i need to do to switch to the pro account",
+      "intent": "switch_account",
+      "predicted": "switch_account",
+      "gold": "Thank you for considering the switch to our your current account type account! Here are the steps to make this transition a breeze:\n\n1. **Access Your Account:** Start by logging into our platform using your existing credentials.\n2. **Profile Navigation:** Once you're in, locate the 'Settings' or 'your profile' section.\n3. **Upgrade Option:** Within these sections, you'll find an option labeled 'Account Change' or 'the upgrade option'.\n4. **Choosing your current account type:** Select the 'your current account type' option from the available choices.\n5. **Finalize the Switch:** Follow the on-screen instructions to finalize the switch and enjoy the enhanced features of our your current account type account.",
+      "retrieval": "For sure! I'm delighted to guide you through the process of switching to our esteemed your current account type account:\n\n1. **Sign In:** Begin by logging into your account.\n2. **Account Settings:** Once you're in, navigate to your 'Settings' or 'your profile' section.\n3. **Upgrade Option:** Look for an option labeled 'the upgrade option' or 'Account Change'.\n4. **Select your current account type Account:** Choose the 'your current account type' option from the available choices.\n5. **Finalize the Switch:** Follow the on-screen instructions to finalize your switch to the your current account type account.",
+      "generator": "I appreciate your interest in switching to our your current account type account! Let me guide you through the process step by step:\n\n1. Access Your Account: Begin by logging into our platform using your credentials.\n2. Account Settings: Once you're logged in, navigate to your account settings or profile section.\n3. Upgrade Option: Look for an option labeled \"Upgrade\" or \"Switch Account Type\".\n4. the account type you want Selection: Choose the \"Account Change Account\" option from the available choices.\n5. Finalize the Switch: Follow the on-screen prompts to complete the switch.",
+      "accepted": true,
+      "reasons": []
+    },
+    {
+      "text": "I don't know what to do to contact customer assistance",
+      "intent": "contact_customer_service",
+      "predicted": "contact_customer_service",
+      "gold": "I'm here to help you with that! To contact our customer assistance team, you can reach out to us through various channels. You can give us a call at +20 2 2345 6789, send us an email at support@novatech.example, or chat with us live on our website at https://www.novatech.example. We are available Sunday to Thursday, 9:00–17:00 (Cairo time) to assist you with any questions, concerns, or issues you may have. Please feel free to reach out to us using any of these contact methods, and we'll be more than happy to assist you.",
+      "retrieval": "Grateful for your contact! I get the sense that you're unsure about how to get in touch with our customer assistance team. Don't worry, I'm here to guide you through the process. To contact our customer assistance team, you can reach out to us via phone at +20 2 2345 6789 or through the Live Chat on our website at https://www.novatech.example. Our team is available during Sunday to Thursday, 9:00–17:00 (Cairo time). If you're having any trouble, please let me know, and I'll be happy to assist you further.",
+      "generator": "Thank you for reaching out! I completely understand that you're unsure about how to contact our customer assistance team. Don't worry, I'm here to guide you through the process. To connect with our customer service, you can reach out to us during our customer support hours at +20 2 2345 6789 or through the Live Chat on our website at https://www.novatech.example. Our dedicated team is available to assist you with any questions or concerns you may have. Is there anything else I can help you with?",
+      "accepted": true,
+      "reasons": []
+    },
+    {
+      "text": "how can i edit tne address",
+      "intent": "change_shipping_address",
+      "predicted": "change_shipping_address",
+      "gold": "I'm happy to help! If you need to edit your address, you can easily do so by logging into your account on our website. From there, navigate to the account settings section and select the option to update your address. Make sure to save the changes before you log out. If you encounter any issues or have further questions, feel free to reach out to our customer support team for assistance.",
+      "retrieval": "I'm on it! I can guide you on how to edit your address. To do so, please follow these steps:\n\n1. Log in to your account on our website.\n2. Go to the \"My Account\" section.\n3. Look for the \"Address Book\" or \"Shipping Address\" option.\n4. Click on it to view and edit your current address.\n5. Make the necessary changes to your address details.\n6. Save the updated address by clicking on the \"Save\" or \"Update\" button.",
+      "generator": "To edit your shipping address, you can follow these steps:\n\n1. Log in to your account on our website.\n2. Go to the \"My Account\" section.\n3. Look for the \"Shipping Address\" tab.\n4. Click on it to edit your current address.\n5. Enter the new address details accurately.\n6. Save the changes.",
+      "accepted": true,
+      "reasons": []
+    },
+    {
+      "text": "help me see in what situations can i request to be refunded",
+      "intent": "check_refund_policy",
+      "predicted": "check_refund_policy",
+      "gold": "Assuredly! I understand that you would like to know the situations in which you can request a refund. Here are some common scenarios where you may be eligible for a refund:\n\n1. **Product/Service Defect:** If the product or service you've purchased has a defect or doesn't meet your expectations, you generally have the right to request a refund.\n2. **Cancellation within Grace Period:** If you change your mind and decide to cancel your purchase within the provided grace period, you should be able to request a refund.\n3. **Delivery Issues:** If you haven't received your product within the expected delivery timeframe or if your package is lost or damaged during transit, you may qualify for a refund.\n4. **Unauthorized Charges:** If you notice any unauthorized charges on your account, it's important to report them immediately. You may be eligible for a refund for those charges.\n5. **Event Cancellation:** If you've purchased tickets for an event that gets canceled or rescheduled, you may be entitled to a refund.\n6. **Change of Circumstances:** In certain cases, if your circumstances change and you're no longer able to use or benefit from the product or service you've purchased, you may be able to request a refund.",
+      "retrieval": "Absolutely! I completely understand your desire to know the different scenarios in which you can request a refund. Allow me to provide you with the information you seek:\n\n1. **Product/Service Defect:** If you receive a product or service that has a defect or doesn't match the description, you should be eligible for a refund.\n\n2. **Order Cancellation within Grace Period:** Should you change your mind and decide to cancel your order within the stipulated grace period, you typically qualify for a refund.\n\n3. **Unauthorized Charges:** If there are charges on your account that you didn't authorize or recognize, we will promptly investigate and assist you in resolving the issue.",
+      "generator": "I'll get right on it! I completely understand your desire to have a clear understanding of the situations in which you can request a refund. Let me provide you with a comprehensive breakdown:\n\n1. **Product/Service Defect:** If the product or service you purchased has a defect or doesn't meet the description provided, you are typically eligible for a reimbursement.\n2. **Cancellation within Grace Period:** Should you change your mind and decide to cancel your purchase within the specified grace period, you should be able to request restitution.\n3. **Unauthorized Charges:** In the unfortunate event that you notice any charges on your account that you didn't authorize or recognize, we will investigate and assist you in resolving the issue.\n4. **Event Cancellation:** It can be disappointing when an event you purchased tickets for gets canceled. If the event isn't re",
+      "accepted": true,
+      "reasons": []
+    },
+    {
+      "text": "can you help me leave a comment about a service?",
+      "intent": "review",
+      "predicted": "review",
+      "gold": "I'll get right on it! I'm here to assist you in leaving a comment about our service. Your feedback is extremely valuable to us, and we appreciate you taking the time to share your thoughts. Please let me know if you have any specific questions or if there's anything I can do to make the process smoother for you.",
+      "retrieval": "Absolutely! I'm here to assist you with leaving a comment about our service. Your feedback is incredibly valuable to us as it helps us to improve and provide you with an even better experience. Please let me know which specific service you would like to leave a comment about, and I'll guide you through the process step by step. Feel free to express your thoughts and share any details or suggestions that will help us understand your experience better. Your input is highly appreciated!",
+      "generator": "I'll do my best! I'm here to assist you in leaving a comment about our service. Your feedback is incredibly valuable to us as it helps us understand how we can improve and provide a better experience for our customers. Could you please let me know which specific service you would like to comment on? This way, I can guide you through the process and ensure that your comment reaches the right department.",
+      "accepted": true,
+      "reasons": []
+    },
+    {
+      "text": "is it possible to talk to customer assistance?",
+      "intent": "contact_customer_service",
+      "predicted": "contact_customer_service",
+      "gold": "We're all ears! I'm tuned into the idea that you're wondering if it's possible to talk to our customer assistance. Yes, absolutely! Our customer service team is available to assist you. You can reach them during Sunday to Thursday, 9:00–17:00 (Cairo time) through our customer support phone number at +20 2 2345 6789 or via Live Chat on our website at https://www.novatech.example. They are dedicated to providing you with the assistance you need.",
+      "retrieval": "Thank you for reaching out! I completely understand your desire to speak with our customer assistance team. Yes, it is possible and we are here to assist you. Our team is available during Sunday to Thursday, 9:00–17:00 (Cairo time). You can reach out to us via phone at +20 2 2345 6789 or through the Live Chat on our website at https://www.novatech.example. We are committed to providing exceptional support, so please let us know how we can help you further.",
+      "generator": "Thank you for reaching out! I completely understand that you would like to know if it is possible to talk to our customer assistance team. Our dedicated team is available to assist you during Sunday to Thursday, 9:00–17:00 (Cairo time). You can reach out to us through various channels such as phone, email, or live chat. We are here to help you with any questions or concerns you may have. Is there anything else I can assist you with?",
+      "accepted": true,
+      "reasons": []
+    },
+    {
+      "text": "i call to submit feedback about ur services",
+      "intent": "review",
+      "predicted": "review",
+      "gold": "Thank you for taking the time to provide feedback on our services! We greatly value your input as it allows us to enhance and tailor our offerings to better meet the needs of our customers. Your feedback will be thoroughly reviewed by our team and the necessary actions will be taken to address any areas of improvement. We truly appreciate your continued support and look forward to serving you better in the future.",
+      "retrieval": "Thank you for choosing to share your feedback with us! While calling is not the standard channel for leaving feedback, I appreciate your proactive approach in reaching out. To better assist you, I kindly request that you provide me with some details about your experience and the feedback you would like to share. Alternatively, you can also submit your feedback through our website or email. Your perspective is essential to us, and we value your input in our ongoing efforts to enhance our services. Please let me know how I can further assist you.",
+      "generator": "Thank you for contacting to us to provide feedback about our services! We greatly value your input as it helps us improve and provide a better experience for our customers. To submit your feedback, you can visit our website and navigate to the \"Contact Us\" or \"Feedback\" section. There, you will find a form where you can share your thoughts, suggestions, or concerns. We look forward to hearing from you!",
+      "accepted": true,
+      "reasons": []
+    },
+    {
+      "text": "how can i remove several items from purchaswe ORD-100331",
+      "intent": "change_order",
+      "predicted": "change_order",
+      "gold": "Thank you for contacting us regarding the removal of several items from purchase number ORD-100331. We understand that you need assistance with this matter and we are here to help. To remove items from your purchase, you can follow these steps:\n1. Log in to your account on our website or app.\n2. Go to your order history or purchase details page.\n3. Look for the specific purchase with the number ORD-100331.\n4. Within the purchase details, you should see a section or option to manage or edit your items.\n5. Select the items you wish to remove and follow the prompts to complete the removal process.",
+      "retrieval": "Happy to get your message to us for assistance with removing several items from purchase number ORD-100331. We understand that you have some items that you no longer want to include in your purchase, and we're here to help you with that. To remove the items, you can follow these steps:\n\n1. Log in to your account on our website.\n2. Go to your purchase history or order details page.\n3. Locate the specific purchase with the number ORD-100331.\n4. Find the list of items included in the purchase.\n5. Check the boxes next to the items you want to remove.\n6. Look for the \"Remove\" or \"Delete\" option and click on it.\n7. Confirm your choice to delete the selected items.",
+      "generator": "We understand that you would like to remove several items from purchase number ORD-100331. We apologize for any inconvenience caused. To assist you with this, please follow these steps:\n\n1. Log in to your account on our website.\n2. Navigate to the \"My Orders\" or \"Order History\" section.\n3. Locate the specific purchase with the number your purchase number and click on it.\n4. Look for the option to edit or remove items from your purchase.\n5. Click on that option and follow any additional prompts or instructions to complete the process.",
+      "accepted": false,
+      "reasons": [
+        "unknown_placeholder"
+      ]
+    },
+    {
+      "text": "want help writing an comment for your services",
+      "intent": "review",
+      "predicted": "review",
+      "gold": "I'm glad you contacted us and seeking assistance with writing a comment about our services! Your feedback is incredibly valuable to us as it helps us understand how we can better serve you. I would be more than happy to help you craft a comment that accurately reflects your thoughts and experiences. Please feel free to provide any specific details you would like to include or any specific aspects of our services you would like to highlight. Together, we can create a comment that truly captures your experience and provides valuable insights for both our team and future customers.",
+      "retrieval": "We truly appreciate your willingness to provide feedback on our services through a comment! Your insights play a vital role in our continuous improvement. To assist you in crafting your comment, I recommend focusing on specific aspects of our services that stood out to you, whether positive or constructive. Consider highlighting the exceptional customer support, the quality of our products, or any areas where you believe we can enhance our services. Remember, your comment has the potential to inspire positive changes and shape our future offerings. If you need any further guidance or have any specific questions, please don't hesitate to let me know.",
+      "generator": "Thank you for reaching out! I'm here to assist you in writing a comment for our services. Your feedback is incredibly valuable to us as it helps us understand how we can better serve you. To begin, could you please let me know which specific service you would like to comment on? Once I have that information, I can guide you through the process of writing your comment.",
+      "accepted": true,
+      "reasons": []
+    },
+    {
+      "text": "I want to speak with customer service, helpme",
+      "intent": "contact_customer_service",
+      "predicted": "contact_customer_service",
+      "gold": "Honored to assist! I'm clued in that you would like to speak with our customer service team. Our dedicated team is available to assist you during Sunday to Thursday, 9:00–17:00 (Cairo time). Please let me know how I can help you further.",
+      "retrieval": "I've realized that you want to talk to our customer service team, and I'm here to assist you. Our dedicated team is available during Sunday to Thursday, 9:00–17:00 (Cairo time) to address any questions or concerns you may have. Please feel free to reach out to us through our helpline at +20 2 2345 6789 or via the Live Chat on our website at https://www.novatech.example. We're here to provide you with the support you need and ensure your satisfaction. How can I assist you further?",
+      "generator": "Thank you for reaching out! I completely understand your desire to speak with our customer service team. Our dedicated team is available during Sunday to Thursday, 9:00–17:00 (Cairo time) to assist you with any questions or concerns you may have. Please feel free to reach out to us during these hours, and we'll be more than happy to help you. How else can I assist you today?",
+      "accepted": true,
+      "reasons": []
+    },
+    {
+      "text": "check your refund policy",
+      "intent": "check_refund_policy",
+      "predicted": "check_refund_policy",
+      "gold": "I'll make it happen! I understand the importance of having a clear understanding of our refund policy. Let me guide you on how you can access it.\n\nTo check our refund policy, you can visit our website and navigate to the \"Terms and Conditions\" or \"Refund Policy\" section. There, you will find comprehensive information about our refund process, including eligible situations, timeframes, and any specific requirements.\n\nIf you prefer, I can also provide you with a direct link to our refund policy page.",
+      "retrieval": "Positively! I understand your need to familiarize yourself with our refund policy. Here are some key points:\n\n1. **Product/Service Defect:** If you encounter any defects or the purchased product/service doesn't match its description, you will likely be eligible for a refund.\n2. **Cancellation within Grace Period:** If you change your mind and decide to cancel your purchase within the specified grace period, you should be able to receive a refund.\n3. **Unauthorized Charges:** Should you come across any charges that you didn't authorize or find unfamiliar, we will thoroughly investigate the matter and assist you accordingly.\n4. **Event Cancellation:** In the unfortunate event that an event you've purchased tickets for gets canceled and does not have a rescheduled date, you can request a refund.\n5. **Duplicate Charges:** If you notice duplicate charges for the same item, please notify us immediately so that we can rectify the situation and provide a refund if necessary.\n6. **Non-receipt of Goods:** If you haven't received your purchased product within the expected timeframe, you may qualify for a refund.",
+      "generator": "I'll take care of it! I understand that you would like to check our refund policy. Our refund policy is designed to ensure that you have a seamless experience with us. Here are the key points to keep in mind:\n\n1. **Product/Service Defect:** If you receive a product or service that is defective or doesn't meet your expectations, you may be eligible for a refund.\n\n2. **Cancellation within Grace Period:** Should you change your mind and decide to cancel your purchase within the specified grace period, you should be able to request a reimbursement.",
+      "accepted": true,
+      "reasons": []
+    },
+    {
+      "text": "can you help me getting bill #85632?",
+      "intent": "get_invoice",
+      "predicted": "get_invoice",
+      "gold": "I'll take care of it! I completely understand your request to access the bill with the number #your invoice. Please allow me a moment to retrieve the bill for you. In the meantime, if you have any other questions or concerns, feel free to let me know. I'm here to assist you!",
+      "retrieval": "I'm on the same page, your need for assistance in retrieving bill #your invoice. Give me a moment to locate it for you. Meanwhile, please let me know if there's anything else I can help you with.",
+      "generator": "I'll take care of it! I completely understand your need to access bill #your invoice. Let me assist you with that. Could you please provide me with some additional details such as the date range or any specific information related to the bill? This will help me locate the bill more efficiently and provide you with the necessary information. Rest assured, I'm here to guide you every step of the way.",
+      "accepted": true,
+      "reasons": []
+    },
+    {
+      "text": "where can ilodge a customer reclamation against ur company",
+      "intent": "complaint",
+      "predicted": "complaint",
+      "gold": "I'm sorry to hear that you're looking to lodge a customer reclamation against our company. We take customer feedback seriously, and I'm here to guide you in the right direction. To help you with this, could you please provide me with some more details about the nature of your reclamation? This will allow me to assist you more effectively and ensure that your concerns are properly addressed.",
+      "retrieval": "I sincerely apologize for any inconvenience you have experienced and for the need to file a customer reclamation. To initiate the process, you can reach out to our dedicated customer support team. They are available Sunday to Thursday, 9:00–17:00 (Cairo time) at +20 2 2345 6789 or through the Live Chat on our website at https://www.novatech.example. Our team will be more than happy to assist you with your reclamation and guide you through the necessary steps. Your feedback is highly valuable to us, and we appreciate your patience and understanding throughout this process.",
+      "generator": "I'm sorry to hear that you need to lodge a customer reclamation against our company. We take customer feedback seriously and strive to address any concerns you may have. To initiate the process, I recommend reaching out to our dedicated customer support team. They will guide you through the necessary steps and ensure that your reclamation is properly documented and addressed. You can contact them through our customer support hotline at +20 2 2345 6789 or through the Live Chat on our website at https://www.novatech.example. Rest assured, we are committed to resolving any issues and ensuring your satisfaction.",
+      "accepted": true,
+      "reasons": []
+    },
+    {
+      "text": "i call to write a review for ur services",
+      "intent": "review",
+      "predicted": "review",
+      "gold": "We're here to help to us with your intent to write a review for our services. Your feedback and insights are essential to us as they help us understand the areas where we excel and the areas that require improvement. We value your opinion and appreciate the time you are willing to dedicate to share your experience. Please let me know if there's anything specific you would like to discuss or any questions you have regarding the review process.",
+      "retrieval": "We're here to help to us to share your review about our services. Your feedback is highly valuable to us, as it helps us improve and ensure that we continue to meet the needs of our valued customers like you. I appreciate your effort in calling and taking the time to provide your review. Please feel free to share your thoughts and experiences, and I will make sure your feedback reaches the appropriate team. Is there anything specific you would like to highlight or any concerns you would like to address in your review?",
+      "generator": "Thank you for reaching out to us to write a review for our services! Your feedback is incredibly valuable to us as it helps us understand how we can improve and provide a better experience for our customers. To write based on your review, you can visit our website and navigate to the \"Reviews\" section. There, you will find a form where you can share your thoughts, experiences, and any suggestions you may have. We appreciate your time and effort in sharing your review with us!",
+      "accepted": true,
+      "reasons": []
+    }
+  ]
+}

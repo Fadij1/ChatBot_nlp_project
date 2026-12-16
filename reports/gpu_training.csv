@@ -26,3 +26,4 @@ timestamp,model,phase,seed,lr,epochs_run,best_epoch,train_time_sec,peak_vram_gb,
 2026-12-15T15:11:23,reranker,finetune,42,2e-05,2,,7.2,1.395,0.93667,,cuda,zero-shot 0.89733; kept fine_tuned
 2026-12-15T17:12:39,biencoder,finetune,42,2e-05,2,,872.9,6.085,0.8565,,cuda,hold-out MRR@10 zero-shot 0.77086; hybrid w=0.8
 2026-12-15T17:12:52,reranker,finetune,42,2e-05,2,,7.3,1.376,0.94667,,cuda,zero-shot 0.89733; kept fine_tuned
+2026-12-16T02:35:15,generator,finetune,42,0.0003,3,3.0,2855.6,4.879,0.4571,,cuda,val ROUGE-L on 500 generated replies; bf16

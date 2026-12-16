@@ -39,9 +39,9 @@ IGNORE_INDEX = -100
 DEFAULT_MAX_OOM_RETRIES = 2
 
 
-@lru_cache(maxsize=1)
-def _training_args_params() -> frozenset[str]:
-    return frozenset(inspect.signature(TrainingArguments.__init__).parameters)
+@lru_cache(maxsize=4)
+def _training_args_params(args_cls: Any = TrainingArguments) -> frozenset[str]:
+    return frozenset(inspect.signature(args_cls.__init__).parameters)
 
 
 def checkpointing_key() -> str:
@@ -72,6 +72,7 @@ def make_training_args(
     metric_for_best_model: str = "macro_f1",
     greater_is_better: bool = True,
     classification: bool = True,
+    args_cls: Any = TrainingArguments,
     **overrides: Any,
 ) -> TrainingArguments:
     """``TrainingArguments`` for ``models/<name>/runs`` from a ``gpu.*`` config block.
@@ -80,6 +81,7 @@ def make_training_args(
     fp32 on the CPU (and TF32 only on CUDA). ``lr`` defaults to ``cfg_model["lr"]``
     or the first value of ``lr_grid``. ``overrides`` win over everything else.
     Unknown keyword arguments for the installed version are dropped with a DEBUG log.
+    ``args_cls`` may be a subclass such as ``Seq2SeqTrainingArguments`` (P-G4 generator).
     """
     from chatbot.config import get_path, load_config
 
@@ -119,7 +121,7 @@ def make_training_args(
         "logging_steps": 50,
         checkpointing_key(): bool(cfg_model.get("gradient_checkpointing", False)),
     }
-    params = _training_args_params()
+    params = _training_args_params(args_cls)
     if "group_by_length" in params:
         kwargs["group_by_length"] = True
     elif "train_sampling_strategy" in params:
@@ -129,7 +131,7 @@ def make_training_args(
     dropped = sorted(k for k in kwargs if k not in params)
     if dropped:
         logger.debug("TrainingArguments: dropping unsupported arguments %s", dropped)
-    return TrainingArguments(**{k: v for k, v in kwargs.items() if k in params})
+    return args_cls(**{k: v for k, v in kwargs.items() if k in params})
 
 
 def make_early_stopping(cfg_model: Mapping[str, Any]) -> EarlyStoppingCallback:

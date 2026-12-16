@@ -70,6 +70,13 @@ GPU profile (spec §18; skipped on the CPU profile or without CUDA):
                           -> models/intent/ensemble_gpu/, reports/thresholds_gpu.json,
                           reports/intent_eval_gpu.json, reports/intent_confusion_gpu.csv,
                           reports/intent_errors.csv
+   16.  generator         FLAN-T5-base response generator (TRAIN instruction -> response,
+                          placeholders kept, bf16, gradient checkpointing), epoch chosen on
+                          val ROUGE-L -> models/generator/
+        response_eval     E6: retrieval vs generator vs guarded generator, predicted and
+                          oracle intent, BLEU / ROUGE, guardrail rejections -> reports/response_eval.json
+        summary_eval      E7: extractive vs DistilBART abstractive handoff summaries,
+                          ROUGE-1/2/L vs 20 references -> reports/summary_eval.json
    Every GPU run is logged to reports/gpu_training.csv (E10).
 
 Every step logs its time and records its artefacts in models/MANIFEST.json
@@ -82,6 +89,7 @@ Usage:
     python scripts/train_all.py --profile gpu --only intent_roberta --seeds 3
     python scripts/train_all.py --profile gpu --only slots_bert
     python scripts/train_all.py --profile gpu --max-quality      # + DeBERTa-v3
+    python scripts/train_all.py --profile gpu --skip generator   # save ~45 min
 """
 
 from __future__ import annotations
@@ -803,6 +811,78 @@ def step_response(cfg: dict[str, Any]) -> dict[str, Any]:
     return {"files": [RETRIEVER_FILE], "metric": {"pairs": len(pairs), "intents": len(retriever.by_intent)}}
 
 
+# --- GPU response generator (P-G4, spec §18.8) ---------------------------------------------------
+
+def step_generator(cfg: dict[str, Any]) -> dict[str, Any]:
+    """Spec §8 step 16: fine-tune FLAN-T5-base on TRAIN (instruction -> response) pairs; val ROUGE-L picks the epoch."""
+    from chatbot.response.engine import ResponseEngine
+    from chatbot.response.generator import build_pairs, finetune_generator, hyper_parameters
+    from chatbot.response.retriever import load_bitext_pairs
+    from chatbot.training.multiseed import log_gpu_training
+
+    reason = _gpu_skip_reason(cfg)
+    if reason:
+        return _skipped(reason)
+    hp = hyper_parameters(cfg)
+    if not hp.get("enabled", True):
+        return _skipped("gpu.generator.enabled is false")
+    engine = ResponseEngine(cfg, retriever=None)
+    train = build_pairs(load_bitext_pairs(cfg, "train"), engine)     # TRAIN only; VAL picks the epoch
+    val = build_pairs(load_bitext_pairs(cfg, "val"), engine)
+    print(f"  {len(train):,} TRAIN pairs, {len(val):,} VAL pairs ({hp['val_generate_samples']} generated per epoch)")
+    info = finetune_generator(cfg, train, val)
+    for h in info["history"]:
+        print(f"    epoch {h['epoch']:g}: val ROUGE-L {h['rougeL']:.4f}  (loss {h['loss']:.3f})")
+    print(f"  best epoch {info['best_epoch']:g}: val ROUGE-L {info['val_rougeL']:.4f}; {info['train_time_sec']:.0f}s, "
+          f"peak {info['peak_vram_gb']:.2f} GB, batch {info['batch_size']} x {info['grad_accum']} ({info['precision']})")
+    log_gpu_training({"model": "generator", "phase": "finetune", "seed": info["seed"], "lr": info["lr"],
+                      "epochs_run": info["epochs_run"], "best_epoch": info["best_epoch"],
+                      "train_time_sec": info["train_time_sec"], "peak_vram_gb": info["peak_vram_gb"],
+                      "val_metric": info["val_rougeL"], "device": info["device"],
+                      "notes": f"val ROUGE-L on {info['n_val_generated']} generated replies; {info['precision']}"})
+    return {"files": ["generator/", "../reports/gpu_training.csv"],
+            "metric": {k: info[k] for k in ("val_rougeL", "best_epoch", "epochs_run", "train_time_sec", "peak_vram_gb")}}
+
+
+def step_response_eval(cfg: dict[str, Any]) -> dict[str, Any]:
+    """E6: retrieval vs generator vs guarded generator (BLEU / ROUGE, oracle intent, guardrail rejections)."""
+    from chatbot.evaluation.eval_response import E6_FILE, run_e6
+    from chatbot.response.generator import is_trained
+
+    reason = _gpu_skip_reason(cfg)
+    if reason:
+        return _skipped(reason)
+    if not is_trained(cfg):
+        return _skipped("generator not trained (--only generator)")
+    rep = run_e6(cfg)
+    print(f"  {rep['n']} TEST instructions; intent accuracy {rep['intent_accuracy']:.4f}")
+    for variant, systems in rep["systems"].items():
+        for name in ("retrieval", "generator", "guarded", "production"):
+            m = systems[name]
+            print(f"    {variant:<9} {name:<10} BLEU {m['bleu']:.4f}  ROUGE-1 {m['rouge1']:.4f}  "
+                  f"ROUGE-2 {m['rouge2']:.4f}  ROUGE-L {m['rougeL']:.4f}")
+    g = rep["guardrails"]["predicted"]
+    print(f"  guardrails (predicted intent): rejection rate {g['rejection_rate']:.3f} (INFO intents "
+          f"{g['info_rejection_rate']:.3f}); reasons {g['reasons']}")
+    cal = rep["guardrail_calibration_val_gold"]
+    print(f"  guardrails on VAL gold responses: false rejection {cal['false_rejection_rate']:.3f} {cal['reasons']}")
+    p = rep["systems"]["predicted"]
+    return {"files": [f"../reports/{E6_FILE}"],
+            "metric": {"retrieval_rougeL": p["retrieval"]["rougeL"], "generator_rougeL": p["generator"]["rougeL"],
+                       "guarded_rougeL": p["guarded"]["rougeL"], "rejection_rate": g["rejection_rate"]}}
+
+
+def step_summary_eval(cfg: dict[str, Any]) -> dict[str, Any]:
+    """E7: extractive vs DistilBART abstractive handoff summaries (ROUGE-1/2/L vs 20 references)."""
+    from chatbot.evaluation.eval_summary import E7_FILE, run_e7
+
+    rep = run_e7(cfg)
+    for name, m in rep["systems"].items():
+        print(f"    {name:<22} ROUGE-1 {m['rouge1']:.4f}  ROUGE-2 {m['rouge2']:.4f}  ROUGE-L {m['rougeL']:.4f}")
+    print(f"  {rep['n']} reference summaries; abstractive model on {rep['summarizer']['device']}")
+    return {"files": [f"../reports/{E7_FILE}"], "metric": rep["systems"]}
+
+
 # --- GPU retrieval: bi-encoder, re-ranker, E5 (P-G3, spec §18.7 / §18.8) ---------------------------------
 
 E5_GPU_TARGETS = {"mrr": 0.90, "recall_at_3": 0.95}
@@ -982,6 +1062,9 @@ STEPS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "kb_tune": step_kb_tune,
     "kb_qa_gpu": step_kb_qa_gpu,
     "ensemble_gpu": step_ensemble_gpu,
+    "generator": step_generator,
+    "response_eval": step_response_eval,
+    "summary_eval": step_summary_eval,
 }
 
 

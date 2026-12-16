@@ -1,0 +1,226 @@
+{
+  "n": 20,
+  "systems": {
+    "extractive": {
+      "rouge1": 0.4957,
+      "rouge2": 0.3488,
+      "rougeL": 0.4844
+    },
+    "abstractive": {
+      "rouge1": 0.4819,
+      "rouge2": 0.2854,
+      "rougeL": 0.404
+    },
+    "abstractive_fixed_min": {
+      "rouge1": 0.4569,
+      "rouge2": 0.2612,
+      "rougeL": 0.3721
+    }
+  },
+  "summarizer": {
+    "model": "sshleifer/distilbart-cnn-12-6",
+    "min_length": 30,
+    "max_length": 90,
+    "num_beams": 4,
+    "device": "cuda",
+    "no_repeat_ngram_size": 3,
+    "cap_min_length_to_input": true
+  },
+  "empty_summaries": {
+    "extractive": 1,
+    "abstractive": 1,
+    "abstractive_fixed_min": 1
+  },
+  "rows": [
+    {
+      "dialogue_id": "E21",
+      "slots": {},
+      "reference": "The customer asked to speak to a human agent right after giving their details. No other issue was described.",
+      "extractive": "I want to talk to a human.",
+      "abstractive": "Customer said: 'I want to talk to a human'",
+      "abstractive_fixed_min": "Customer said: 'I want to talk to a human. I just want to be a human' Customer said he wanted to speak to a 'human'"
+    },
+    {
+      "dialogue_id": "E22",
+      "slots": {},
+      "reference": "The customer asked to speak to a real person in their first message. They gave their name and email before being transferred.",
+      "extractive": "can I speak to a real person please.",
+      "abstractive": "Customer said: can I speak to a real person please please?",
+      "abstractive_fixed_min": "Customer said: can I speak to a real person please please? Customer said he wanted to talk to a 'real person' Customer said she wanted to speak to someone in real person . Customer asked: 'Can you speak to me? Please please please call the phone'"
+    },
+    {
+      "dialogue_id": "E23",
+      "slots": {},
+      "reference": "The customer used the /agent command to ask for a human agent without describing an issue.",
+      "extractive": "",
+      "abstractive": "",
+      "abstractive_fixed_min": ""
+    },
+    {
+      "dialogue_id": "E24",
+      "slots": {},
+      "reference": "The customer wanted to know where their order is and then asked to be connected with an agent before giving the order number.",
+      "extractive": "where is my order. just connect me with an agent.",
+      "abstractive": "Customer said: just connect me with an agent .Customer said: where is my order? Customer said he wanted to find out where the order came from . Customer said she wanted to order a large amount of food .",
+      "abstractive_fixed_min": "Customer said: just connect me with an agent .Customer said: where is my order? Customer said he wanted to find out where the order came from . Customer said she wanted to order a large amount of food ."
+    },
+    {
+      "dialogue_id": "E25",
+      "slots": {},
+      "reference": "The customer wants to file a complaint because the courier was rude and threw the package at the door.",
+      "extractive": "I want to file a complaint. the courier was rude and threw my package at the door.",
+      "abstractive": "Customer said: 'The courier was rude and threw my package at the door' Customer said he wants to file a complaint .",
+      "abstractive_fixed_min": "Customer said: 'The courier was rude and threw my package at the door' Customer said he wants to file a complaint after the courier threw his package at door ."
+    },
+    {
+      "dialogue_id": "E26",
+      "slots": {
+        "order_number": "ORD-100058",
+        "date": "9 days"
+      },
+      "reference": "The customer is unhappy with the service and wants to complain. Tablet order ORD-100058 has been shipped for 9 days and nobody tells them anything.",
+      "extractive": "I'm not happy with your service and want to complain. my tablet ORD-100058 has been shipped for 9 days and nobody tells me anything.",
+      "abstractive": "Customer said tablet ORD-100058 has been shipped for 9 days and nobody tells me anything . Customer said: I'm not happy with your service and want to complain .",
+      "abstractive_fixed_min": "Customer said tablet ORD-100058 has been shipped for 9 days and nobody tells me anything . Customer said: I'm not happy with your service and want to complain ."
+    },
+    {
+      "dialogue_id": "E27",
+      "slots": {
+        "order_number": "ORD-100027"
+      },
+      "reference": "The customer has a complaint about order ORD-100027. The box arrived open and the charger was missing.",
+      "extractive": "I have a complaint about order ORD-100027. the box arrived open and the charger was missing.",
+      "abstractive": "Customer said box arrived open and charger was missing . Order number: ORD-100027. Customer said: I have a complaint about order .",
+      "abstractive_fixed_min": "Customer said box arrived open and charger was missing . Order number: ORD-100027. Customer said: I have a complaint about order ."
+    },
+    {
+      "dialogue_id": "E28",
+      "slots": {
+        "date": "yesterday"
+      },
+      "reference": "The customer wants to make a complaint. An agent promised a call back yesterday and never called.",
+      "extractive": "I'd like to make a complaint. your agent promised me a call back yesterday and never called.",
+      "abstractive": "Customer said: your agent promised me a call back yesterday and never called .Customer said: I'd like to make a complaint about the agent .",
+      "abstractive_fixed_min": "Customer said: your agent promised me a call back yesterday and never called .Customer said: I'd like to make a complaint about the agent ."
+    },
+    {
+      "dialogue_id": "E29",
+      "slots": {
+        "order_number": "ORD-100045",
+        "payment_method": "credit card"
+      },
+      "reference": "The customer was charged twice for order ORD-100045 and is very frustrated. They paid with a visa card.",
+      "extractive": "I was charged TWICE for my order this is ridiculous!!!",
+      "abstractive": "Customer said: I was charged TWICE for my order this is ridiculous!!! Order number: ORD-100045. Payment method: credit card .",
+      "abstractive_fixed_min": "Customer said: I was charged TWICE for my order this is ridiculous!!! Order number: ORD-100045. Payment method: credit card ."
+    },
+    {
+      "dialogue_id": "E30",
+      "slots": {
+        "order_number": "ORD-100014",
+        "payment_method": "paypal"
+      },
+      "reference": "The customer's payment failed but the money was taken from their account for order ORD-100014, paid with PayPal.",
+      "extractive": "my payment failed but the money was taken from my account.",
+      "abstractive": "Customer said: 'My payment failed but the money was taken from my account' Order number: ORD-100014. Payment method: paypal.com .",
+      "abstractive_fixed_min": "Customer said: 'My payment failed but the money was taken from my account' Order number: ORD-100014. Payment method: paypal.com ."
+    },
+    {
+      "dialogue_id": "E31",
+      "slots": {
+        "order_number": "ORD-100040",
+        "payment_method": "credit card"
+      },
+      "reference": "The customer sees a charge on their card they do not recognise, related to order ORD-100040, paid by credit card.",
+      "extractive": "there's a charge on my card I don't recognise.",
+      "abstractive": "Customer said: 'There's a charge on my card I don't recognise' Order number: ORD-100040. Payment method: credit card .",
+      "abstractive_fixed_min": "Customer said: 'There's a charge on my card I don't recognise' Order number: ORD-100040. Payment method: credit card ."
+    },
+    {
+      "dialogue_id": "E32",
+      "slots": {
+        "device_model": "NovaWatch Lite",
+        "serial_number": "SN-7K2P9QX4LM"
+      },
+      "reference": "The customer wants to claim the warranty for a NovaWatch Lite with serial number SN-7K2P9QX4LM.",
+      "extractive": "I want to claim warranty for my NovaWatch Lite.",
+      "abstractive": "Device model: NovaWatch Lite . Serial number: SN-7K2P9QX4LM . NovaWatch has been described as a 'luxury product'",
+      "abstractive_fixed_min": "Device model: NovaWatch Lite . Serial number: SN-7K2P9QX4LM . NovaWatch has been described as a 'luxury product'"
+    },
+    {
+      "dialogue_id": "E33",
+      "slots": {
+        "device_model": "NovaBook Pro 16",
+        "serial_number": "SN-A1B2C3D4E5"
+      },
+      "reference": "The customer filed a warranty claim for a NovaBook Pro 16 with serial number SN-A1B2C3D4E5.",
+      "extractive": "warranty claim for NovaBook Pro 16 serial SN-A1B2C3D4E5.",
+      "abstractive": "Device model: NovaBook Pro 16 . Serial number: SN-A1B2C3D4E5 . NovaBook pro 16 .",
+      "abstractive_fixed_min": "Device model: NovaBook Pro 16 . Serial number: SN-A1B2C3D4E5 . NovaBook pro 16 ."
+    },
+    {
+      "dialogue_id": "E34",
+      "slots": {
+        "device_model": "NovaTab S",
+        "serial_number": "SN-QW12ER34TY"
+      },
+      "reference": "The customer's NovaTab S stopped charging and they want to use the warranty. The serial number is SN-QW12ER34TY.",
+      "extractive": "my NovaTab S stopped charging, I want to use the warranty.",
+      "abstractive": "Device model: NovaTab S. Serial number: SN-QWW12ER34TY . NovaTab is a NovaTab with a battery-free wireless range .",
+      "abstractive_fixed_min": "Device model: NovaTab S. Serial number: SN-QWW12ER34TY . NovaTab is a NovaTab with a battery-free wireless range ."
+    },
+    {
+      "dialogue_id": "E35",
+      "slots": {},
+      "reference": "The bot could not understand the customer, who said the thing with the stuff isn't working and then typed blah.",
+      "extractive": "the thing with the stuff isn't working.",
+      "abstractive": "Customer said: 'The thing with the stuff isn't working'",
+      "abstractive_fixed_min": "Customer said: 'The thing with the stuff isn't working' Customer said: \"It's not working. It's the same thing that the stuff is supposed to be working\""
+    },
+    {
+      "dialogue_id": "E36",
+      "slots": {},
+      "reference": "The bot could not understand the customer's messages, which were not related to any support request.",
+      "extractive": "purple monkey dishwasher. asdf qwerty zxcv.",
+      "abstractive": "Customer said: purple monkey dishwasher .Customer said: asdf qwerty zxcv .",
+      "abstractive_fixed_min": "Customer said: purple monkey dishwasher .Customer said: asdf qwerty zxcv . Customer said he wanted to use a purple monkey dishwasher ."
+    },
+    {
+      "dialogue_id": "E37",
+      "slots": {},
+      "reference": "The customer is very angry, says this is the worst service ever and is sick of waiting.",
+      "extractive": "THIS IS THE WORST SERVICE EVER!!! I'M SICK OF WAITING!!!",
+      "abstractive": "Customer said: 'This is the WORST service EVER!!! I'M SICK OF WAITING!!! I'm sick of waiting' Customer said he was 'sick of WAITing'",
+      "abstractive_fixed_min": "Customer said: 'This is the WORST service EVER!!! I'M SICK OF WAITING!!! I'm sick of waiting' Customer said he was 'sick of WAITing'"
+    },
+    {
+      "dialogue_id": "E38",
+      "slots": {
+        "order_number": "ORD-100058",
+        "date": "days ago"
+      },
+      "reference": "The customer tracked order ORD-100058, which was supposed to arrive days ago. They are fed up with waiting and find it unacceptable.",
+      "extractive": "where is my order. this is ridiculous, it was supposed to be here days ago!! I'm fed up, still waiting, this is unacceptable!!!",
+      "abstractive": "Customer said: I'm fed up, still waiting, this is unacceptable!!! Date: ORD-100058. Order number: ORC-1000 58. Order was supposed to be here days ago . Customer said he was fed up with the delay .",
+      "abstractive_fixed_min": "Customer said: I'm fed up, still waiting, this is unacceptable!!! Date: ORD-100058. Order number: ORC-1000 58. Order was supposed to be here days ago . Customer said he was fed up with the delay ."
+    },
+    {
+      "dialogue_id": "E39",
+      "slots": {},
+      "reference": "The customer has asked three times already, says nobody helps and is very frustrated.",
+      "extractive": "I've asked three times already and nobody helps, this is a joke!!!",
+      "abstractive": "Customer said: I've asked three times already and nobody helps, this is a joke!!!",
+      "abstractive_fixed_min": "Customer said: I've asked three times already and nobody helps, this is a joke!!! Customer said he'd been asked to help three times and nobody helped ."
+    },
+    {
+      "dialogue_id": "E40",
+      "slots": {
+        "refund_amount": "EGP 123.00"
+      },
+      "reference": "The customer wanted to track an order but could not give a valid order number after three attempts.",
+      "extractive": "track my order.",
+      "abstractive": "Customer said: track my order.Refund amount: EGP 123.00.",
+      "abstractive_fixed_min": "Customer said: track my order.Refund amount: EGP 123.00. Refund amount was EGP123.00 . Customer said: tracking my order is a mistake ."
+    }
+  ]
+}

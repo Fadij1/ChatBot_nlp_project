@@ -33,26 +33,39 @@ RETRIEVER_FILE = "response_retriever.pkl"
 BIENCODER_CACHE = "response_biencoder.npy"
 
 
-def load_training_pairs(cfg: dict[str, Any] | None = None) -> Any:
-    """TRAIN (instruction, intent, response) rows: ``intent_train.csv`` Bitext rows joined with their responses."""
+def load_bitext_pairs(cfg: dict[str, Any] | None = None, split: str = "train") -> Any:
+    """(instruction, intent, category, template, response) rows of one split (``intent_<split>.csv``).
+
+    Bitext rows only, joined with their responses by the original instruction
+    (``template``); responses with unbalanced ``{{ }}`` dropped; duplicates
+    (same text and response) dropped. ``split`` is "train", "val" or "test".
+    """
     import pandas as pd
 
     from chatbot.config import get_path, load_config, resolve_path
 
     cfg = cfg if cfg is not None else load_config()
-    train = pd.read_csv(get_path("processed", cfg) / "intent_train.csv")
+    if split not in ("train", "val", "test"):
+        raise ValueError(f"unknown split {split!r}")
+    data = pd.read_csv(get_path("processed", cfg) / f"intent_{split}.csv")
     raw = resolve_path(cfg.get("dataset", {}).get("local_csv_fallback", "data/raw/bitext.csv"))
     if not raw.exists():
         raise FileNotFoundError(f"{raw} missing: run python scripts/prepare_data.py")
     bitext = pd.read_csv(raw).drop_duplicates("instruction")
     resp = bitext.set_index("instruction")["response"]
-    rows = train[(train["source"] == "bitext") & train["template"].isin(resp.index)].copy()
+    rows = data[(data["source"] == "bitext") & data["template"].isin(resp.index)].copy()
     rows["response"] = [str(resp[t]) for t in rows["template"]]
     balanced = rows["response"].map(lambda r: r.count("{{") == r.count("}}"))
     if (~balanced).any():   # e.g. one Bitext response has an unclosed "{{": it could never be filled
-        logger.info("Dropped %d responses with unbalanced placeholder braces", int((~balanced).sum()))
+        logger.info("Dropped %d %s responses with unbalanced placeholder braces", int((~balanced).sum()), split)
     rows = rows[balanced]
-    return rows[["text", "intent", "response"]].drop_duplicates(["text", "response"]).reset_index(drop=True)
+    return (rows[["text", "intent", "category", "template", "response"]]
+            .drop_duplicates(["text", "response"]).reset_index(drop=True))
+
+
+def load_training_pairs(cfg: dict[str, Any] | None = None) -> Any:
+    """TRAIN (instruction, intent, response) rows: ``intent_train.csv`` Bitext rows joined with their responses."""
+    return load_bitext_pairs(cfg, "train")[["text", "intent", "response"]]
 
 
 class ResponseRetriever:

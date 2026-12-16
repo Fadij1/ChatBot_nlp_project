@@ -3,7 +3,8 @@
 Course topic: Sentiment analysis — Transformer classifier with a lexicon
 fallback and hand-made frustration features. Fast tests use the lexicon
 fallback only (``use_transformer=False``, the ``--no-transformers`` path);
-the ``slow`` test loads the DistilBERT SST-2 model.
+the ``slow`` tests load the DistilBERT SST-2 model (CPU profile) and the
+3-class Twitter RoBERTa model (GPU profile, P-G4).
 """
 
 from __future__ import annotations
@@ -81,3 +82,45 @@ def test_transformer_sentiment() -> None:
     assert happy.source == angry.source == "transformer"
     assert happy.neg_prob < 0.1 < 0.9 < angry.neg_prob
     assert a.score("ORD-100234").neg_prob == 0.0
+
+
+def test_model_choice_follows_the_profile(monkeypatch) -> None:
+    from chatbot import hw
+    from chatbot.nlu.sentiment import sentiment_model_name
+
+    cfg = copy.deepcopy(load_config())
+    monkeypatch.setattr(hw, "cuda_available", lambda: True)
+    cfg["hardware"]["profile"] = "gpu"
+    assert sentiment_model_name(cfg) == cfg["gpu"]["sentiment"]["model"]
+    assert SentimentAnalyzer(cfg).model_name == "cardiffnlp/twitter-roberta-base-sentiment-latest"
+    cfg["hardware"]["profile"] = "cpu"
+    assert sentiment_model_name(cfg) == cfg["sentiment"]["hf_model"]
+    cfg["hardware"]["profile"] = "gpu"
+    monkeypatch.setattr(hw, "cuda_available", lambda: False)
+    assert sentiment_model_name(cfg) == cfg["sentiment"]["hf_model"]       # no CUDA: CPU model
+
+
+@pytest.mark.slow
+@pytest.mark.gpu
+def test_three_class_model_on_plain_and_angry_messages() -> None:
+    """Measured behaviour (D-059): plain requests are not neutral enough to give P(neg) < 0.5, but their
+    frustration stays below both escalation thresholds and below the SST-2 model's; angry messages stay high."""
+    from chatbot import hw
+
+    if not hw.cuda_available():
+        pytest.skip("no CUDA")
+    cfg = copy.deepcopy(load_config())
+    cfg["hardware"]["profile"] = "gpu"
+    a = SentimentAnalyzer(cfg, use_transformer=True)
+    if not a.load():
+        pytest.skip("3-class sentiment model not available")
+    assert a.model_name.startswith("cardiffnlp/")
+    esc = cfg["escalation"]
+    plain = [a.score(t) for t in ("I want to cancel my order", "where is my order", "how do I reset my password")]
+    assert all(r.frustration < esc["frustration_two_turns"] for r in plain)
+    sst2 = SentimentAnalyzer(cfg, use_transformer=True, model_name=cfg["sentiment"]["hf_model"])
+    if sst2.load():
+        assert plain[0].frustration < sst2.score("I want to cancel my order").frustration
+    angry = a.score("THIS IS THE WORST SERVICE EVER!!! I'M SICK OF WAITING!!!")
+    assert angry.neg_prob > 0.9 and angry.frustration >= esc["frustration_single_turn"]
+    assert a.score("Thank you so much, that was really helpful!").neg_prob < 0.1

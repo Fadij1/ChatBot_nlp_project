@@ -417,6 +417,8 @@
       "min_length": 30,
       "max_length": 90,
       "num_beams": 4,
+      "no_repeat_ngram_size": 3,
+      "cap_min_length_to_input": true,
       "device": "cuda"
     }
   }

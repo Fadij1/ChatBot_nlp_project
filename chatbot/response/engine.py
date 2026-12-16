@@ -24,6 +24,13 @@ substitution, length control and light personalization. Spec §7.13 ``engine.py`
   above; None when the intent has no Bitext responses. On the GPU profile the
   retriever compares messages with the fine-tuned bi-encoder (P-G3) instead of
   TF-IDF (``response.gpu_use_biencoder``).
+* GPU profile (P-G4): for INFO intents (``gpu.generator.use_for_types``) the
+  fine-tuned FLAN-T5 generator (:mod:`generator`) writes the reply, which is
+  used only if all guardrails (:mod:`guardrails`) pass; otherwise the
+  retrieved response. The generator is lazy-loaded on the first INFO reply.
+  Guardrail 5 needs the intent classifier: :meth:`set_intent_classifier`
+  (without one the generator is not used at all, since every reply would be
+  rejected). ``last_source`` says which one answered ("generator" / "retrieval").
 """
 
 from __future__ import annotations
@@ -90,7 +97,8 @@ class ResponseEngine:
     """Template rendering + Bitext response filling (see module docstring)."""
 
     def __init__(self, cfg: dict[str, Any] | None = None, retriever: Any = "auto",
-                 company: Mapping[str, Any] | None = None, seed: int | None = None) -> None:
+                 company: Mapping[str, Any] | None = None, seed: int | None = None,
+                 generator: Any = "auto", intent_classifier: Any = None) -> None:
         if cfg is None:
             from chatbot.config import load_config
 
@@ -107,6 +115,9 @@ class ResponseEngine:
         self.company = company
         self.facts = company_facts(company)
         self._retriever = retriever
+        self._generator = generator
+        self.intent_classifier = intent_classifier
+        self.last_source = ""
 
     @property
     def retriever(self) -> Any:
@@ -138,6 +149,58 @@ class ResponseEngine:
         except Exception as exc:  # noqa: BLE001 - keep TF-IDF (R6)
             logger.warning("Bi-encoder response retrieval unavailable (%s); TF-IDF", exc)
             retriever.encoder, retriever.embeddings = None, None
+
+    # --- generator (GPU profile, P-G4) ---------------------------------------------------------------
+    def set_intent_classifier(self, classify: Any) -> None:
+        """``classify(text) -> intent`` for guardrail 5 (e.g. :meth:`chatbot.nlu.pipeline.NLU.classify`)."""
+        self.intent_classifier = classify
+        if self._generator not in (None, "auto"):
+            self._generator.guardrails.classify = classify
+
+    def _generator_wanted(self) -> bool:
+        from chatbot import hw
+        from chatbot.response.generator import hyper_parameters, is_trained
+
+        if self.cfg.get("hardware", {}).get("profile") != "gpu" or not hyper_parameters(self.cfg).get("enabled", True):
+            return False
+        if not is_trained(self.cfg):
+            logger.warning("Generator not trained (train_all.py --profile gpu --only generator): retrieval only")
+            return False
+        return hw.cuda_available()
+
+    def generator_for(self, intent: str) -> Any:
+        """The :class:`GuardedGenerator` when ``intent`` may use it, else None (built on first use)."""
+        if self._generator is None:
+            return None
+        if self.intent_classifier is None:      # guardrail 5 would reject every reply: do not generate
+            return None
+        if self._generator == "auto":
+            from chatbot.response.generator import intent_types
+
+            types = intent_types(self.cfg)
+            use = {str(t).upper() for t in self.cfg.get("gpu", {}).get("generator", {}).get("use_for_types", ["INFO"])}
+            if types.get(intent, "").upper() not in use:
+                return None
+            self._generator = self._build_generator(types) if self._generator_wanted() else None
+            if self._generator is None:
+                return None
+        return self._generator if self._generator.applies(intent) else None
+
+    def _build_generator(self, types: Mapping[str, str] | None = None) -> Any:
+        from chatbot.qa.biencoder import gpu_biencoder
+        from chatbot.response.generator import GuardedGenerator, ResponseGenerator
+        from chatbot.response.guardrails import Guardrails
+
+        gen = ResponseGenerator(self.cfg)
+        if not gen.load():
+            return None
+        r = self.retriever
+        encoder = getattr(r, "encoder", None) if r is not None else None
+        encoder = encoder or gpu_biencoder(self.cfg, "gpu.generator guardrail 3")
+        guards = Guardrails(self.cfg, engine=self, encoder=encoder, classify=self.intent_classifier,
+                            training_placeholders=gen.training_placeholders)
+        logger.info("Guarded response generator ready (encoder: %s)", getattr(encoder, "name", None))
+        return GuardedGenerator(gen, guards, self.cfg, types)
 
     # --- templates ---------------------------------------------------------------------------------
     def fill_markers(self, template: str, ctx: Mapping[str, Any]) -> str:
@@ -256,6 +319,15 @@ class ResponseEngine:
         raw = r.best_response(intent, user_text)
         if raw is None:
             return None
+        self.last_source = "retrieval"
+        try:
+            gen = self.generator_for(intent)
+            if gen is not None:
+                out = gen.respond(intent, user_text, slots, raw)
+                if out.used and out.text:
+                    raw, self.last_source = out.text, "generator"
+        except Exception as exc:  # noqa: BLE001 - the retrieved response is always there (R6)
+            logger.warning("Generator failed (%s); retrieved response used", exc)
         try:
             text = self.trim(self.fill_placeholders(raw, slots))
         except AssertionError as exc:

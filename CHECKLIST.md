@@ -151,10 +151,10 @@ Don't start a phase until the previous phase's ✔ acceptance criteria pass.
 - ✔ (done 2026-12-15) No `{{` in 1,000 rendered responses; the sentiment fallback works with `--no-transformers` (`NLU.load(no_transformers=True)`: no Transformer loaded). Fixed on the way: shouted words taken as customer names (P5), template facts that did not match the company data, one Bitext response with an unclosed `{{`. DECISIONS D-051..D-054
 
 ## P-G4 — GPU sentiment, generator, abstractive summary (after P7)
-- [ ] Sentiment → cardiffnlp twitter-roberta (3-class)
-- [ ] `response/generator.py`: fine-tune FLAN-T5-base (bf16, grad ckpt, val ROUGE-L) + **5 guardrails**; rejection logging
-- [ ] `summarizer.summarize_abstractive()` using DistilBART (lazy loading, CPU fallback)
-- ✔ E6/E7 reported; zero guardrail leaks in tests
+- [x] Sentiment → cardiffnlp twitter-roberta (3-class) on the GPU profile (plain requests still P(neg) ≈ 0.75 but below the escalation thresholds; E39 risk noted for P8, D-059)
+- [x] `response/generator.py`: fine-tune FLAN-T5-base (bf16, grad ckpt; val ROUGE-L 0.443 → 0.450 → 0.457, 48 min, 4.9 GB) + **5 guardrails** (`response/guardrails.py`, calibrated on VAL gold: 1.7% false rejections); rejection logging; engine uses it for INFO intents only
+- [x] `summarizer.summarize_abstractive()` using DistilBART (lazy loading, CPU fallback) + extractive `summarize()` (`handoff/summarizer.py`)
+- ✔ (done 2026-12-16) E6: generator ROUGE-L 0.435 > retrieval 0.396 (guarded 0.454; 6.5% of generated replies rejected); E7: extractive ROUGE-L 0.484 vs abstractive 0.404. Zero guardrail leaks in tests. DECISIONS D-059..D-063
 
 ## P8 — Dialogue manager, escalation, tickets, summarizer
 - [ ] `dialogue/state.py`: `DialogueState` (all fields, to/from JSON, atomic persistence)

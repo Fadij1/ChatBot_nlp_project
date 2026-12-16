@@ -5,12 +5,16 @@ classifier from Hugging Face, with a lexicon-based fallback) and hand-made
 features (stemmed lexicon hits, ALL-CAPS ratio, exclamation marks) combined
 into a frustration score. Spec §7.9.
 
-* Primary: ``sentiment.hf_model`` (DistilBERT fine-tuned on SST-2) ->
+* Primary: ``sentiment.hf_model`` (DistilBERT fine-tuned on SST-2, binary)
+  on the CPU profile; on the GPU profile (P-G4, spec §18.9)
+  ``gpu.sentiment.model`` = cardiffnlp twitter-roberta-base-sentiment-latest,
+  3 classes (negative / neutral / positive), trained on informal tweets, so
+  plain requests ("I want to cancel my order") fall in "neutral" instead of
+  being forced to "negative" (:func:`sentiment_model_name`).
   ``neg_prob`` = P(negative). The model is called directly
   (``AutoModelForSequenceClassification`` + softmax): transformers 5 dropped
-  the ``sentiment-analysis`` pipeline alias, and the label-name lookup also
-  handles the 3-class (negative / neutral / positive) model of the GPU
-  profile (P-G4).
+  the ``sentiment-analysis`` pipeline, and the label-name lookup works for
+  both label sets.
 * Fallback (``use_transformer`` false, ``--no-transformers``, or the model
   fails to load): ``neg_prob`` = the lexicon score.
 * Messages with fewer than 3 alphabetic tokens ("ORD-100234", "yes") get
@@ -99,6 +103,17 @@ class FrustrationLexicon:
         return min(1.0, self.hits(text) / 2.0)
 
 
+def sentiment_model_name(cfg: dict[str, Any]) -> str:
+    """``gpu.sentiment.model`` on the GPU profile with CUDA, else ``sentiment.hf_model``."""
+    from chatbot.hw import cuda_available
+
+    cpu_model = cfg.get("sentiment", {}).get("hf_model", "distilbert/distilbert-base-uncased-finetuned-sst-2-english")
+    gpu_model = cfg.get("gpu", {}).get("sentiment", {}).get("model")
+    if gpu_model and cfg.get("hardware", {}).get("profile") == "gpu" and cuda_available():
+        return str(gpu_model)
+    return str(cpu_model)
+
+
 def caps_ratio(text: str) -> float:
     """Share of ALL-CAPS words; codes such as "ORD-100234" or "SN-AB12CD34EF" are not words."""
     words = [w for w in (t.strip(".,;:!?\"'()[]") for t in text.split()) if len(w) >= 3 and w.isalpha()]
@@ -128,7 +143,7 @@ class SentimentAnalyzer:
         self.cfg = cfg
         sc = cfg.get("sentiment", {})
         self.use_transformer = bool(sc.get("use_transformer", True)) if use_transformer is None else use_transformer
-        self.model_name = model_name or sc.get("hf_model", "distilbert/distilbert-base-uncased-finetuned-sst-2-english")
+        self.model_name = model_name or sentiment_model_name(cfg)
         self.weights = {**DEFAULT_WEIGHTS, **sc.get("frustration_weights", {})}
         self.lexicon = lexicon if lexicon is not None else FrustrationLexicon.load(cfg)
         self._model: Any = None

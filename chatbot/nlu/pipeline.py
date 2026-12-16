@@ -154,6 +154,14 @@ class NLU:
         return NLUResult(text, pre, intent, conf, top_k, is_oos and not overridden, entities, invalid, sentiment,
                          (time.perf_counter() - t0) * 1000.0, classifier_intent, overridden, errors)
 
+    def classify(self, text: str) -> tuple[str, float]:
+        """``(intent, confidence)`` of the classifier for ``text`` (out-of-scope included, no "inform" rule).
+
+        Used by the response generator's guardrail 5 (``ResponseEngine.set_intent_classifier``).
+        """
+        pred = self.classifier.predict_one(self.preprocessor.process(text))
+        return str(pred.intent), float(pred.confidence)
+
     def _inform_override(self, text: str, expected_slot: str | None, entities: dict[str, Any], intent: str,
                          confidence: float, active_intent: str | None = None) -> bool:
         """The ``inform`` rule of spec §7.10 (see module docstring)."""
