@@ -7,7 +7,8 @@ new sentences); both evaluated with ROUGE-1/2/L (E7). Spec §7.12
 ``summarizer.py`` and §18.9.
 
 A transcript is a list of turns ``{"sender": "user" | "bot" | "agent" |
-"system", "text": str, "frustration": float (optional)}``; a plain string is
+"system", "text": str, "frustration": float (optional)}`` (``"role"`` is
+accepted for ``"sender"``, as in :class:`DialogueState`); a plain string is
 taken as a user turn. Only USER turns are summarized.
 
 * :func:`summarize` (extractive, every profile): the user turns are split
@@ -32,7 +33,19 @@ taken as a user turn. Only USER turns are summarized.
   imperfect. transformers 5 removed the ``summarization`` pipeline, so the
   model is called directly (``AutoModelForSeq2SeqLM.generate``).
 
-``build_ticket_summary(state)`` follows in P8 (it needs the dialogue state).
+* :func:`build_ticket_summary` (P8) — what the agent sees first: a
+  structured header (customer and whether the e-mail matched an account;
+  main intent with its confidence, priority and escalation reason; the
+  collected details, free text quoted; the frustration trend) followed by
+  "Auto summary" (abstractive, when enabled) and "Key customer sentences"
+  (extractive)::
+
+      Customer: Sara Ali <sara.ali@gmail.com> (+201012345678) | verified
+      Main issue: payment_issue (conf 0.93) | Priority: HIGH | Reason: frustration
+      Details: order_number=ORD-100045; payment_method=credit card; issue_description='charged twice'
+      Sentiment: frustration rising 0.20 -> 0.80
+      Auto summary: ...
+      Key customer sentences: ...
 """
 
 from __future__ import annotations
@@ -62,7 +75,10 @@ def _turns(transcript: Iterable[Any]) -> list[dict[str, Any]]:
         if isinstance(t, str):
             out.append({"sender": "user", "text": t})
         elif isinstance(t, Mapping):
-            out.append(dict(t))
+            turn = dict(t)
+            if "sender" not in turn and "role" in turn:      # DialogueState transcripts use "role"
+                turn["sender"] = turn["role"]
+            out.append(turn)
     return out
 
 
@@ -373,3 +389,90 @@ def summarize_abstractive(transcript: Iterable[Any], slots: Mapping[str, Any] | 
     except Exception as exc:  # noqa: BLE001 - the extractive summary is always there (R6)
         logger.warning("Abstractive summary failed (%s)", exc)
         return ""
+
+
+# --- ticket summary (P8) ----------------------------------------------------------------------------
+
+TREND_MIN_CHANGE = 0.1
+
+
+def _customer_line(customer: Mapping[str, Any]) -> str:
+    name = customer.get("customer_name") or "unknown customer"
+    parts = [str(name)]
+    if customer.get("email"):
+        parts.append(f"<{customer['email']}>")
+    if customer.get("phone"):
+        parts.append(f"({customer['phone']})")
+    return f"Customer: {' '.join(parts)} | {'verified' if customer.get('verified') else 'not verified'}"
+
+
+def _details_line(slots: Mapping[str, Any], free_text: Iterable[str]) -> str:
+    free = set(free_text)
+    items = [(k, getattr(v, "normalized", v)) for k, v in sorted((slots or {}).items()) if v not in (None, "")]
+    if not items:
+        return "Details: none collected"
+    return "Details: " + "; ".join(f"{k}='{v}'" if k in free else f"{k}={v}" for k, v in items)
+
+
+def frustration_trend(history: Sequence[float]) -> str:
+    """"frustration rising 0.20 -> 0.80" / "falling ..." / "steady at 0.30" / "no data"."""
+    h = [float(x) for x in history or []]
+    if not h:
+        return "no data"
+    first, last, peak = h[0], h[-1], max(h)
+    if len(h) == 1 or abs(last - first) < TREND_MIN_CHANGE:
+        text = f"frustration steady at {last:.2f}"
+    else:
+        text = f"frustration {'rising' if last > first else 'falling'} {first:.2f} -> {last:.2f}"
+    return text + (f" (peak {peak:.2f})" if peak - max(first, last) >= TREND_MIN_CHANGE else "")
+
+
+def _main_intent(state: Any) -> tuple[str, float | None]:
+    intent = getattr(state, "active_intent", None) or (getattr(state, "context", {}) or {}).get("last_intent")
+    if not intent:
+        return "unclear (no request recognised)", None
+    conf = None
+    for name, c in reversed(list(getattr(state, "intent_history", []) or [])):
+        if name == intent:
+            conf = float(c)
+            break
+    if conf is None and getattr(state, "active_confidence", 0.0):
+        conf = float(state.active_confidence)
+    return str(intent), conf
+
+
+def build_ticket_summary(state: Any, abstractive: bool = False, cfg: dict[str, Any] | None = None,
+                         extractive: Any = None, k: int | None = None) -> str:
+    """The agent-facing ticket summary of a :class:`DialogueState` (see module docstring).
+
+    ``abstractive=True`` adds the DistilBART "Auto summary" (skipped when the model is unavailable);
+    ``extractive`` replaces :func:`summarize` (a callable ``(transcript, slots, k) -> str``, for tests).
+    """
+    transcript = list(getattr(state, "transcript", []) or [])
+    slots = dict(getattr(state, "slots", {}) or {})
+    intent, conf = _main_intent(state)
+    priority = str(getattr(state, "escalation_priority", None) or "n/a").upper()
+    reason = getattr(state, "escalation_reason", None) or "n/a"
+    conf_text = f" (conf {conf:.2f})" if conf is not None else ""
+    try:
+        from chatbot.dialogue.schema import DialogueSchema
+
+        schema = DialogueSchema.load()
+        free_text = [s for s in schema.slots if schema.is_free_text(s)]
+    except Exception:  # noqa: BLE001 - the header is still useful without quoting
+        free_text = []
+    lines = [_customer_line(getattr(state, "customer", {}) or {}),
+             f"Main issue: {intent}{conf_text} | Priority: {priority} | Reason: {reason}",
+             _details_line(slots, free_text),
+             f"Sentiment: {frustration_trend(getattr(state, 'frustration_history', []))}"]
+    if abstractive:
+        auto = summarize_abstractive(transcript, slots, cfg)
+        if auto:
+            lines.append(f"Auto summary: {auto}")
+    try:
+        extract = (extractive or (lambda t, s, n: summarize(t, s, n, cfg=cfg)))(transcript, slots, k)
+    except Exception as exc:  # noqa: BLE001 - never block a handoff on the summary (R6)
+        logger.warning("Extractive summary failed (%s)", exc)
+        extract = ""
+    lines.append(f"Key customer sentences: {extract or '(none)'}")
+    return "\n".join(lines)

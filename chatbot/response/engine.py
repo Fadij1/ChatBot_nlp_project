@@ -305,7 +305,8 @@ class ResponseEngine:
             return f"{m.group(1)} {first_name}, {text[m.end():]}", True
         first = text.split()[0]
         rest = text
-        if first not in _KEEP_CASE_FIRST and not (first[:2].isupper() or first.startswith(self.facts["company_name"])):
+        proper = first.startswith((self.facts["company_name"], self.facts["bot_name"]))
+        if first not in _KEEP_CASE_FIRST and not (first[:2].isupper() or proper):
             rest = text[0].lower() + text[1:]
         return f"{first_name}, {rest}", True
 

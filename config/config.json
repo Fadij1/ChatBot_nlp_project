@@ -254,7 +254,15 @@
     "frustration_single_turn": 0.90,
     "frustration_two_turns": 0.75,
     "low_confidence_sensitive": 0.60,
-    "sensitive_intents": ["delete_account", "get_refund", "cancel_order", "payment_issue"]
+    "sensitive_intents": ["delete_account", "get_refund", "cancel_order", "payment_issue"],
+    "clarify_max_denials": 2
+  },
+  "dialogue": {
+    "agent_wait_notice_sec": 60,
+    "eliza_echo_max_words": 15,
+    "kb_fallback_min_words": 3,
+    "free_text_min_request_words": 2,
+    "persist_sessions": true
   },
   "response": { "max_sentences": 6, "randomize_templates": true, "gpu_use_biencoder": true },
   "handoff": { "summary_sentences": 3, "poll_interval_sec": 1.0 },

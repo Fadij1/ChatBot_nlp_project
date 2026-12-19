@@ -109,6 +109,11 @@ class MockBackend:
         email = _norm_email(email)
         return next((a for a in self.tables["accounts"] if _norm_email(a["email"]) == email), None) if email else None
 
+    def find_account(self, email: str | None) -> dict[str, Any] | None:
+        """A copy of the account registered with ``email`` (onboarding verification), or None."""
+        acc = self._account(email)
+        return dict(acc) if acc is not None else None
+
     # --- API (spec §7.14) -------------------------------------------------------------------------
     def get_order_status(self, order_number: str, email: str | None = None) -> dict[str, Any]:
         o = self._order(order_number, email)

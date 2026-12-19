@@ -12,6 +12,9 @@ leave a brace in the reply. Kinds:
 * ``greeting``, ``anything_else``, ``goodbye``, ``thanks_reply``, ``fallback``,
   ``out_of_scope``, ``empathy_prefix``, ``ticket_created``, ``handoff_start``,
   ``handoff_offhours``, ``request_cancelled``, ``kb_intro``;
+* the dialogue manager's own kinds (P8): onboarding (``welcome``,
+  ``ask_email_named``, ``ask_phone_optional``, ...), intent switch / resume,
+  confirmation changes, KB tips, handoff messages, clarifications;
 * ``ask_<slot>`` and ``invalid_<slot>`` for every slot of
   ``config/intents_schema.json`` (plus customer_name / email / phone);
 * ``confirm_<intent>`` for every intent with ``confirm: true``;
@@ -46,6 +49,10 @@ TEMPLATES: dict[str, list[str]] = {
         "Thanks for contacting {company_name}. Have a great day!",
         "Goodbye, and thank you for choosing {company_name}!",
         "Take care! {company_name} support is here whenever you need us.",
+    ],
+    "goodbye_named": [
+        "You're welcome, {first_name}. Have a great day!",
+        "Thanks for contacting {company_name}, {first_name}. Take care!",
     ],
     "thanks_reply": [
         "You're welcome! Is there anything else I can help with?",
@@ -85,6 +92,151 @@ TEMPLATES: dict[str, list[str]] = {
     "handoff_offhours": [
         "Our team is available {support_hours}. I've created ticket {ticket_id} and an executive will contact you at {email} as soon as we open.",
         "Our customer care team is offline right now (hours: {support_hours}). Your case is saved as ticket {ticket_id} and we'll reach out at {email} first thing.",
+    ],
+    # --- dialogue manager (P8) ---------------------------------------------------------------------------
+    "welcome": [
+        "Hi, I'm {bot_name}, {company_name}'s virtual assistant. May I have your name?",
+        "Hello! I'm {bot_name}, the {company_name} virtual assistant. Before we start, may I have your name?",
+    ],
+    "ask_email_named": [
+        "Nice to meet you, {first_name}! What's your email address?",
+        "Thanks, {first_name}! What's the email address on your {company_name} account?",
+    ],
+    "ask_phone_optional": [
+        "Thanks! And a phone number in case we need to call you? (type \"skip\" to skip)",
+        "Got it. Could you also share a phone number for our team? You can type \"skip\" to skip it.",
+    ],
+    "account_found": [
+        "I found your account - welcome back, {first_name}!",
+        "Welcome back, {first_name} - I can see your account.",
+    ],
+    "onboarding_done": [
+        "Great, you're all set. How can I help you today?",
+        "Perfect, thanks. What can I do for you today?",
+    ],
+    "onboarding_done_resume": [
+        "Thanks, {first_name}! Now, about {request_label}.",
+        "Great, you're all set. Now, about {request_label}.",
+    ],
+    "request_first": [
+        "Happy to help with that. First, may I have your name?",
+        "Sure, I can help with that. Before we start, may I have your name?",
+    ],
+    "ack_request": [
+        "Sure, I can help with that.",
+        "Of course - let's sort that out.",
+        "Happy to help with that.",
+    ],
+    "switch_intent": [
+        "Sure - let's handle that first. I'll come back to {old_label} after.",
+        "No problem, let's do that first. Then we'll get back to {old_label}.",
+    ],
+    "resume_intent": [
+        "Now, back to {label}.",
+        "Let's get back to {label}.",
+    ],
+    "skip_hint": [
+        "(type \"skip\" if you don't have it)",
+        "(or type \"skip\")",
+    ],
+    "confirm_change": [
+        "No problem. What should I change ({slot_list})? Or say \"cancel\" to drop the request.",
+        "Okay. Tell me what to change ({slot_list}), or say \"cancel\" if you'd rather not go ahead.",
+    ],
+    "yes_no_reminder": [
+        "Sorry, was that a yes or a no?",
+        "Just a yes or no, please.",
+    ],
+    "kb_tips": [
+        "Sorry to hear that. Here are a few things to try: {tips} Did that solve the problem? (yes/no)",
+        "That sounds annoying - let's try a few things first. {tips} Did that help? (yes/no)",
+    ],
+    "kb_tips_solved": [
+        "Great, I'm glad that solved it!",
+        "Good news - glad it works again!",
+    ],
+    "offer_agent_after_ticket": [
+        "I've created a support ticket ({ticket_id}). Would you like to talk to a technician now? (yes/no)",
+        "Your case is logged as ticket {ticket_id}. Shall I connect you with a technician now? (yes/no)",
+    ],
+    "offer_agent_declined": [
+        "No problem. Ticket {ticket_id} stays open and our team will reply at {email} {ticket_response_time}.",
+        "Okay. We'll follow up on ticket {ticket_id} by email ({email}) {ticket_response_time}.",
+    ],
+    "backend_alternative_question": [
+        "Would that work for you? If not, I can connect you with a colleague. (yes/no)",
+        "Is that okay for you? If not, a colleague can look at other options. (yes/no)",
+    ],
+    "alternative_accepted": [
+        "Great.",
+        "Good, glad that works.",
+    ],
+    "handoff_thanks": [
+        "Thank you.",
+        "Thanks for the details.",
+    ],
+    "handoff_explicit": [
+        "Of course.",
+        "Sure, I'll get you a person.",
+    ],
+    "handoff_need_details": [
+        "Before I connect you, I need a couple of details so you won't have to repeat yourself.",
+        "I'll connect you right after a couple of quick details.",
+    ],
+    "handoff_ticket": [
+        "Your ticket number is {ticket_id}. Estimated wait: {wait}.",
+        "Ticket: {ticket_id}. Estimated wait: {wait}.",
+    ],
+    "handoff_repeated_fallback": [
+        "Sorry, I'm still having trouble understanding. Let me connect you with a person who can help.",
+        "I'm sorry I couldn't follow. Let me get you someone from our team.",
+    ],
+    "handoff_slot_failed": [
+        "I'm having trouble with that detail, so let me connect you with a colleague who can check it.",
+        "That detail still doesn't check out on my side. A colleague will take a look with you.",
+    ],
+    "handoff_not_allowed": [
+        "Okay, let me connect you with a colleague who can look at other options.",
+        "Understood. A colleague will look at what else we can do.",
+    ],
+    "internal_error": [
+        "Sorry, something went wrong on my side. Let me connect you with a colleague.",
+    ],
+    "agent_wait_notice": [
+        "An agent will be with you shortly.",
+        "Thanks for waiting - an agent will be with you shortly.",
+    ],
+    "handoff_resumed": [
+        "{bot_name} is back. Anything else I can help you with?",
+        "You're back with {bot_name}. Is there anything else I can do for you?",
+    ],
+    "clarify_sensitive": [
+        "Just to confirm, do you want {intent_question}? (yes/no)",
+        "Just to be sure: you'd like {intent_question}? (yes/no)",
+    ],
+    "clarify_rephrase": [
+        "Sorry about that. Could you tell me in a few words what you need?",
+        "My mistake. What can I help you with?",
+    ],
+    "option_order": [
+        "Sure - what about your order: tracking it, cancelling it, changing it, or something else?",
+        "Okay, an order question. Would you like to track, cancel or change an order, or something else?",
+    ],
+    "option_account": [
+        "Sure - what do you need for your account: changing a detail, resetting your password, or something else?",
+        "Okay, an account question. Is it about your details, your password, or something else?",
+    ],
+    "greeting_again": [
+        "Hi again! How can I help you?",
+        "Hello! What can I do for you?",
+    ],
+    "idle_affirm": [
+        "Sure - what can I help you with?",
+        "Great, what do you need?",
+    ],
+    "restart": [
+        "No problem, let's start over. How can I help you?",
+        "Okay, starting fresh. What can I do for you?",
     ],
     # --- customer details ---------------------------------------------------------------------------
     "ask_customer_name": [
@@ -201,8 +353,8 @@ TEMPLATES: dict[str, list[str]] = {
     ],
     # --- backend results ------------------------------------------------------------------------------
     "get_order_status_success": [
-        "Order {order_number} is {status}. Expected delivery: {expected_delivery}.",
-        "Here's the latest on order {order_number}: it's {status}, and the expected delivery date is {expected_delivery}.",
+        "Order {order_number} ({items}) is {status} and should arrive by {expected_delivery}.",
+        "Here's the latest on order {order_number} ({items}): it's {status}, and the expected delivery date is {expected_delivery}.",
     ],
     "get_order_status_not_found": [
         "I couldn't find order {order_number} under your account. Could you double-check the number?",
@@ -276,6 +428,9 @@ MARKER_FALLBACKS: dict[str, str] = {
     "currency": "EGP", "refund_window_days": "14",
     "support_hours": "during our working hours", "orders_page": "the Orders section of your account",
     "bot_name": "Nova", "company_name": "NovaTech",
+    "items": "your items", "first_name": "there", "request_label": "your request", "old_label": "your request",
+    "label": "your request", "slot_list": "any detail", "tips": "", "wait": "a few minutes",
+    "intent_question": "help with that",
 }
 
 
@@ -288,7 +443,12 @@ def required_kinds(schema: dict[str, Any]) -> set[str]:
     from chatbot.backend.mock_api import ACTION_RESULTS
 
     kinds = {"greeting", "anything_else", "goodbye", "fallback", "empathy_prefix", "ticket_created",
-             "handoff_start", "handoff_offhours", "ask_customer_name", "ask_email", "ask_phone"}
+             "handoff_start", "handoff_offhours", "ask_customer_name", "ask_email", "ask_phone",
+             # P8 dialogue manager
+             "welcome", "ask_email_named", "ask_phone_optional", "onboarding_done", "onboarding_done_resume",
+             "request_first", "ack_request", "switch_intent", "resume_intent", "confirm_change", "kb_tips",
+             "offer_agent_after_ticket", "backend_alternative_question", "handoff_ticket", "agent_wait_notice",
+             "handoff_resumed", "clarify_sensitive", "goodbye", "restart"}
     for slot in schema.get("slots", {}):
         kinds |= {f"ask_{slot}", f"invalid_{slot}"}
     for intent, spec in schema.get("intents", {}).items():

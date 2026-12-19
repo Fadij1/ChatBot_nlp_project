@@ -133,6 +133,12 @@ Every hyper-parameter and threshold is read from `config/config.json`. Nothing i
 | `escalation.max_consecutive_fallbacks` | Misunderstood turns in a row before handoff. |
 | `escalation.frustration_single_turn` / `frustration_two_turns` | Frustration thresholds (one turn / two turns in a row). |
 | `escalation.low_confidence_sensitive` / `sensitive_intents` | Below this confidence, sensitive intents get a clarifying question first. |
+| `escalation.clarify_max_denials` | "No" answers to that clarifying question before a (low-priority) handoff. |
+| `dialogue.agent_wait_notice_sec` | Seconds in live handoff without an agent before the one-time "An agent will be with you shortly". |
+| `dialogue.eliza_echo_max_words` | Longest echo of the customer's words in the ELIZA clarification. |
+| `dialogue.kb_fallback_min_words` | Shortest out-of-scope question tried on the KB before the clarification. |
+| `dialogue.free_text_min_request_words` | Content words (beyond entities and request words) needed to take a free-text slot from the request itself. |
+| `dialogue.persist_sessions` | Save the dialogue state to `data/sessions/<id>.json` after every turn. |
 | `response.max_sentences` | Trim retrieved responses to this many sentences (list lines count as one and a started list is finished). |
 | `response.randomize_templates` | Pick template variants with the seeded RNG. |
 | `handoff.summary_sentences` | Sentences in the extractive ticket summary. |
@@ -383,7 +389,7 @@ Course topic: Transformers. The `sbert_lr` and `distilbert` intent models, RoBER
 - **Sentiment on the GPU profile**: `cardiffnlp/twitter-roberta-base-sentiment-latest` (negative / neutral / positive, trained on tweets, so closer to chat than SST-2 movie reviews); `neg_prob` = P(negative). Without CUDA the CPU model is used.
 - **Response generator** (`chatbot/response/generator.py`): FLAN-T5-base (encoder-decoder; the decoder's self-attention is masked so each token sees only earlier ones; trained with teacher forcing, decoded with beam search) fine-tuned on the 19,198 TRAIN pairs `intent: … | customer: … | known: slot=value` → Bitext response with its `{{Placeholders}}` kept, so the model writes `{{Order Number}}` and the engine fills it. T5's vocabulary has no `{` / `}` and treats a newline as a space, so `{{`, `}}` and `\n` are added as tokens (they fit in T5's 28 unused embedding rows: resizing the matrix would shrink it and tie FLAN-T5's separate output layer to its input embeddings). bf16 (never fp16 with T5), gradient checkpointing, batch 8 × 4, epoch chosen on validation ROUGE-L of 500 generated replies.
 - **Guardrails** (`chatbot/response/guardrails.py`): the generated reply is used only for INFO intents and only if all checks pass, otherwise the retrieved reply is sent: (1) every `{{Placeholder}}` is known to the engine; (2) every number appears in the company file, the KB or the current slots, with its unit ("3 days" needs "3 days" in the facts, `24/7`, prices and percentages included); (3) fine-tuned bi-encoder cosine with the retrieved reply ≥ 0.5; (4) 1–8 sentences (a list counts as one) and no URL or e-mail outside `novatech.example`; (5) the intent classifier is not ≥ 0.80 sure that the reply belongs to another category than the active intent. Missing tools fail the check. Every rejection is logged with its reasons. Run on 300 correct human-written validation replies, the guardrails reject 1.7% (19.7% before the list rule, a URL bug fix and the confidence condition, all chosen on validation data).
-- **Handoff summaries** (`chatbot/handoff/summarizer.py`): extractive (user sentences scored by mean TF-IDF weight of their lemmas + slot / entity bonus + frustration + first-request bonus; top 3 in order) on every profile; abstractive with DistilBART-CNN on the GPU profile (lazy-loaded, CPU fallback; input "Customer said: …" lines + the collected slots in words; the minimum length is capped at the input length so a one-line request is not padded with invented content). Tickets will show both (P8), because the abstractive one can still change details.
+- **Handoff summaries** (`chatbot/handoff/summarizer.py`): extractive (user sentences scored by mean TF-IDF weight of their lemmas + slot / entity bonus + frustration + first-request bonus; top 3 in order) on every profile; abstractive with DistilBART-CNN on the GPU profile (lazy-loaded, CPU fallback; input "Customer said: …" lines + the collected slots in words; the minimum length is capped at the input length so a one-line request is not padded with invented content). Tickets show both, because the abstractive one can still change details.
 
 **E6 — response text** (1,000 test instructions, gold and replies filled with the same slot values; `reports/response_eval.json`):
 
@@ -405,6 +411,15 @@ The generator beats retrieval, as the spec expected; with the true intent instea
 | DistilBART, spec's fixed minimum length 30 | 0.457 | 0.261 | 0.372 |
 
 The references paraphrase the customer's own words, which favours the extractive summary.
+
+## Dialogue manager, escalation and tickets (P8)
+
+- **State** (`chatbot/dialogue/state.py`): phase (ONBOARDING → IDLE → COLLECTING → CONFIRMING / AWAITING_FEEDBACK → HANDOFF / CLOSED), customer, active intent and slots, attempts, a stack of interrupted intents, fallback count, frustration and intent histories, the transcript and an event log; saved atomically to `data/sessions/<id>.json` after every turn.
+- **Policy** (`chatbot/dialogue/manager.py`): the spec's steps in order — global commands (`/restart`, `/quit`, `/agent`), live handoff, escalation check, onboarding (name, e-mail checked against the accounts, optional phone), confirmation, slot collection (any order; invalid answers re-asked, 3 failures escalate; a confident different intent is handled first and the old one resumed: "Now, back to changing your shipping address."), execution by intent type (INFO: KB answer, else the retrieved Bitext reply; ACTION: mock backend; TICKET: non-urgent ticket, technical issues get KB tips first; ESCALATE: details first, then a live agent), and ELIZA-style clarification for messages it cannot place (`chatbot/dialogue/eliza.py`: "You said your laptop is broken — is this about 1) a technical issue 2) an order 3) your account?").
+- **Escalation** (`chatbot/handoff/escalation.py`): 1 explicit request, 2 always-escalate intents once their details are collected, 3 repeated fallback, 4 frustration (one turn ≥ 0.9 or two ≥ 0.75), 5 slot validation failed, 6 low-confidence sensitive intent (asks first), 7 backend refusal + "no" to the alternative; each with a priority.
+- **Tickets** (`chatbot/handoff/tickets.py`): append-only `data/handoff/tickets.jsonl` and one message file per ticket, shared by the customer and agent processes (a half-written last line is skipped). Outside support hours tickets are queued instead of live. The agent sees a structured summary: customer, main issue, priority and reason, details, frustration trend, the DistilBART summary (GPU profile) and the key customer sentences.
+
+The golden dialogues D1–D7 of the spec run as tests with a scripted NLU and, as slow tests, with the real NLU (DECISIONS D-066 lists the two classifier errors that still change D4 and D6 on the GPU profile).
 
 ## Running the bot
 
