@@ -620,6 +620,8 @@ def real_nlu(request: Any) -> Any:
 KNOWN_NLU_ERRORS = {
     ("production", "D4"): "first message predicted get_refund (0.49): a clarifying question instead of payment_issue",
     ("production", "D6"): "the vague message is predicted technical_issue (0.73), not out of scope",
+    ("no_transformers", "D4"): "first message predicted check_cancellation_fee (0.42) with frustration 0.91: an "
+                               "immediate frustration handoff before the order details are collected (D-067)",
 }
 
 
@@ -630,7 +632,7 @@ KNOWN_NLU_ERRORS = {
     (["Sara Ali", "sara.ali@gmail.com", "skip", "I need to cancel order ORD-100031 please", "yes"],
      {"outcome": "resolved_by_bot", "action": "cancel_order"}),
     (["Sara Ali", "sara.ali@gmail.com", "skip", "I was charged TWICE for my order this is ridiculous!!!",
-      "ORD-100045", "visa card"], {"outcome": "handed_off", "phase": "HANDOFF"}),
+      "ORD-100045", "visa card"], {"outcome": "handed_off", "phase": "HANDOFF", "reason": "always_escalate_intent"}),
     (["Sara Ali", "sara.ali@gmail.com", "skip", "I want to change my shipping address",
       "actually first, what payment methods do you accept?"], {"active": "change_shipping_address"}),
     (["Sara Ali", "sara.ali@gmail.com", "skip", "the thing with the stuff isn't working", "blah"],

@@ -78,7 +78,7 @@ Every hyper-parameter and threshold is read from `config/config.json`. Nothing i
 | `hardware.vram_gb` | VRAM budget used when sizing batches. |
 | `hardware.dataloader_num_workers` | 0 on Windows; 2–4 on Linux. |
 | `hardware.inference_half_precision` | Run inference in half precision on GPU. |
-| `paths.*` | Folder of each artefact type, relative to the project root (`data`, `models`, `reports`, `raw`, `synthetic`, `processed`, `kb`, `eval`, `mock_backend`, `sessions`, `handoff`, `config_dir`, `docs`, `logs`). Read with `chatbot.config.get_path(key)`. |
+| `paths.*` | Folder of each artefact type, relative to the project root (`data`, `models`, `reports`, `raw`, `synthetic`, `processed`, `kb`, `eval`, `mock_backend`, `sessions`, `handoff`, `config_dir`, `docs`, `logs`, `nltk_data`). Read with `chatbot.config.get_path(key)`. `nltk_data` (`models/nltk_data`) is where `download_resources.py` puts the NLTK packages; importing `chatbot` puts it first on NLTK's search path (DECISIONS D-068). |
 | `logging.*` | Log level, file name, rotation size/backups and `mask_pii` (mask e-mails/phones in logs). |
 | `dataset.hf_name` | Hugging Face id of the Bitext customer-support dataset. |
 | `dataset.local_csv_fallback` | Offline cached copy of the dataset. |
@@ -143,6 +143,8 @@ Every hyper-parameter and threshold is read from `config/config.json`. Nothing i
 | `response.randomize_templates` | Pick template variants with the seeded RNG. |
 | `handoff.summary_sentences` | Sentences in the extractive ticket summary. |
 | `handoff.poll_interval_sec` | How often the CLIs poll the message channel. |
+| `handoff.ignore_support_hours` | Live handoff at any time (demos; `chat.py --ignore-hours`). Default `false`: outside the support hours of `company_info.json` a handoff creates a queued ticket. |
+| `handoff.transcript_lines` | Conversation lines the agent console prints when a ticket is opened (20). |
 | `gpu.seeds` | Seeds for multi-seed GPU runs (mean ± std reported). |
 | `gpu.word2vec_vector_size` | 300-d word2vec for the GPU RNNs. |
 | `gpu.bigru` / `gpu.bilstm_slots` | Larger RNN settings for the GPU profile. |
@@ -423,7 +425,70 @@ The golden dialogues D1–D7 of the spec run as tests with a scripted NLU and, a
 
 ## Running the bot
 
-*(P9: `scripts/chat.py` and `scripts/agent.py` — two-terminal demo.)*
+Run both from the project root **with the virtual environment active** (`.venv\Scripts\activate`; a plain `python` outside it has none of the packages and `chat.py` says so). Two terminals share the ticket folder `data/handoff/`: the customer talks to Nova in the first, and a customer care executive picks up handed-off conversations in the second.
+
+```powershell
+python scripts/chat.py                  # terminal 1: the customer
+python scripts/agent.py --name Omar     # terminal 2: the customer care executive
+```
+
+**`scripts/chat.py`** (customer; logic in `chatbot/cli/customer.py`) prints a banner, loads the models behind a "Loading models..." spinner (about 6 s with `--no-transformers`, 15–20 s on the GPU profile; the KB index is loaded at start too) and greets you. Inside the chat: `/agent` (talk to a person), `/restart`, `/quit`.
+
+| Flag | Effect |
+|---|---|
+| `--debug` | After each message: intent and confidence (and the classifier's intent when the `inform` rule overrode it), top 3, entities (and invalid ones), sentiment parts, NLU and turn latency, the dialogue phase; DEBUG logs; at start the loaded components and the VRAM in use. |
+| `--session <id>` | Resume `data/sessions/<id>.json` (the last lines are shown; a live handoff continues where it stopped), or start a new session with that id. |
+| `--no-transformers` | CPU profile without Transformer NLU models (TF-IDF SVM intent, BiLSTM slots, lexicon sentiment). The rest of the bot follows the CPU profile: no generator, CPU KB QA, extractive summaries only. |
+| `--profile gpu\|cpu` | Override `hardware.profile`. |
+| `--ignore-hours` | Treat the support team as available, so a handoff is live outside Sunday–Thursday 9:00–17:00 Cairo time (sets `handoff.ignore_support_hours`). Without it, an off-hours handoff creates a queued ticket and the chat stays with the bot; the CLI says so at start. |
+| `--handoff-dir`, `--sessions-dir` | Other ticket / session folders (give the agent console the same `--handoff-dir`). |
+
+In a live handoff a background thread polls the ticket's message file every `handoff.poll_interval_sec` and prints `[Agent Omar]: ...`; whatever the customer types goes to the agent, and the bot stays silent apart from a one-time "An agent will be with you shortly" if nobody joins within `dialogue.agent_wait_notice_sec`. When the agent closes the ticket, the chat prints the closing note and "Nova is back. Anything else I can help you with?". Ctrl+C saves the session (and tells the agent the customer disconnected); resume it with `--session <id>`.
+
+**`scripts/agent.py --name Omar`** (agent; logic in `chatbot/cli/agent.py`):
+
+| Command | Effect |
+|---|---|
+| `list` / `list all` | Tickets that are not closed (or all), by priority (high > medium > low), then oldest first, numbered. |
+| `open <ticket>` | By id (`T-20261220-0001`), its last 4 digits (`0001`) or its row number (`1`). Assigns an open ticket to you (the customer sees "Omar joined the conversation."), prints the ticket summary and the last 20 lines of the conversation, then streams the customer's new messages. |
+| `reply <text>` | Send a message; while a ticket is open, any line that is not a command is sent as well. |
+| `close <note>` | Close the ticket; the note is shown to the customer and Nova takes over again. |
+| `back` | Leave the ticket (it stays assigned to you). |
+| `help`, `quit` | Command list; sign out. |
+
+While no ticket is open, the console announces new live tickets (`* New ticket T-... | HIGH | payment_issue | Sara Ali`). Queued tickets (off hours, or the non-urgent tickets of TICKET intents) have no live chat: they can be read and closed, not answered.
+
+### Manual two-terminal checklist (P9 acceptance)
+
+Use `--ignore-hours` outside support hours. Each step lists what you should see.
+
+**D1: order tracking, bot only (terminal 1)**
+
+1. `python scripts/chat.py --debug`: banner, "Loading models... done", then "May I have your name?" (or "Before we start, may I have your name?").
+2. `hey, I'm Sara Ali` → asks for the e-mail, calling you Sara.
+3. `sara.ali@gmail` → says the address looks incomplete and asks again.
+4. `sara.ali@gmail.com` → finds the account ("welcome back, Sara") and asks for an optional phone.
+5. `01012345678` → "How can I help you today?"
+6. `where is my package` → asks for the order number ("type skip if you don't have it").
+7. `100023` → ORD-100023 (NovaBuds 2) is shipped, expected 18 Dec 2026; "anything else?".
+8. `no thanks bye` → "You're welcome, Sara. Have a great day!" and the chat ends ("session ... saved").
+
+**D4: payment problem, live handoff (both terminals)**
+
+1. Terminal 2: `python scripts/agent.py --name Omar` → "signed in as Omar", and the ticket list.
+2. Terminal 1: `python scripts/chat.py --ignore-hours`, then `Sara Ali`, `sara.ali@gmail.com`, `skip`.
+3. Terminal 1: `There is a problem with my payment, I was charged twice!!!` → asks for the order number. *(The golden transcript's opening, "I was charged TWICE for my order this is ridiculous!!!", is not recognised as a payment issue by the trained classifiers. With `--no-transformers` its frustration score hands off at once, before the order details are collected; on the GPU profile the bot asks "do you want to request a refund?". DECISIONS D-066 / D-067.)*
+4. Terminal 1: `ORD-100045` → asks how you paid. `visa card` → "connecting you with a customer care executive ... Your ticket number is T-...-.... Estimated wait: ~2 minutes."
+5. Terminal 2 (within ~1 s): `* New ticket T-... | MEDIUM | payment_issue | Sara Ali` (HIGH when the frustration score is ≥ 0.6, escalation rule 2: about 0.50 with `--no-transformers`, 0.73 on the GPU profile for this message). `list` shows it.
+6. Terminal 2: `open 1` → the summary (customer, `Main issue: payment_issue`, `Priority: MEDIUM | Reason: always_escalate_intent` (or HIGH, see step 5), `order_number=ORD-100045; payment_method=credit card`, sentiment, key customer sentences, plus the DistilBART "Auto summary" on the GPU profile) and the conversation so far. Terminal 1 shows `[NovaTech] Omar joined the conversation.`
+7. Terminal 2: `Hi Sara, I can see the double charge on ORD-100045.` → terminal 1 shows `[Agent Omar]: Hi Sara, ...`.
+8. Terminal 1: `great, how long will it take?` → terminal 2 shows `[Sara]: great, how long will it take?`; Nova says nothing.
+9. Terminal 2: `close Duplicate charge reversed, 3-5 business days.` → terminal 1 shows `[NovaTech] Ticket closed: Duplicate charge reversed, ...` then "Nova is back. Anything else I can help you with?".
+10. Terminal 1: `/quit` → goodbye. Terminal 2: `quit` → "Signed out."
+
+Also worth checking: wait 60 s after step 4 without opening the ticket ("An agent will be with you shortly" appears once); press Ctrl+C in terminal 1 during the handoff (terminal 2 shows "The customer disconnected"), then run `python scripts/chat.py --ignore-hours --session <id>` to continue.
+
+The same D4 flow runs automatically as two real processes on both profiles: `pytest tests/test_cli.py -m slow` (`test_two_processes_d4_live_handoff`).
 
 ## Results
 

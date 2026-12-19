@@ -154,10 +154,14 @@ class TicketStore:
         return row
 
     def close(self, ticket_id: str, resolution_note: str = "") -> dict[str, Any]:
-        row = self.update(ticket_id, "closed", status="closed", resolution=resolution_note,
-                          closed_at=self._ts())
+        """Close with a resolution note. The note is posted to the channel BEFORE the status changes, so a
+        reader that sees the ticket closed and then reads the messages always gets the note (the customer
+        CLI polls in that order)."""
+        if self.get(ticket_id) is None:
+            raise KeyError(f"unknown ticket {ticket_id}")
         self.post_message(ticket_id, "system", f"Ticket closed: {resolution_note}".strip())
-        return row
+        return self.update(ticket_id, "closed", status="closed", resolution=resolution_note,
+                           closed_at=self._ts())
 
     # --- message channel --------------------------------------------------------------------------------
     def _messages_path(self, ticket_id: str) -> Path:

@@ -66,14 +66,19 @@ def lookup(cfg: dict[str, Any], dotted: str) -> Any:
 
 # --- NLTK ------------------------------------------------------------------------------
 
-def download_nltk(packages: list[str]) -> dict[str, str]:
-    """Download each package; unknown names (renamed in newer NLTK) are tolerated."""
+def download_nltk(packages: list[str], download_dir: str | Path | None = None) -> dict[str, str]:
+    """Download each package into ``download_dir`` (``paths.nltk_data``); unknown names are tolerated."""
     import nltk
 
+    from chatbot.config import get_path, register_nltk_data
+
+    target = Path(download_dir) if download_dir is not None else get_path("nltk_data")
+    target.mkdir(parents=True, exist_ok=True)
+    register_nltk_data()
     status: dict[str, str] = {}
     for pkg in packages:
         try:
-            ok = nltk.download(pkg, quiet=True, raise_on_error=True)
+            ok = nltk.download(pkg, download_dir=str(target), quiet=True, raise_on_error=True)
             status[pkg] = "ok" if ok else "failed"
         except ValueError as exc:  # "not found" in the NLTK index
             status[pkg] = "not_found"

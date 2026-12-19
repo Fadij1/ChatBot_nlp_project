@@ -168,13 +168,16 @@ Don't start a phase until the previous phase's ✔ acceptance criteria pass.
 - [x] `handoff/summarizer.py`: `build_ticket_summary()` (header + "Auto summary" abstractive + "Key customer sentences" extractive) — carry-over (2) done
 - [x] `handoff/tickets.py`: create/list/assign/close/post_message/read_messages (append-only, tolerant of a partial last line); off-hours queueing
 - [x] `tests/test_dialogue_flows.py` (D1–D7 stubbed + every policy path; slow: D1–D7 with the real NLU on both profiles), `tests/test_handoff.py`
-- ✔ (done 2026-12-20: 1004 fast tests pass) D1–D7 pass with the stubbed NLU. Real NLU: D1, D2, D3, D5, D7 pass on both profiles; D4 and D6 are `xfail` on the GPU profile (opening message misclassified: `get_refund` 0.49 / `technical_issue` 0.73). Two general KB / order rules added from the replay (D-065). Carry-over (3), E39: frustration unchanged, measured by E8 in P10 (D-066). DECISIONS D-064..D-066
+- ✔ (done 2026-12-20: 1004 fast tests pass) D1–D7 pass with the stubbed NLU. Real NLU: D1, D2, D3, D5, D7 pass on both profiles; D4 and D6 are `xfail` on the GPU profile (opening message misclassified: `get_refund` 0.49 / `technical_issue` 0.73). *(P9: D4 on `--no-transformers` only passed because the test did not check the handoff reason; it is `xfail` too now, D-067.)* Two general KB / order rules added from the replay (D-065). Carry-over (3), E39: frustration unchanged, measured by E8 in P10 (D-066). DECISIONS D-064..D-066
 
 ## P9 — CLIs
-- [ ] `scripts/chat.py`: `--debug`, `--session`, `--no-transformers`; loading message; handoff polling thread; saves state on Ctrl+C
-- [ ] `scripts/agent.py --name Omar`: list / open / reply / close / back / quit; priority sorting; streaming thread
-- [ ] Add a manual two-terminal checklist to the README
-- ✔ D1 and D4 run live with the agent console
+- [x] `scripts/chat.py`: `--debug`, `--session`, `--no-transformers`; loading message; handoff polling thread; saves state on Ctrl+C (+ `--profile`, `--ignore-hours`, `--handoff-dir`, `--sessions-dir`; logic in `chatbot/cli/customer.py`)
+- [x] `scripts/agent.py --name Omar`: list / open / reply / close / back / quit; priority sorting; streaming thread (logic in `chatbot/cli/agent.py`; + `list all`, `help`, new-ticket announcements)
+- [x] `DialogueManager.poll_handoff()` (agent messages, one-time wait notice from the poller, hand-back on close); `TicketStore.close` posts the note before the status changes
+- [x] Add a manual two-terminal checklist to the README
+- ✔ (done 2026-12-20: 1027 fast tests pass) D1 runs live through `chat.py` (real NLU); D4 runs live as two real processes (`chat.py` + `agent.py`) on both profiles (`tests/test_cli.py`, slow). The verbatim D4 opening is misclassified by both real classifiers, so the live D4 uses a plainer payment complaint; the P8 slow D4 test now checks the handoff reason and is `xfail` on `--no-transformers` too. DECISIONS D-067
+- [x] D4 checklist run in a real terminal through `chat.py` + `agent.py` (driver typing both sides): 19/19 steps on both profiles. Found on the way: NLTK data only in an app-private `%APPDATA%` → moved to `models/nltk_data` (D-068)
+- [ ] Type the README checklist by hand once in two interactive terminals (spinner animation, prompt re-print after an incoming message)
 
 ## P-G5 — GPU inference integration
 - [ ] `NLU.load(profile="gpu")`: everything on CUDA, `inference_mode` + autocast/half, warm-up turn, lazy generator/summarizer, VRAM report in `--debug`, CPU fallback on CUDA failure

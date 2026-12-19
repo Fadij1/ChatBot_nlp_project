@@ -73,6 +73,32 @@ def get_path(key: str, cfg: dict[str, Any] | None = None) -> Path:
     return resolve_path(paths[key])
 
 
+def register_nltk_data(cfg: dict[str, Any] | None = None) -> Path | None:
+    """Put the project's NLTK data folder (``paths.nltk_data``) first on NLTK's search path.
+
+    NLTK's default folders depend on the user profile (``%APPDATA%\\nltk_data`` on Windows), which a
+    sandboxed or packaged shell may see differently from the user's own terminal (DECISIONS D-068).
+    ``scripts/download_resources.py`` downloads into this folder, so every shell finds the same data.
+    Called when :mod:`chatbot` is imported: before NLTK is imported it extends ``NLTK_DATA``, after
+    that it inserts into ``nltk.data.path``. Returns the folder (None when it is not configured).
+    """
+    import os
+    import sys
+
+    try:
+        cfg = cfg if cfg is not None else load_config()
+        folder = get_path("nltk_data", cfg)
+    except (KeyError, FileNotFoundError, ValueError):
+        return None
+    current = os.environ.get("NLTK_DATA", "")
+    if str(folder) not in current.split(os.pathsep):
+        os.environ["NLTK_DATA"] = os.pathsep.join([str(folder)] + ([current] if current else []))
+    data = sys.modules.get("nltk.data")
+    if data is not None and str(folder) not in data.path:
+        data.path.insert(0, str(folder))
+    return folder
+
+
 def load_company_info() -> dict[str, Any]:
     """Load ``config/company_info.json``."""
     return read_json(CONFIG_DIR / "company_info.json")

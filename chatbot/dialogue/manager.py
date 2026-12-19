@@ -14,7 +14,9 @@ policy steps in this exact order:
 2. phase HANDOFF: forward the message to the ticket channel and stay silent,
    except a one-time "An agent will be with you shortly" after
    ``dialogue.agent_wait_notice_sec`` without an agent (a closed ticket hands
-   the conversation back to the bot first);
+   the conversation back to the bot first). Between customer messages the
+   customer CLI's polling thread calls :meth:`DialogueManager.poll_handoff`:
+   agent messages, the wait notice, and the hand-back when the agent closes;
 3. :class:`~chatbot.handoff.escalation.EscalationPolicy`: an explicit request
    or high frustration apologises, asks for the missing name / e-mail only,
    then hands off; rule 6 asks its clarifying question;
@@ -176,6 +178,7 @@ class DialogueManager:
         self.free_text_min_words = int(dc.get("free_text_min_request_words", 2))
         self.switch_confidence = float(cfg.get("intent", {}).get("switch_intent_confidence", 0.8))
         self.max_attempts = int(cfg.get("slots", {}).get("max_attempts_per_slot", 3))
+        self.ignore_support_hours = bool(cfg.get("handoff", {}).get("ignore_support_hours", False))
         if sessions_dir == "auto":
             from chatbot.config import get_path
 
@@ -258,6 +261,60 @@ class DialogueManager:
         out = [self._render("handoff_resumed")]
         self._finish_turn(state, out)
         return out
+
+    def poll_handoff(self, state: DialogueState) -> list[dict[str, Any]]:
+        """One poll of the live channel, for the customer CLI's background thread (spec §7.12).
+
+        Returns the new agent / system messages (also recorded in the transcript, with roles
+        ``agent`` / ``system``), the one-time wait notice once ``dialogue.agent_wait_notice_sec`` passed
+        without an agent, and — when the agent closed the ticket — the bot's hand-back ("Nova is back.
+        Anything else?"). Each item is ``{"sender": "agent" | "system" | "bot", "text", "agent"}``.
+        The last message read is kept in ``state.context["handoff_seq"]``, so a resumed session does not
+        replay the channel. The ticket is read before the messages: the store posts the closing note
+        before it marks the ticket closed, so a closed ticket's note is always delivered.
+        """
+        if state.phase != "HANDOFF" or not state.ticket_id:
+            return []
+        ticket = self.tickets.get(state.ticket_id)
+        seen = int(state.context.get("handoff_seq", -1))
+        out: list[dict[str, Any]] = []
+        agent = (ticket or {}).get("agent")
+        for msg in self.tickets.read_messages(state.ticket_id, since_seq=seen):
+            seen = max(seen, int(msg.get("seq", seen)))
+            sender = str(msg.get("sender"))
+            if sender == "user":                                  # the customer's own forwarded messages
+                continue
+            role = "agent" if sender == "agent" else "system"
+            extra = {"agent": agent} if role == "agent" and agent else {}
+            state.add_turn(role, str(msg.get("text", "")), self._now(), **extra)
+            out.append({"sender": role, "text": str(msg.get("text", "")), "agent": agent})
+        state.context["handoff_seq"] = seen
+        if ticket is not None and ticket.get("status") == "closed":
+            out.extend({"sender": "bot", "text": t, "agent": None}
+                       for t in self.end_handoff(state, ticket.get("resolution")))
+            return out
+        bot: list[str] = []
+        if self._wait_notice_due(state, ticket):
+            state.wait_notice_sent = True
+            bot.append(self._render("agent_wait_notice"))
+        if out or bot:
+            self._finish_turn(state, bot)                         # records the notice and saves the state
+            out.extend({"sender": "bot", "text": t, "agent": None} for t in bot)
+        return out
+
+    def customer_disconnected(self, state: DialogueState) -> None:
+        """The customer left the CLI (Ctrl+C) in a live handoff: tell the agent; the state is saved."""
+        if state.phase == "HANDOFF" and state.ticket_id:
+            try:
+                self.tickets.post_message(state.ticket_id, "system",
+                                          "The customer disconnected (the conversation is saved).")
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Could not notify the agent (%s)", exc)
+        if self.sessions_dir is not None:
+            try:
+                state.save(self.sessions_dir)
+            except Exception as exc:  # noqa: BLE001
+                logger.error("Could not save session %s (%s)", state.session_id, exc)
 
     def _back_from_handoff(self, state: DialogueState, resolution: str | None) -> None:
         state.add_event("handoff_closed", self._now(), ticket_id=state.ticket_id, resolution=resolution)
@@ -410,13 +467,21 @@ class DialogueManager:
         ticket = self.tickets.get(state.ticket_id) if state.ticket_id else None
         if state.ticket_id:
             self.tickets.post_message(state.ticket_id, "user", text)
-        joined = ticket is not None and ticket.get("status") == "assigned"
-        if joined or state.wait_notice_sent or not state.handoff_started_at:
-            return
-        started = datetime.fromisoformat(state.handoff_started_at)
-        if self.clock() - started >= timedelta(seconds=self.wait_notice_sec):
+        if self._wait_notice_due(state, ticket):
             state.wait_notice_sent = True
             out.append(self._render("agent_wait_notice"))
+
+    def _wait_notice_due(self, state: DialogueState, ticket: Mapping[str, Any] | None) -> bool:
+        """No agent joined within ``agent_wait_notice_sec`` and the notice was not sent yet."""
+        joined = ticket is not None and (ticket.get("status") == "assigned" or bool(ticket.get("agent")))
+        if joined or state.wait_notice_sent or not state.handoff_started_at:
+            return False
+        started = datetime.fromisoformat(state.handoff_started_at)
+        return self.clock() - started >= timedelta(seconds=self.wait_notice_sec)
+
+    def _support_open(self) -> bool:
+        """Inside the support hours of ``company_info.json`` (``handoff.ignore_support_hours``: always)."""
+        return self.ignore_support_hours or within_support_hours(self.clock(), self.company)
 
     # --- step 3: escalation and handoff ------------------------------------------------------------------
     def _escalate(self, state: DialogueState, decision: EscalationDecision, out: list[str]) -> None:
@@ -453,7 +518,7 @@ class DialogueManager:
 
     def _handoff(self, state: DialogueState, decision: EscalationDecision, out: list[str]) -> None:
         state.escalation_reason, state.escalation_priority = decision.reason, decision.priority
-        live = within_support_hours(self.clock(), self.company)
+        live = self._support_open()
         summary = self._summary(state)
         intent = state.active_intent or state.context.get("last_intent")
         existing = self.tickets.get(state.ticket_id) if state.ticket_id else None
@@ -475,6 +540,7 @@ class DialogueManager:
             state.phase = "HANDOFF"
             state.handoff_started_at = self.clock().isoformat()
             state.wait_notice_sent = False
+            state.context["handoff_seq"] = -1
         else:
             out.append(self._render("handoff_offhours", state, ticket_id=tid))
             state.clear_task()
@@ -1069,7 +1135,7 @@ class DialogueManager:
     def _tips_failed(self, state: DialogueState, out: list[str]) -> None:
         """technical_issue: the tips did not help -> ticket, and a live technician if the team is in."""
         tid = self._create_ticket(state)
-        if within_support_hours(self.clock(), self.company):
+        if self._support_open():
             out.append(self._render("offer_agent_after_ticket", state, ticket_id=tid))
             state.phase = "AWAITING_FEEDBACK"
             state.feedback_kind = "offer_agent"

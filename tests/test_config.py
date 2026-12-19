@@ -133,3 +133,21 @@ def test_company_info_facts() -> None:
     for intent, docs in info["intent_to_kb_docs"].items():
         assert intent in intents, intent
         assert set(docs) <= KB_DOCS, intent
+
+
+def test_nltk_data_is_looked_up_in_the_project_first() -> None:
+    """D-068: NLTK data lives in ``paths.nltk_data`` (models/nltk_data), registered when chatbot is imported."""
+    import os
+
+    import nltk.data
+
+    import chatbot  # noqa: F401 - registers the folder
+    from chatbot.config import get_path, register_nltk_data
+
+    folder = get_path("nltk_data")
+    assert folder.parts[-2:] == ("models", "nltk_data")
+    assert str(folder) in os.environ["NLTK_DATA"].split(os.pathsep)
+    assert nltk.data.path[0] == str(folder) or str(folder) in nltk.data.path
+    before = list(nltk.data.path)
+    assert register_nltk_data() == folder and nltk.data.path == before          # idempotent
+    assert register_nltk_data({"paths": {}}) is None

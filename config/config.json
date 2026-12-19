@@ -23,7 +23,8 @@
     "handoff": "data/handoff",
     "config_dir": "config",
     "docs": "docs",
-    "logs": "logs"
+    "logs": "logs",
+    "nltk_data": "models/nltk_data"
   },
   "logging": {
     "level": "INFO",
@@ -265,7 +266,7 @@
     "persist_sessions": true
   },
   "response": { "max_sentences": 6, "randomize_templates": true, "gpu_use_biencoder": true },
-  "handoff": { "summary_sentences": 3, "poll_interval_sec": 1.0 },
+  "handoff": { "summary_sentences": 3, "poll_interval_sec": 1.0, "ignore_support_hours": false, "transcript_lines": 20 },
   "gpu": {
     "seeds": [42, 1337, 2026],
     "word2vec_vector_size": 300,

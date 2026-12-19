@@ -13,3 +13,8 @@ __version__ = "0.1.0"
 # ("hub kernels") at inference time: ~4 HTTP requests per forward pass in eval
 # mode, and none of them load on this setup. Off unless the user enables them.
 os.environ.setdefault("USE_HUB_KERNELS", "NO")
+
+# NLTK data lives in the project (models/nltk_data, ``paths.nltk_data``), not in the user profile.
+from chatbot.config import register_nltk_data as _register_nltk_data  # noqa: E402
+
+_register_nltk_data()
