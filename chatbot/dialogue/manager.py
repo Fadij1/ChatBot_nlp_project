@@ -64,6 +64,12 @@ always-escalate intent collects its details (D4). Two KB / order rules
 out-of-scope messages); a ``delivery_period`` question about the customer's
 own order ("where is my package") asks for the optional order number and
 reports that order's status ("skip" gives the KB answer).
+
+GPU runtime (P-G5): :meth:`DialogueManager.warm_up` loads the KB QA and the
+retriever before the first message; a CUDA failure in the KB QA or the
+response engine moves every registered model to the CPU and retries once
+(``hw.with_cpu_fallback``), and one that reaches the turn-level handler
+still moves them, so the next turns run on the CPU.
 """
 
 from __future__ import annotations
@@ -73,6 +79,7 @@ import re
 from datetime import datetime, timedelta
 from typing import Any, Callable, Mapping
 
+from chatbot import hw
 from chatbot.dialogue import eliza
 from chatbot.dialogue.schema import DialogueSchema, IntentSpec
 from chatbot.dialogue.state import DialogueState
@@ -89,6 +96,8 @@ QUIT_RE = re.compile(r"^\s*/quit\b", re.IGNORECASE)
 AGENT_CMD_RE = re.compile(r"^\s*/agent\b", re.IGNORECASE)
 CANCEL_RE = re.compile(r"^\W*(?:cancel|stop|never ?mind|forget (?:it|that)|drop it)\W*$|"
                        r"\b(?:cancel (?:that|this|it|the request)|never ?mind|forget (?:it|that))\b", re.IGNORECASE)
+WARM_UP_QUESTION = "how long does delivery take"
+WARM_UP_INTENT = "delivery_options"
 SKIP_RE = re.compile(r"^\W*(?:skip|no|none|nope|no thanks?|n/?a|not now|i don'?t have (?:it|one)|"
                      r"i'?d rather not|prefer not(?: to)?|don'?t know|i don'?t know|no idea|later)\W*$", re.IGNORECASE)
 NAME_PREFIX_RE = re.compile(r"^\W*(?:(?:hi|hey|hello|hiya)\W+)?(?:i'?m|i am|my name is|my name'?s|this is|it'?s|"
@@ -163,6 +172,7 @@ class DialogueManager:
         self.engine = engine
         if nlu is not None and hasattr(nlu, "classify") and hasattr(engine, "set_intent_classifier"):
             engine.set_intent_classifier(nlu.classify)        # guardrail 5 of the generator (P-G4 carry-over)
+        hw.register_for_cpu_fallback(engine)                  # P-G5: its models move to the CPU on a CUDA failure
         if backend is None:
             from chatbot.backend.mock_api import MockBackend
 
@@ -206,10 +216,35 @@ class DialogueManager:
                 from chatbot.qa.kb_qa import KBQA
 
                 self._kbqa = KBQA(self.cfg)
+                hw.register_for_cpu_fallback(self._kbqa)
             except Exception as exc:  # noqa: BLE001
                 logger.warning("KB QA unavailable (%s): INFO intents use the retrieved responses", exc)
                 self._kbqa = None
         return self._kbqa
+
+    def warm_up(self) -> float:
+        """Load and exercise the KB QA and the response retriever once, outside any session (P-G5).
+
+        Their models (bi-encoder, cross-encoder, reader, retrieval encoder) load lazily; without this the
+        first question of a chat pays for it. The generator and the abstractive summarizer stay lazy
+        (spec §18.10). Never raises; returns the time taken in ms.
+        """
+        import time
+
+        t0 = time.perf_counter()
+        try:
+            kb = self.kbqa
+            if kb is not None:
+                hw.with_cpu_fallback(kb.answer, WARM_UP_QUESTION, WARM_UP_INTENT)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("KB QA warm-up failed (%s)", exc)
+        try:
+            retriever = getattr(self.engine, "retriever", None)
+            if retriever is not None and retriever.has_intent(WARM_UP_INTENT):
+                hw.with_cpu_fallback(retriever.best_response, WARM_UP_INTENT, WARM_UP_QUESTION)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Response retriever warm-up failed (%s)", exc)
+        return (time.perf_counter() - t0) * 1000.0
 
     # === public API ======================================================================================
     def new_session(self, session_id: str | None = None) -> tuple[DialogueState, list[str]]:
@@ -243,8 +278,9 @@ class DialogueManager:
         try:
             self._record_user(nlu, state)                      # step 0
             self._turn(nlu, state, out)                        # steps 1–8
-        except Exception:  # noqa: BLE001 - spec §11: never crash, escalate instead
+        except Exception as exc:  # noqa: BLE001 - spec §11: never crash, escalate instead
             logger.exception("Dialogue turn failed (session %s)", state.session_id)
+            hw.recover_from_cuda_failure(exc)                  # a CUDA failure: the next turns run on the CPU
             out = self._internal_error(state)
         self._finish_turn(state, out)                          # step 9
         return out
@@ -1020,14 +1056,14 @@ class DialogueManager:
         kb = self.kbqa
         if kb is not None and text:
             try:
-                ans = kb.answer(text, spec.name)
+                ans = hw.with_cpu_fallback(kb.answer, text, spec.name)
                 if ans is not None:
                     answer, source = ans.text, "kb"
             except Exception as exc:  # noqa: BLE001
                 logger.warning("KB QA failed (%s)", exc)
         if answer is None:
             try:
-                res = self.engine.respond(spec.name, text, state.slots)
+                res = hw.with_cpu_fallback(self.engine.respond, spec.name, text, state.slots)
                 if res:
                     answer, source = res[0], getattr(self.engine, "last_source", "retrieval") or "retrieval"
             except Exception as exc:  # noqa: BLE001
@@ -1123,7 +1159,7 @@ class DialogueManager:
         if kb is None or not question:
             return None
         try:
-            ans = kb.answer(question, spec.name)
+            ans = hw.with_cpu_fallback(kb.answer, question, spec.name)
         except Exception as exc:  # noqa: BLE001
             logger.warning("KB tips failed (%s)", exc)
             return None
@@ -1230,7 +1266,7 @@ class DialogueManager:
         if kb is None:
             return False
         try:
-            ans = kb.answer(text)
+            ans = hw.with_cpu_fallback(kb.answer, text)
         except Exception as exc:  # noqa: BLE001
             logger.warning("KB QA failed (%s)", exc)
             return False
@@ -1248,7 +1284,7 @@ class DialogueManager:
         kb = self.kbqa
         if kb is not None and len(text.split()) >= self.kb_fallback_min_words and QUESTION_RE.search(text):
             try:
-                ans = kb.answer(text)
+                ans = hw.with_cpu_fallback(kb.answer, text)
             except Exception as exc:  # noqa: BLE001
                 logger.warning("KB QA failed (%s)", exc)
                 ans = None

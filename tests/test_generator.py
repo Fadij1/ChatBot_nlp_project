@@ -250,6 +250,25 @@ def test_generator_failure_keeps_the_retrieved_reply(engine_with_stub) -> None:
     assert eng.last_source == "retrieval" and text.startswith("We accept several payment methods")
 
 
+def test_generator_cuda_failure_moves_to_cpu_and_retries(engine_with_stub) -> None:
+    """P-G5: a CUDA failure switches CUDA off, moves the models to the CPU and the generation is retried once."""
+    from chatbot import hw
+
+    eng, stub = engine_with_stub
+    real = stub.generate_for
+    calls = []
+
+    def once(*a, **k):
+        calls.append(1)
+        if len(calls) == 1:
+            raise RuntimeError("CUDA error: an illegal memory access was encountered")
+        return real(*a, **k)
+
+    stub.generate_for = once      # type: ignore[method-assign]
+    eng.respond("check_payment_methods", "what payment methods do you accept")
+    assert eng.last_source == "generator" and len(calls) == 2 and hw.cuda_disabled() is not None
+
+
 def test_cpu_profile_never_builds_the_generator(monkeypatch) -> None:
     cfg = copy.deepcopy(load_config())
     cfg["hardware"]["profile"] = "cpu"

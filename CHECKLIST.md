@@ -180,8 +180,9 @@ Don't start a phase until the previous phase's ✔ acceptance criteria pass.
 - [ ] Type the README checklist by hand once in two interactive terminals (spinner animation, prompt re-print after an incoming message)
 
 ## P-G5 — GPU inference integration
-- [ ] `NLU.load(profile="gpu")`: everything on CUDA, `inference_mode` + autocast/half, warm-up turn, lazy generator/summarizer, VRAM report in `--debug`, CPU fallback on CUDA failure
-- ✔ Latency < 250 ms/turn (no generator), < 900 ms (with generator); peak inference VRAM < 5 GB
+- [x] `NLU.load(profile="gpu")`: everything on CUDA, `inference_mode` + autocast/half, warm-up turn, lazy generator/summarizer, VRAM report in `--debug`, CPU fallback on CUDA failure (`NLU.warm_up` + `DialogueManager.warm_up`; `hw.recover_from_cuda_failure` / `with_cpu_fallback`: CUDA off process-wide, registered models to the CPU, one retry; load-time fallback; `--debug` device + VRAM report; encoder weights stay fp32 under bf16 autocast, D-069)
+- [x] E9 `chatbot/evaluation/eval_latency.py` + `train_all.py --only latency_eval` → `reports/latency_eval.json` (E8 dialogues, load excluded, + a generator probe on E6 TEST INFO requests)
+- ✔ (done 2026-12-20) GPU mean 78 ms/turn without generator (< 250), 76 ms with it enabled (< 900); peak inference VRAM 4.31 GB (< 5 GB); CPU 28 ms (< 500). **Turns the generator answers: 2.48 s mean, p95 3.71 s (> 900 ms)**: decoding is bound by launch overhead (5.3 ms GPU / 15–18 ms per token); greedy, static cache, `cudagraphs` compile and fused kernels tried, none enough. In the E8 dialogues the KB answers every INFO question, so the generator never runs there. DECISIONS D-069
 
 ## Training & evaluation scripts
 - [ ] `scripts/train_all.py`: steps 1–17 (§8), `--profile`, `--only`, `--skip`, `--seeds`, `--max-quality`, `--resume`; `free_gpu()` between steps; writes `models/MANIFEST.json` (date, config hash, val metric)
@@ -194,7 +195,7 @@ Don't start a phase until the previous phase's ✔ acceptance criteria pass.
   - [ ] E6 Responses (BLEU/ROUGE retrieval vs generator, oracle intent, guardrail rejection rate)
   - [ ] E7 Summaries (ROUGE extractive vs abstractive)
   - [ ] E8 End-to-end (40 dialogues, fake clock: success ≥ 85%, slot accuracy, escalation P/R, average turns)
-  - [ ] E9 Latency (mean/p95, peak VRAM)
+  - [x] E9 Latency (mean/p95, peak VRAM) — `eval_latency.run_e9` (P-G5; `evaluate_all.py` only has to call it)
   - [ ] E10 GPU training table → `reports/gpu_training.csv`
   - [ ] Auto-generate `reports/SUMMARY.md` (CPU vs GPU side by side)
 - [ ] Assert that eval data is never used for training/tuning/selection

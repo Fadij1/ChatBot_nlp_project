@@ -58,6 +58,7 @@ import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics import f1_score
 
+from chatbot import hw
 from chatbot.nlu.intent_base import IntentData, IntentModel, align_proba, load_intent_model
 from chatbot.nlu.intent_classical import classical_text
 from chatbot.utils.io import read_json, write_json
@@ -246,12 +247,13 @@ class EnsembleIntentModel(IntentModel):
             return None
         try:
             if member is not None:
-                return member.embed(pre)
+                return hw.with_cpu_fallback(member.embed, pre)
             from chatbot.representation.sentence_vectors import SBERTEncoder
 
             if not hasattr(self, "_encoder"):
                 self._encoder = SBERTEncoder(cfg=self.cfg)
-            return self._encoder.encode([p if isinstance(p, str) else p.text_for_neural for p in pre])
+            return hw.with_cpu_fallback(self._encoder.encode,
+                                        [p if isinstance(p, str) else p.text_for_neural for p in pre])
         except Exception as exc:  # noqa: BLE001
             logger.warning("SBERT embeddings unavailable (%s); TF-IDF similarity / other members only", exc)
             return None
@@ -268,7 +270,7 @@ class EnsembleIntentModel(IntentModel):
                         continue
                     p = m.proba_from_embeddings(emb)
                 else:
-                    p = m.predict_proba(pre)
+                    p = hw.with_cpu_fallback(m.predict_proba, pre)
                 out[name] = align_proba(p, m.labels, self.labels)
             except Exception as exc:  # noqa: BLE001 - skip a failing member at inference (R6)
                 logger.warning("Ensemble member %s failed (%s); skipped for this input", name, exc)
@@ -291,7 +293,8 @@ class EnsembleIntentModel(IntentModel):
                 from chatbot.nlu.intent_transformer import neural_text
 
                 try:
-                    return self.sim.max_sim_sbert(bi.encode([neural_text(p) for p in pre])), "biencoder"
+                    emb_q = hw.with_cpu_fallback(bi.encode, [neural_text(p) for p in pre])
+                    return self.sim.max_sim_sbert(emb_q), "biencoder"
                 except Exception as exc:  # noqa: BLE001 - R6: TF-IDF similarity instead
                     logger.warning("Bi-encoder similarity failed (%s); TF-IDF similarity", exc)
         elif self.sim.sbert_train is not None and emb is not None:

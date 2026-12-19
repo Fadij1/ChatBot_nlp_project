@@ -423,6 +423,23 @@ The references paraphrase the customer's own words, which favours the extractive
 
 The golden dialogues D1–D7 of the spec run as tests with a scripted NLU and, as slow tests, with the real NLU (DECISIONS D-066 lists the two classifier errors that still change D4 and D6 on the GPU profile).
 
+## GPU inference at chat time (P-G5)
+
+- **Everything on the GPU.** On the GPU profile every model (RoBERTa / BERT / BiGRU intent ensemble, BERT slot tagger, RoBERTa sentiment, MPNet bi-encoder, MiniLM cross-encoder, RoBERTa SQuAD2 reader, FLAN-T5 generator, DistilBART summarizer) is loaded once on CUDA and runs under `torch.inference_mode()` with bf16 autocast (the generator in bf16, DistilBART in fp16). Encoder weights stay fp32: the thresholds were tuned on those outputs and the VRAM budget is met anyway (DECISIONS D-069).
+- **Warm-up.** `chat.py` runs a few throw-away turns behind "Loading models..." (`NLU.warm_up`, `DialogueManager.warm_up`: a greeting, a slot answer, one KB question), so the first real message is as fast as the others. The generator and DistilBART load on first use.
+- **CPU fallback.** If CUDA fails in the middle of a chat (out of memory, a lost device), the bot switches CUDA off, moves every loaded model to the CPU and retries the step once, so the conversation goes on, slower. A CUDA failure while loading loads the models on the CPU.
+
+**E9 — latency per turn** (the 40 E8 dialogues, load time excluded; `reports/latency_eval.json`, `python scripts/train_all.py --only latency_eval`):
+
+| Configuration | Mean | p95 | Peak VRAM | Target |
+|---|---|---|---|---|
+| GPU, generator off | 78 ms | 328 ms | 3.74 GB | < 250 ms ✔ |
+| GPU, generator on | 76 ms | 336 ms | 4.31 GB | < 900 ms ✔ |
+| GPU, only the turns the generator answers (34 TEST requests) | 2,483 ms | 3,714 ms | | < 900 ms ✘ |
+| CPU profile on the CPU | 28 ms | 54 ms | – | < 500 ms ✔ |
+
+A standard GPU turn takes 54 ms (46 ms of NLU); a handoff turn 340–360 ms (the DistilBART summary). In these dialogues the KB answers every information question, so the generator never runs; when it does, a reply of ~110 tokens takes 2–4 s. Each decoding step is bound by Python and kernel-launch overhead (5 ms of GPU work out of 15–18 ms per token), `torch.compile` would remove it but needs Triton, which is not installed here, and hand-built CUDA graphs would be a larger change (D-069). Peak VRAM with every model resident and the generator running stays under the 5 GB target.
+
 ## Running the bot
 
 Run both from the project root **with the virtual environment active** (`.venv\Scripts\activate`; a plain `python` outside it has none of the packages and `chat.py` says so). Two terminals share the ticket folder `data/handoff/`: the customer talks to Nova in the first, and a customer care executive picks up handed-off conversations in the second.
@@ -436,7 +453,7 @@ python scripts/agent.py --name Omar     # terminal 2: the customer care executiv
 
 | Flag | Effect |
 |---|---|
-| `--debug` | After each message: intent and confidence (and the classifier's intent when the `inform` rule overrode it), top 3, entities (and invalid ones), sentiment parts, NLU and turn latency, the dialogue phase; DEBUG logs; at start the loaded components and the VRAM in use. |
+| `--debug` | After each message: intent and confidence (and the classifier's intent when the `inform` rule overrode it), top 3, entities (and invalid ones), sentiment parts, NLU and turn latency, the dialogue phase; DEBUG logs; at start the loaded components, the device of every model (`cuda` / `cpu`) and the VRAM in use after the warm-up turns. |
 | `--session <id>` | Resume `data/sessions/<id>.json` (the last lines are shown; a live handoff continues where it stopped), or start a new session with that id. |
 | `--no-transformers` | CPU profile without Transformer NLU models (TF-IDF SVM intent, BiLSTM slots, lexicon sentiment). The rest of the bot follows the CPU profile: no generator, CPU KB QA, extractive summaries only. |
 | `--profile gpu\|cpu` | Override `hardware.profile`. |

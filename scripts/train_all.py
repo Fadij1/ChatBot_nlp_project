@@ -77,6 +77,8 @@ GPU profile (spec §18; skipped on the CPU profile or without CUDA):
                           oracle intent, BLEU / ROUGE, guardrail rejections -> reports/response_eval.json
         summary_eval      E7: extractive vs DistilBART abstractive handoff summaries,
                           ROUGE-1/2/L vs 20 references -> reports/summary_eval.json
+        latency_eval      E9: per-turn latency mean / p95 (GPU without / with the generator,
+                          CPU) and peak inference VRAM -> reports/latency_eval.json
    Every GPU run is logged to reports/gpu_training.csv (E10).
 
 Every step logs its time and records its artefacts in models/MANIFEST.json
@@ -883,6 +885,24 @@ def step_summary_eval(cfg: dict[str, Any]) -> dict[str, Any]:
     return {"files": [f"../reports/{E7_FILE}"], "metric": rep["systems"]}
 
 
+def step_latency_eval(cfg: dict[str, Any]) -> dict[str, Any]:
+    """E9: per-turn latency (mean / p95) on GPU without / with the generator and on CPU; peak inference VRAM."""
+    from chatbot.evaluation.eval_latency import CONFIGS, E9_FILE, format_report, run_e9
+
+    configs = CONFIGS if _gpu_skip_reason(cfg) is None else ("cpu",)
+    rep = run_e9(cfg, configs)
+    for line in format_report(rep):
+        print(line)
+    metric: dict[str, Any] = {}
+    for name, r in rep["configs"].items():
+        if "all" in r:
+            metric[f"{name}_mean_ms"] = r["all"]["mean"]
+            metric[f"{name}_p95_ms"] = r["all"]["p95"]
+            if "vram_peak_gb" in r:
+                metric[f"{name}_peak_vram_gb"] = r["vram_peak_gb"]
+    return {"files": [f"../reports/{E9_FILE}"], "metric": metric}
+
+
 # --- GPU retrieval: bi-encoder, re-ranker, E5 (P-G3, spec §18.7 / §18.8) ---------------------------------
 
 E5_GPU_TARGETS = {"mrr": 0.90, "recall_at_3": 0.95}
@@ -1065,6 +1085,7 @@ STEPS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "generator": step_generator,
     "response_eval": step_response_eval,
     "summary_eval": step_summary_eval,
+    "latency_eval": step_latency_eval,
 }
 
 

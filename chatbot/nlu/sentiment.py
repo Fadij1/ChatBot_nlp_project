@@ -196,7 +196,9 @@ class SentimentAnalyzer:
             neg, source = 0.0, "short"
         elif self.load():
             try:
-                neg, source = self.transformer_neg_prob(text), "transformer"
+                from chatbot.hw import with_cpu_fallback
+
+                neg, source = with_cpu_fallback(self.transformer_neg_prob, text), "transformer"
             except Exception as exc:  # noqa: BLE001 - a failing model must not break the turn (R6)
                 logger.warning("Sentiment model failed (%s); lexicon score used", exc)
                 neg, source = lex, "lexicon"

@@ -324,7 +324,9 @@ class ResponseEngine:
         try:
             gen = self.generator_for(intent)
             if gen is not None:
-                out = gen.respond(intent, user_text, slots, raw)
+                from chatbot.hw import with_cpu_fallback
+
+                out = with_cpu_fallback(gen.respond, intent, user_text, slots, raw)
                 if out.used and out.text:
                     raw, self.last_source = out.text, "generator"
         except Exception as exc:  # noqa: BLE001 - the retrieved response is always there (R6)

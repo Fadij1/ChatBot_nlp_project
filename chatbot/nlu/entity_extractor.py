@@ -200,7 +200,9 @@ class EntityExtractor:
         tagger = self.tagger
         if tagger is not None:
             try:
-                cands += tagger.tag_text(text)
+                from chatbot.hw import with_cpu_fallback
+
+                cands += with_cpu_fallback(tagger.tag_text, text)
             except Exception as exc:  # noqa: BLE001 - a broken tagger must not break the turn (R6)
                 logger.warning("Slot tagger failed (%s); skipped for this message", exc)
         if self.use_ner:

@@ -248,7 +248,9 @@ class KBQA:
         qa = self.analyze(question_text, intent)
         if self.mode == "gpu":
             try:
-                return self._answer_gpu(question_text, qa)
+                from chatbot.hw import with_cpu_fallback
+
+                return with_cpu_fallback(self._answer_gpu, question_text, qa)
             except Exception as exc:  # noqa: BLE001 - a GPU failure must not break the turn (R6)
                 logger.warning("GPU KB QA failed (%s): CPU pipeline for this question", exc)
         return self._compose(self.rank_sentences(question_text, intent, qa), qa)

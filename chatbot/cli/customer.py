@@ -22,7 +22,10 @@ during a handoff the conversation is relayed to a human agent. Spec §7.15
   resumes a saved conversation (or starts one with that id).
 * :func:`build_chat` loads the NLU behind a "Loading models..." spinner
   (``--no-transformers``: the CPU profile without Transformer NLU models; the
-  rest of the bot then follows the CPU profile too) and warms the KB QA up.
+  rest of the bot then follows the CPU profile too), then runs the warm-up
+  turns of the NLU and of the KB QA / retriever (P-G5), so the first message
+  is as fast as the next ones. ``--debug`` prints :func:`runtime_report`:
+  the device of every model and the VRAM in use (spec §18.10).
 """
 
 from __future__ import annotations
@@ -234,6 +237,26 @@ def chat_config(cfg: dict[str, Any], ignore_hours: bool = False, handoff_dir: st
     return cfg
 
 
+def runtime_report(nlu: Any, mgr: Any) -> list[str]:
+    """The ``--debug`` startup report of spec §18.10: where each model runs and the VRAM in use."""
+    from chatbot import hw
+    from chatbot.nlu.pipeline import component_device
+
+    devices = dict(nlu.devices()) if hasattr(nlu, "devices") else {}
+    devices["kb_qa"] = component_device(getattr(mgr, "kbqa", None))
+    devices["response"] = component_device(getattr(mgr, "engine", None))
+    lines = [f"  [debug] devices: {devices} (generator and abstractive summarizer load on first use)"]
+    if hw.cuda_disabled():
+        lines.append(f"  [debug] CUDA disabled after a failure: {hw.cuda_disabled()}")
+    elif hw.cuda_available():
+        r = hw.vram_report("chat start")
+        lines.append(f"  [debug] VRAM on {r['device']}: allocated {r['allocated_gb']:.2f} GB, reserved "
+                     f"{r['reserved_gb']:.2f} GB, peak {r['max_allocated_gb']:.2f} GB of {r['total_gb']:.1f} GB")
+    else:
+        lines.append("  [debug] VRAM: - (no CUDA device: everything runs on the CPU)")
+    return lines
+
+
 def build_chat(console: Console, debug: bool = False, no_transformers: bool = False, profile: str | None = None,
                ignore_hours: bool = False, handoff_dir: str | None = None,
                sessions_dir: str | None = None) -> CustomerChat:
@@ -247,17 +270,13 @@ def build_chat(console: Console, debug: bool = False, no_transformers: bool = Fa
         nlu = NLU.load(cfg=cfg, profile=profile, no_transformers=no_transformers)
         mgr = DialogueManager(nlu, chat_config(nlu.cfg, ignore_hours, handoff_dir, sessions_dir))
         _ = mgr.kbqa                                              # the KB index loads now, not on the first question
+        nlu.warm_up()                                             # P-G5: the first real message is fast too
+        kb_warm_ms = mgr.warm_up()
     loaded = dict(nlu.loaded)
     loaded["kb_qa"] = getattr(mgr.kbqa, "mode", "unavailable") if mgr.kbqa is not None else "unavailable"
+    loaded["kb_warm_up_ms"] = f"{kb_warm_ms:.0f}"
     if debug:
-        console.print(f"  [debug] loaded: {loaded}")
-        try:
-            from chatbot import hw
-
-            if hw.cuda_available():
-                console.print(f"  [debug] VRAM: {hw.vram_report('chat start')}")
-        except Exception:  # noqa: BLE001
-            pass
+        console.print(f"  [debug] loaded: {loaded}", *runtime_report(nlu, mgr))
     if not mgr._support_open():
         hours = mgr.company.get("support", {}).get("hours", {}).get("display", "")
         console.print(f"(outside support hours{': ' + hours if hours else ''} - a handoff creates a queued ticket;"

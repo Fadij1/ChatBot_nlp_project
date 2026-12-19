@@ -395,7 +395,9 @@ class Guardrails:
             except AssertionError:
                 ref = PLACEHOLDER_RE.sub(lambda m: m.group(1), retrieved)
             try:
-                res.similarity = round(self.similarity(res.filled, ref), 4)
+                from chatbot.hw import with_cpu_fallback
+
+                res.similarity = round(with_cpu_fallback(self.similarity, res.filled, ref), 4)
                 if res.similarity < self.min_similarity:
                     res.reasons.append("off_topic")
             except Exception as exc:  # noqa: BLE001
@@ -406,7 +408,9 @@ class Guardrails:
             res.reasons.append("no_classifier")
         else:
             try:
-                pred = self.classify(res.filled)
+                from chatbot.hw import with_cpu_fallback
+
+                pred = with_cpu_fallback(self.classify, res.filled)
                 label, conf = (pred[0], float(pred[1])) if isinstance(pred, (tuple, list)) else (pred, 1.0)
                 res.predicted_intent = str(label)
                 want, got = self.category_of(intent), self.category_of(res.predicted_intent)

@@ -1,0 +1,5009 @@
+{
+  "protocol": "E8 dialogues, fresh session each, fake clock; models loaded, warmed up and the lazy generator / summarizer preloaded before timing (load time excluded)",
+  "targets_ms": {
+    "gpu_no_generator": 250.0,
+    "gpu_generator": 900.0,
+    "cpu": 500.0
+  },
+  "vram_target_gb": 5.0,
+  "configs": {
+    "gpu_no_generator": {
+      "config": "gpu_no_generator",
+      "profile": "gpu",
+      "device": "cuda",
+      "n_dialogues": 40,
+      "n_turns": 228,
+      "load_seconds": 8.4,
+      "warm_up_ms": 2062.6,
+      "preloaded": {
+        "generator": false,
+        "summarizer": true
+      },
+      "all": {
+        "n": 228,
+        "mean": 78.4,
+        "p50": 45.7,
+        "p95": 327.7,
+        "max": 977.0
+      },
+      "nlu": {
+        "n": 228,
+        "mean": 45.6,
+        "p50": 42.7,
+        "p95": 58.3,
+        "max": 68.0
+      },
+      "by_kind": {
+        "standard": {
+          "n": 210,
+          "mean": 53.9,
+          "p50": 45.3,
+          "p95": 95.1,
+          "max": 268.0
+        },
+        "summary": {
+          "n": 18,
+          "mean": 363.4,
+          "p50": 348.4,
+          "p95": 497.5,
+          "max": 977.0
+        }
+      },
+      "target_mean_ms": 250.0,
+      "meets_target": true,
+      "devices": {
+        "intent": "cuda",
+        "slot_tagger": "cuda",
+        "sentiment": "cuda",
+        "kb_qa": "cuda",
+        "response": "cuda"
+      },
+      "vram_resident_gb": 3.698,
+      "vram_peak_gb": 3.737,
+      "vram_target_gb": 5.0,
+      "vram_meets_target": true,
+      "turns": [
+        {
+          "dialogue_id": "E01",
+          "turn": 0,
+          "ms": 65.00550000055227,
+          "nlu_ms": 62.03799998911563,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E01",
+          "turn": 1,
+          "ms": 50.89149999548681,
+          "nlu_ms": 47.7515999955358,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E01",
+          "turn": 2,
+          "ms": 50.58899999130517,
+          "nlu_ms": 47.62959999789018,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E01",
+          "turn": 3,
+          "ms": 49.60420000134036,
+          "nlu_ms": 47.05890000332147,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E01",
+          "turn": 4,
+          "ms": 53.911100010736845,
+          "nlu_ms": 52.09409999952186,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E01",
+          "turn": 5,
+          "ms": 44.62319999583997,
+          "nlu_ms": 41.34239999984857,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E01",
+          "turn": 6,
+          "ms": 55.5607999995118,
+          "nlu_ms": 52.750899994862266,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E02",
+          "turn": 0,
+          "ms": 44.8647000011988,
+          "nlu_ms": 41.967400000430644,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E02",
+          "turn": 1,
+          "ms": 49.99560001306236,
+          "nlu_ms": 47.07680000865366,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E02",
+          "turn": 2,
+          "ms": 46.15449999982957,
+          "nlu_ms": 43.343600002117455,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E02",
+          "turn": 3,
+          "ms": 65.39620000694413,
+          "nlu_ms": 60.7700999971712,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E02",
+          "turn": 4,
+          "ms": 47.18569999386091,
+          "nlu_ms": 44.03210000600666,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E02",
+          "turn": 5,
+          "ms": 61.374099997919984,
+          "nlu_ms": 56.96410000382457,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E03",
+          "turn": 0,
+          "ms": 56.02879999787547,
+          "nlu_ms": 53.1221999990521,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E03",
+          "turn": 1,
+          "ms": 45.67149998911191,
+          "nlu_ms": 42.853599996306,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E03",
+          "turn": 2,
+          "ms": 46.45429999800399,
+          "nlu_ms": 43.53899999114219,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E03",
+          "turn": 3,
+          "ms": 267.97679999435786,
+          "nlu_ms": 54.468999995151535,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E03",
+          "turn": 4,
+          "ms": 46.91150000144262,
+          "nlu_ms": 44.03370000363793,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E04",
+          "turn": 0,
+          "ms": 61.47400000190828,
+          "nlu_ms": 58.201699997880496,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E04",
+          "turn": 1,
+          "ms": 61.053100012941286,
+          "nlu_ms": 57.75750000611879,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E04",
+          "turn": 2,
+          "ms": 45.003899998846464,
+          "nlu_ms": 42.193900007987395,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E04",
+          "turn": 3,
+          "ms": 52.58750000211876,
+          "nlu_ms": 49.81250000128057,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E04",
+          "turn": 4,
+          "ms": 119.4651999976486,
+          "nlu_ms": 51.345699990633875,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E04",
+          "turn": 5,
+          "ms": 47.12310001195874,
+          "nlu_ms": 44.23020000103861,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E04",
+          "turn": 6,
+          "ms": 58.099800007767044,
+          "nlu_ms": 55.23739999625832,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E04",
+          "turn": 7,
+          "ms": 45.24490000039805,
+          "nlu_ms": 42.21580000012182,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E04",
+          "turn": 8,
+          "ms": 48.36749999958556,
+          "nlu_ms": 45.39929999737069,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E05",
+          "turn": 0,
+          "ms": 46.4300000021467,
+          "nlu_ms": 44.44490000605583,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E05",
+          "turn": 1,
+          "ms": 46.451099988189526,
+          "nlu_ms": 44.68539998924825,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E05",
+          "turn": 2,
+          "ms": 47.200200002407655,
+          "nlu_ms": 44.3230999953812,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E05",
+          "turn": 3,
+          "ms": 119.58440000307746,
+          "nlu_ms": 51.79130000760779,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E05",
+          "turn": 4,
+          "ms": 45.10030000528786,
+          "nlu_ms": 42.1591000049375,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E05",
+          "turn": 5,
+          "ms": 44.884500006446615,
+          "nlu_ms": 41.937600006349385,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E06",
+          "turn": 0,
+          "ms": 55.54590000247117,
+          "nlu_ms": 52.50289999821689,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E06",
+          "turn": 1,
+          "ms": 47.34429999371059,
+          "nlu_ms": 44.53020000073593,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E06",
+          "turn": 2,
+          "ms": 46.31109999900218,
+          "nlu_ms": 43.354099994758144,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E06",
+          "turn": 3,
+          "ms": 196.52149999456014,
+          "nlu_ms": 48.546099991654046,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E06",
+          "turn": 4,
+          "ms": 50.46119999315124,
+          "nlu_ms": 47.64959999010898,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E06",
+          "turn": 5,
+          "ms": 43.59640000620857,
+          "nlu_ms": 40.498999995179474,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E07",
+          "turn": 0,
+          "ms": 42.356100006145425,
+          "nlu_ms": 40.587100011180155,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E07",
+          "turn": 1,
+          "ms": 44.144300001789816,
+          "nlu_ms": 42.51010000007227,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E07",
+          "turn": 2,
+          "ms": 42.8737999900477,
+          "nlu_ms": 40.11509999691043,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E07",
+          "turn": 3,
+          "ms": 51.74369999440387,
+          "nlu_ms": 48.78440000175033,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E07",
+          "turn": 4,
+          "ms": 43.80780000064988,
+          "nlu_ms": 40.83769999851938,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E07",
+          "turn": 5,
+          "ms": 46.70190000615548,
+          "nlu_ms": 43.25570000219159,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E07",
+          "turn": 6,
+          "ms": 42.94339999614749,
+          "nlu_ms": 41.26630000246223,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E08",
+          "turn": 0,
+          "ms": 44.55809999490157,
+          "nlu_ms": 41.7172000015853,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E08",
+          "turn": 1,
+          "ms": 43.931100008194335,
+          "nlu_ms": 41.17180001048837,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E08",
+          "turn": 2,
+          "ms": 44.669700000667945,
+          "nlu_ms": 41.754399993806146,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E08",
+          "turn": 3,
+          "ms": 57.91109999699984,
+          "nlu_ms": 54.81820000568405,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E08",
+          "turn": 4,
+          "ms": 54.49330000556074,
+          "nlu_ms": 51.58359999768436,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E09",
+          "turn": 0,
+          "ms": 44.740199999068864,
+          "nlu_ms": 41.62020000512712,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E09",
+          "turn": 1,
+          "ms": 43.83640000014566,
+          "nlu_ms": 41.03779999422841,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E09",
+          "turn": 2,
+          "ms": 43.60129999986384,
+          "nlu_ms": 40.633800002979115,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E09",
+          "turn": 3,
+          "ms": 53.14939998788759,
+          "nlu_ms": 50.23909998999443,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E09",
+          "turn": 4,
+          "ms": 46.53310000139754,
+          "nlu_ms": 43.41959999874234,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E09",
+          "turn": 5,
+          "ms": 43.47629999392666,
+          "nlu_ms": 40.60589999426156,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E10",
+          "turn": 0,
+          "ms": 45.26070000429172,
+          "nlu_ms": 42.43359999964014,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E10",
+          "turn": 1,
+          "ms": 44.68920000363141,
+          "nlu_ms": 43.002699996577576,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E10",
+          "turn": 2,
+          "ms": 42.04720001143869,
+          "nlu_ms": 40.374500007601455,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E10",
+          "turn": 3,
+          "ms": 57.644199987407774,
+          "nlu_ms": 54.73170000186656,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E10",
+          "turn": 4,
+          "ms": 45.96960000344552,
+          "nlu_ms": 43.06900000665337,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E10",
+          "turn": 5,
+          "ms": 45.09479999251198,
+          "nlu_ms": 42.138899996643886,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E11",
+          "turn": 0,
+          "ms": 44.33210000570398,
+          "nlu_ms": 41.437699997914024,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E11",
+          "turn": 1,
+          "ms": 44.69999999855645,
+          "nlu_ms": 41.851000001770444,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E11",
+          "turn": 2,
+          "ms": 42.45059999811929,
+          "nlu_ms": 39.65279999829363,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E11",
+          "turn": 3,
+          "ms": 53.421399992657825,
+          "nlu_ms": 50.45709999103565,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E11",
+          "turn": 4,
+          "ms": 43.07200000039302,
+          "nlu_ms": 40.365000008023344,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E11",
+          "turn": 5,
+          "ms": 43.6729000066407,
+          "nlu_ms": 40.62830000475515,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E11",
+          "turn": 6,
+          "ms": 44.8337999987416,
+          "nlu_ms": 41.97250001016073,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E12",
+          "turn": 0,
+          "ms": 44.317199994111434,
+          "nlu_ms": 41.44339999766089,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E12",
+          "turn": 1,
+          "ms": 42.83229999418836,
+          "nlu_ms": 40.119699988281354,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E12",
+          "turn": 2,
+          "ms": 44.5183999981964,
+          "nlu_ms": 41.61030000250321,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E12",
+          "turn": 3,
+          "ms": 219.20069999760017,
+          "nlu_ms": 65.21319999592379,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E12",
+          "turn": 4,
+          "ms": 53.82449999160599,
+          "nlu_ms": 52.09489999106154,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E12",
+          "turn": 5,
+          "ms": 43.319899996276945,
+          "nlu_ms": 40.774699999019504,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E13",
+          "turn": 0,
+          "ms": 43.7413000036031,
+          "nlu_ms": 40.81120000046212,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E13",
+          "turn": 1,
+          "ms": 43.05910000402946,
+          "nlu_ms": 40.21170000487473,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E13",
+          "turn": 2,
+          "ms": 43.67280000587925,
+          "nlu_ms": 40.822800001478754,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E13",
+          "turn": 3,
+          "ms": 51.04530000244267,
+          "nlu_ms": 49.264200002653524,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E13",
+          "turn": 4,
+          "ms": 42.639699997380376,
+          "nlu_ms": 40.943300002254546,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E13",
+          "turn": 5,
+          "ms": 977.0414000086021,
+          "nlu_ms": 49.49670001224149,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E13",
+          "turn": 6,
+          "ms": 51.855199999408796,
+          "nlu_ms": 49.79520000051707,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E14",
+          "turn": 0,
+          "ms": 43.308900014380924,
+          "nlu_ms": 41.65510000893846,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E14",
+          "turn": 1,
+          "ms": 55.53870000585448,
+          "nlu_ms": 52.58970000431873,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E14",
+          "turn": 2,
+          "ms": 42.122599988942966,
+          "nlu_ms": 39.59509999549482,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E14",
+          "turn": 3,
+          "ms": 54.886800004169345,
+          "nlu_ms": 51.97790000238456,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E14",
+          "turn": 4,
+          "ms": 52.12789999495726,
+          "nlu_ms": 48.93920000176877,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E14",
+          "turn": 5,
+          "ms": 46.336999992490746,
+          "nlu_ms": 43.443699993076734,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E15",
+          "turn": 0,
+          "ms": 44.259900008910336,
+          "nlu_ms": 41.519799997331575,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E15",
+          "turn": 1,
+          "ms": 45.9368000010727,
+          "nlu_ms": 42.93560000951402,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E15",
+          "turn": 2,
+          "ms": 42.35629999311641,
+          "nlu_ms": 39.52879999997094,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E15",
+          "turn": 3,
+          "ms": 53.2662000041455,
+          "nlu_ms": 50.17670000961516,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E15",
+          "turn": 4,
+          "ms": 47.654900001361966,
+          "nlu_ms": 44.442899990826845,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E15",
+          "turn": 5,
+          "ms": 328.14710000820924,
+          "nlu_ms": 50.09350000182167,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E15",
+          "turn": 6,
+          "ms": 49.02980000770185,
+          "nlu_ms": 45.942199998535216,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E16",
+          "turn": 0,
+          "ms": 44.18969999824185,
+          "nlu_ms": 41.40669999469537,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E16",
+          "turn": 1,
+          "ms": 46.2509999924805,
+          "nlu_ms": 43.34499999822583,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E16",
+          "turn": 2,
+          "ms": 41.84489999897778,
+          "nlu_ms": 39.02569999627303,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E16",
+          "turn": 3,
+          "ms": 61.82020000414923,
+          "nlu_ms": 58.3424000069499,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E16",
+          "turn": 4,
+          "ms": 378.0916999967303,
+          "nlu_ms": 48.187799999141134,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E16",
+          "turn": 5,
+          "ms": 55.670400004601106,
+          "nlu_ms": 52.712599994265474,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E17",
+          "turn": 0,
+          "ms": 46.08590000134427,
+          "nlu_ms": 43.30330000084359,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E17",
+          "turn": 1,
+          "ms": 44.35189999639988,
+          "nlu_ms": 41.58089999691583,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E17",
+          "turn": 2,
+          "ms": 42.62009999365546,
+          "nlu_ms": 39.598999996087514,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E17",
+          "turn": 3,
+          "ms": 52.68670000077691,
+          "nlu_ms": 49.76770000939723,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E17",
+          "turn": 4,
+          "ms": 373.9127000008011,
+          "nlu_ms": 54.67359999602195,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E17",
+          "turn": 5,
+          "ms": 51.02240000269376,
+          "nlu_ms": 48.05589999887161,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E18",
+          "turn": 0,
+          "ms": 45.05619998963084,
+          "nlu_ms": 42.252999992342666,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E18",
+          "turn": 1,
+          "ms": 44.105200009653345,
+          "nlu_ms": 41.241200000513345,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E18",
+          "turn": 2,
+          "ms": 43.91439999744762,
+          "nlu_ms": 40.86940000706818,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E18",
+          "turn": 3,
+          "ms": 52.51949999365024,
+          "nlu_ms": 49.59249999956228,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E18",
+          "turn": 4,
+          "ms": 316.60720000218134,
+          "nlu_ms": 63.17599999601953,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E18",
+          "turn": 5,
+          "ms": 43.8099000020884,
+          "nlu_ms": 40.868700001738034,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E19",
+          "turn": 0,
+          "ms": 45.753600003081374,
+          "nlu_ms": 42.8713000001153,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E19",
+          "turn": 1,
+          "ms": 43.70850000123028,
+          "nlu_ms": 40.93050000665244,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E19",
+          "turn": 2,
+          "ms": 43.85370000090916,
+          "nlu_ms": 40.97610000462737,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E19",
+          "turn": 3,
+          "ms": 145.04449999367353,
+          "nlu_ms": 64.9109999940265,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E19",
+          "turn": 4,
+          "ms": 333.1746999901952,
+          "nlu_ms": 42.38839999015909,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E19",
+          "turn": 5,
+          "ms": 58.02430000039749,
+          "nlu_ms": 55.14409999886993,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E19",
+          "turn": 6,
+          "ms": 42.33850000309758,
+          "nlu_ms": 39.349099999526516,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E20",
+          "turn": 0,
+          "ms": 45.866700005717576,
+          "nlu_ms": 43.07400000107009,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E20",
+          "turn": 1,
+          "ms": 44.04459999932442,
+          "nlu_ms": 41.16180000710301,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E20",
+          "turn": 2,
+          "ms": 42.79110000061337,
+          "nlu_ms": 39.97670000535436,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E20",
+          "turn": 3,
+          "ms": 167.5993999961065,
+          "nlu_ms": 58.966500000678934,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E20",
+          "turn": 4,
+          "ms": 355.1065999927232,
+          "nlu_ms": 53.060899997944944,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E20",
+          "turn": 5,
+          "ms": 45.21290000411682,
+          "nlu_ms": 42.35550000157673,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E20",
+          "turn": 6,
+          "ms": 45.50799999560695,
+          "nlu_ms": 42.57499999948777,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E21",
+          "turn": 0,
+          "ms": 45.046800005366094,
+          "nlu_ms": 42.10770000645425,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E21",
+          "turn": 1,
+          "ms": 45.3092999960063,
+          "nlu_ms": 42.37499998998828,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E21",
+          "turn": 2,
+          "ms": 42.22269999445416,
+          "nlu_ms": 39.41610000038054,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E21",
+          "turn": 3,
+          "ms": 242.5463999970816,
+          "nlu_ms": 47.023000006447546,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E22",
+          "turn": 0,
+          "ms": 53.79209999227896,
+          "nlu_ms": 50.875899993116036,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E22",
+          "turn": 1,
+          "ms": 44.67490001115948,
+          "nlu_ms": 41.843500002869405,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E22",
+          "turn": 2,
+          "ms": 263.86639999691397,
+          "nlu_ms": 42.3064000060549,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E23",
+          "turn": 0,
+          "ms": 45.49390000465792,
+          "nlu_ms": 42.56260000693146,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E23",
+          "turn": 1,
+          "ms": 46.41070000070613,
+          "nlu_ms": 43.4324999951059,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E23",
+          "turn": 2,
+          "ms": 42.661400002543814,
+          "nlu_ms": 39.970900004846044,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E23",
+          "turn": 3,
+          "ms": 62.997699991683476,
+          "nlu_ms": 45.557899997220375,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E24",
+          "turn": 0,
+          "ms": 45.770500000799075,
+          "nlu_ms": 42.85840000375174,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E24",
+          "turn": 1,
+          "ms": 57.52760000177659,
+          "nlu_ms": 54.550300003029406,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E24",
+          "turn": 2,
+          "ms": 45.93670000031125,
+          "nlu_ms": 42.750300010084175,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E24",
+          "turn": 3,
+          "ms": 158.0664000066463,
+          "nlu_ms": 48.53420000290498,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E24",
+          "turn": 4,
+          "ms": 387.13730000017677,
+          "nlu_ms": 51.26599999493919,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E25",
+          "turn": 0,
+          "ms": 44.79909999645315,
+          "nlu_ms": 41.89120000228286,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E25",
+          "turn": 1,
+          "ms": 44.156999996630475,
+          "nlu_ms": 41.37819999596104,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E25",
+          "turn": 2,
+          "ms": 45.518700004322454,
+          "nlu_ms": 42.738999996799976,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E25",
+          "turn": 3,
+          "ms": 51.618500001495704,
+          "nlu_ms": 48.66050000418909,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E25",
+          "turn": 4,
+          "ms": 53.82489999465179,
+          "nlu_ms": 49.48549999971874,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E26",
+          "turn": 0,
+          "ms": 44.45729999861214,
+          "nlu_ms": 40.99860000133049,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E26",
+          "turn": 1,
+          "ms": 44.25079999782611,
+          "nlu_ms": 41.539099998772144,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E26",
+          "turn": 2,
+          "ms": 42.021299988846295,
+          "nlu_ms": 39.27119998843409,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E26",
+          "turn": 3,
+          "ms": 59.202800010098144,
+          "nlu_ms": 56.321700001717545,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E26",
+          "turn": 4,
+          "ms": 374.3971999938367,
+          "nlu_ms": 63.72109999938402,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E27",
+          "turn": 0,
+          "ms": 43.953999993391335,
+          "nlu_ms": 41.137399995932356,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E27",
+          "turn": 1,
+          "ms": 43.824300009873696,
+          "nlu_ms": 40.86930000630673,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E27",
+          "turn": 2,
+          "ms": 43.21570000320207,
+          "nlu_ms": 40.502700008801185,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E27",
+          "turn": 3,
+          "ms": 54.56340000091586,
+          "nlu_ms": 51.61519999091979,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E27",
+          "turn": 4,
+          "ms": 391.816999996081,
+          "nlu_ms": 50.34279999381397,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E28",
+          "turn": 0,
+          "ms": 42.80549999384675,
+          "nlu_ms": 41.21129999111872,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E28",
+          "turn": 1,
+          "ms": 45.52729999704752,
+          "nlu_ms": 42.64549999788869,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E28",
+          "turn": 2,
+          "ms": 43.49019999790471,
+          "nlu_ms": 40.64969999308232,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E28",
+          "turn": 3,
+          "ms": 52.80530000163708,
+          "nlu_ms": 49.931400004425086,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E28",
+          "turn": 4,
+          "ms": 341.7289999924833,
+          "nlu_ms": 52.80859999766108,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E29",
+          "turn": 0,
+          "ms": 45.304399987799115,
+          "nlu_ms": 42.47489999397658,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E29",
+          "turn": 1,
+          "ms": 44.92699999536853,
+          "nlu_ms": 41.95849999086931,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E29",
+          "turn": 2,
+          "ms": 44.86990001169033,
+          "nlu_ms": 42.04080000636168,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E29",
+          "turn": 3,
+          "ms": 59.53579999913927,
+          "nlu_ms": 56.66199998813681,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E29",
+          "turn": 4,
+          "ms": 43.50210000120569,
+          "nlu_ms": 40.618900005938485,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E29",
+          "turn": 5,
+          "ms": 158.65289999055676,
+          "nlu_ms": 41.5015000035055,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E30",
+          "turn": 0,
+          "ms": 48.67850001028273,
+          "nlu_ms": 45.80130000249483,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E30",
+          "turn": 1,
+          "ms": 44.78939999535214,
+          "nlu_ms": 42.04570000001695,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E30",
+          "turn": 2,
+          "ms": 43.145999996340834,
+          "nlu_ms": 40.11739999987185,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E30",
+          "turn": 3,
+          "ms": 55.51920000289101,
+          "nlu_ms": 52.36770000192337,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E30",
+          "turn": 4,
+          "ms": 45.73500000697095,
+          "nlu_ms": 42.96900000190362,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E30",
+          "turn": 5,
+          "ms": 326.94420000188984,
+          "nlu_ms": 42.47610000311397,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E31",
+          "turn": 0,
+          "ms": 44.0054000064265,
+          "nlu_ms": 41.226200002711266,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E31",
+          "turn": 1,
+          "ms": 44.3373000016436,
+          "nlu_ms": 41.53750000114087,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E31",
+          "turn": 2,
+          "ms": 45.408199992380105,
+          "nlu_ms": 42.518200003542006,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E31",
+          "turn": 3,
+          "ms": 52.81259999901522,
+          "nlu_ms": 49.88690000027418,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E31",
+          "turn": 4,
+          "ms": 44.61569999693893,
+          "nlu_ms": 41.681100003188476,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E31",
+          "turn": 5,
+          "ms": 48.18589999922551,
+          "nlu_ms": 43.740499997511506,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E32",
+          "turn": 0,
+          "ms": 45.12830000021495,
+          "nlu_ms": 42.284299997845665,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E32",
+          "turn": 1,
+          "ms": 43.83330000564456,
+          "nlu_ms": 40.91210001206491,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E32",
+          "turn": 2,
+          "ms": 44.360699990647845,
+          "nlu_ms": 41.41199999139644,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E32",
+          "turn": 3,
+          "ms": 64.18659999326337,
+          "nlu_ms": 59.16910000087228,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E32",
+          "turn": 4,
+          "ms": 48.129300004802644,
+          "nlu_ms": 43.75419999996666,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E33",
+          "turn": 0,
+          "ms": 43.24840000481345,
+          "nlu_ms": 40.41570000117645,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E33",
+          "turn": 1,
+          "ms": 45.09200000029523,
+          "nlu_ms": 42.2268999973312,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E33",
+          "turn": 2,
+          "ms": 44.614099999307655,
+          "nlu_ms": 41.83980000379961,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E33",
+          "turn": 3,
+          "ms": 72.901899999124,
+          "nlu_ms": 67.97059999371413,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E34",
+          "turn": 0,
+          "ms": 45.303000006242655,
+          "nlu_ms": 42.45480000099633,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E34",
+          "turn": 1,
+          "ms": 43.76030000275932,
+          "nlu_ms": 40.870600001653656,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E34",
+          "turn": 2,
+          "ms": 43.099000002257526,
+          "nlu_ms": 40.24250000657048,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E34",
+          "turn": 3,
+          "ms": 66.05170000693761,
+          "nlu_ms": 61.6918000014266,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E34",
+          "turn": 4,
+          "ms": 46.634400001494214,
+          "nlu_ms": 43.62970001238864,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E35",
+          "turn": 0,
+          "ms": 45.46759999357164,
+          "nlu_ms": 42.71100000187289,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E35",
+          "turn": 1,
+          "ms": 44.23329999553971,
+          "nlu_ms": 40.99069999938365,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E35",
+          "turn": 2,
+          "ms": 44.84670000965707,
+          "nlu_ms": 41.91420000279322,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E35",
+          "turn": 3,
+          "ms": 53.772799990838394,
+          "nlu_ms": 50.54599999857601,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E35",
+          "turn": 4,
+          "ms": 46.18260001007002,
+          "nlu_ms": 42.61220000626054,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E36",
+          "turn": 0,
+          "ms": 44.24499999731779,
+          "nlu_ms": 41.23709999839775,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E36",
+          "turn": 1,
+          "ms": 44.92499999469146,
+          "nlu_ms": 41.97950000525452,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E36",
+          "turn": 2,
+          "ms": 42.99689999606926,
+          "nlu_ms": 40.26659998635296,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E36",
+          "turn": 3,
+          "ms": 51.680700009455904,
+          "nlu_ms": 48.712200004956685,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E36",
+          "turn": 4,
+          "ms": 308.5657000046922,
+          "nlu_ms": 49.54140000336338,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E37",
+          "turn": 0,
+          "ms": 46.53550000512041,
+          "nlu_ms": 44.591700003365986,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E37",
+          "turn": 1,
+          "ms": 58.55400000291411,
+          "nlu_ms": 55.615200006286614,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E37",
+          "turn": 2,
+          "ms": 43.46909999730997,
+          "nlu_ms": 40.61389999696985,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E37",
+          "turn": 3,
+          "ms": 366.18409999937285,
+          "nlu_ms": 51.60500000056345,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E38",
+          "turn": 0,
+          "ms": 44.8189999879105,
+          "nlu_ms": 41.92599999078084,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E38",
+          "turn": 1,
+          "ms": 45.114000007743016,
+          "nlu_ms": 42.18840000976343,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E38",
+          "turn": 2,
+          "ms": 45.1562000089325,
+          "nlu_ms": 42.33179999573622,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E38",
+          "turn": 3,
+          "ms": 113.19899999944028,
+          "nlu_ms": 48.94399999466259,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E38",
+          "turn": 4,
+          "ms": 44.5837000006577,
+          "nlu_ms": 41.7617000057362,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E38",
+          "turn": 5,
+          "ms": 173.94229999626987,
+          "nlu_ms": 52.359099994646385,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E38",
+          "turn": 6,
+          "ms": 412.9154000111157,
+          "nlu_ms": 50.386200004140846,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E39",
+          "turn": 0,
+          "ms": 44.85000000568107,
+          "nlu_ms": 42.05970000475645,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E39",
+          "turn": 1,
+          "ms": 47.45620000176132,
+          "nlu_ms": 44.59540000243578,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E39",
+          "turn": 2,
+          "ms": 44.8158999934094,
+          "nlu_ms": 42.13000000163447,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E39",
+          "turn": 3,
+          "ms": 62.474200007272884,
+          "nlu_ms": 59.466500009875745,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E40",
+          "turn": 0,
+          "ms": 43.79670000344049,
+          "nlu_ms": 40.97810000530444,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E40",
+          "turn": 1,
+          "ms": 43.779200001154095,
+          "nlu_ms": 40.73629999766126,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E40",
+          "turn": 2,
+          "ms": 42.42490000615362,
+          "nlu_ms": 40.16150000097696,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E40",
+          "turn": 3,
+          "ms": 52.61199999949895,
+          "nlu_ms": 49.58700000133831,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E40",
+          "turn": 4,
+          "ms": 43.248800007859245,
+          "nlu_ms": 40.471500004059635,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E40",
+          "turn": 5,
+          "ms": 44.70480000600219,
+          "nlu_ms": 41.35120000864845,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E40",
+          "turn": 6,
+          "ms": 44.88860000856221,
+          "nlu_ms": 41.99250000237953,
+          "kind": "standard"
+        }
+      ]
+    },
+    "gpu_generator": {
+      "config": "gpu_generator",
+      "profile": "gpu",
+      "device": "cuda",
+      "n_dialogues": 40,
+      "n_turns": 228,
+      "load_seconds": 7.3,
+      "warm_up_ms": 1221.5,
+      "preloaded": {
+        "generator": true,
+        "summarizer": true
+      },
+      "all": {
+        "n": 228,
+        "mean": 75.7,
+        "p50": 46.1,
+        "p95": 336.4,
+        "max": 473.9
+      },
+      "nlu": {
+        "n": 228,
+        "mean": 45.5,
+        "p50": 42.6,
+        "p95": 57.7,
+        "max": 79.1
+      },
+      "by_kind": {
+        "standard": {
+          "n": 210,
+          "mean": 53.1,
+          "p50": 45.5,
+          "p95": 95.2,
+          "max": 176.7
+        },
+        "summary": {
+          "n": 18,
+          "mean": 338.9,
+          "p50": 351.6,
+          "p95": 435.8,
+          "max": 473.9
+        }
+      },
+      "target_mean_ms": 900.0,
+      "meets_target": true,
+      "devices": {
+        "intent": "cuda",
+        "slot_tagger": "cuda",
+        "sentiment": "cuda",
+        "kb_qa": "cuda",
+        "response": "cuda"
+      },
+      "vram_resident_gb": 4.264,
+      "vram_peak_gb": 4.309,
+      "vram_target_gb": 5.0,
+      "vram_meets_target": true,
+      "generator_probe": {
+        "requests": 40,
+        "generator_turns": 34,
+        "all": {
+          "n": 34,
+          "mean": 2482.5,
+          "p50": 2611.9,
+          "p95": 3713.8,
+          "max": 3854.1
+        },
+        "nlu": {
+          "n": 34,
+          "mean": 53.6,
+          "p50": 51.7,
+          "p95": 66.7,
+          "max": 80.5
+        },
+        "by_kind": {
+          "generator": {
+            "n": 34,
+            "mean": 2482.5,
+            "p50": 2611.9,
+            "p95": 3713.8,
+            "max": 3854.1
+          }
+        },
+        "target_mean_ms": 900.0,
+        "meets_target": false
+      },
+      "generator_stats": {
+        "checked": 34,
+        "used": 24,
+        "rejected": 10,
+        "rejection_rate": 0.2941,
+        "reasons": {
+          "malformed_placeholder": 8,
+          "fill_error": 6,
+          "unknown_placeholder": 2
+        }
+      },
+      "turns": [
+        {
+          "dialogue_id": "E01",
+          "turn": 0,
+          "ms": 60.764099995139986,
+          "nlu_ms": 57.829199999105185,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E01",
+          "turn": 1,
+          "ms": 46.94569999992382,
+          "nlu_ms": 44.083700006012805,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E01",
+          "turn": 2,
+          "ms": 47.11980000138283,
+          "nlu_ms": 44.373200013069436,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E01",
+          "turn": 3,
+          "ms": 45.50860000017565,
+          "nlu_ms": 42.686299988417886,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E01",
+          "turn": 4,
+          "ms": 53.40699999942444,
+          "nlu_ms": 50.28970001148991,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E01",
+          "turn": 5,
+          "ms": 46.29159999603871,
+          "nlu_ms": 43.619899995974265,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E01",
+          "turn": 6,
+          "ms": 57.05030000535771,
+          "nlu_ms": 54.09259999578353,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E02",
+          "turn": 0,
+          "ms": 46.09690001234412,
+          "nlu_ms": 43.263600004138425,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E02",
+          "turn": 1,
+          "ms": 46.21230000338983,
+          "nlu_ms": 43.418600005679764,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E02",
+          "turn": 2,
+          "ms": 47.035900002811104,
+          "nlu_ms": 44.055499995010905,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E02",
+          "turn": 3,
+          "ms": 65.13930000073742,
+          "nlu_ms": 60.81280000216793,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E02",
+          "turn": 4,
+          "ms": 44.86979999637697,
+          "nlu_ms": 41.90270000253804,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E02",
+          "turn": 5,
+          "ms": 60.415200001443736,
+          "nlu_ms": 57.49330000253394,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E03",
+          "turn": 0,
+          "ms": 53.556799990474246,
+          "nlu_ms": 50.69849999563303,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E03",
+          "turn": 1,
+          "ms": 46.47050000494346,
+          "nlu_ms": 43.60540000197943,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E03",
+          "turn": 2,
+          "ms": 46.320099994773045,
+          "nlu_ms": 43.52229999494739,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E03",
+          "turn": 3,
+          "ms": 176.6831999993883,
+          "nlu_ms": 54.10759999358561,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E03",
+          "turn": 4,
+          "ms": 50.476899996283464,
+          "nlu_ms": 47.665599995525554,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E04",
+          "turn": 0,
+          "ms": 56.79899999813642,
+          "nlu_ms": 53.92809999466408,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E04",
+          "turn": 1,
+          "ms": 55.54590000247117,
+          "nlu_ms": 52.67830000957474,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E04",
+          "turn": 2,
+          "ms": 42.79649999807589,
+          "nlu_ms": 40.03750000265427,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E04",
+          "turn": 3,
+          "ms": 51.35800001153257,
+          "nlu_ms": 48.32210000313353,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E04",
+          "turn": 4,
+          "ms": 113.20309998700395,
+          "nlu_ms": 48.78810000082012,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E04",
+          "turn": 5,
+          "ms": 43.358299997635186,
+          "nlu_ms": 40.519099988159724,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E04",
+          "turn": 6,
+          "ms": 55.08350000309292,
+          "nlu_ms": 52.22680000588298,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E04",
+          "turn": 7,
+          "ms": 46.48330000054557,
+          "nlu_ms": 43.06189999624621,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E04",
+          "turn": 8,
+          "ms": 49.12440000043716,
+          "nlu_ms": 46.383299995795824,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E05",
+          "turn": 0,
+          "ms": 43.658999988110736,
+          "nlu_ms": 40.82519999064971,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E05",
+          "turn": 1,
+          "ms": 42.89509999216534,
+          "nlu_ms": 40.15570000046864,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E05",
+          "turn": 2,
+          "ms": 43.39510000136215,
+          "nlu_ms": 40.24279999430291,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E05",
+          "turn": 3,
+          "ms": 114.40640001092106,
+          "nlu_ms": 49.636600000667386,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E05",
+          "turn": 4,
+          "ms": 43.357099988497794,
+          "nlu_ms": 40.14479999023024,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E05",
+          "turn": 5,
+          "ms": 43.600799996056594,
+          "nlu_ms": 40.64659999858122,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E06",
+          "turn": 0,
+          "ms": 52.48369999753777,
+          "nlu_ms": 49.493600003188476,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E06",
+          "turn": 1,
+          "ms": 44.07760000322014,
+          "nlu_ms": 41.20829999737907,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E06",
+          "turn": 2,
+          "ms": 44.43880000326317,
+          "nlu_ms": 41.54979999293573,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E06",
+          "turn": 3,
+          "ms": 170.16270000021905,
+          "nlu_ms": 48.9508000027854,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E06",
+          "turn": 4,
+          "ms": 51.551099997595884,
+          "nlu_ms": 48.55659999884665,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E06",
+          "turn": 5,
+          "ms": 43.244400003459305,
+          "nlu_ms": 40.1962000032654,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E07",
+          "turn": 0,
+          "ms": 44.2375999991782,
+          "nlu_ms": 41.30490000534337,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E07",
+          "turn": 1,
+          "ms": 43.779999992693774,
+          "nlu_ms": 41.08589999668766,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E07",
+          "turn": 2,
+          "ms": 43.511199997738004,
+          "nlu_ms": 40.30899998906534,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E07",
+          "turn": 3,
+          "ms": 55.322300002444535,
+          "nlu_ms": 52.065100011532195,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E07",
+          "turn": 4,
+          "ms": 46.03349999524653,
+          "nlu_ms": 42.89240000071004,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E07",
+          "turn": 5,
+          "ms": 44.5832999976119,
+          "nlu_ms": 41.66020000411663,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E07",
+          "turn": 6,
+          "ms": 43.79009999684058,
+          "nlu_ms": 41.00309999193996,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E08",
+          "turn": 0,
+          "ms": 44.35739999462385,
+          "nlu_ms": 41.396000000531785,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E08",
+          "turn": 1,
+          "ms": 44.14700000779703,
+          "nlu_ms": 41.31339999730699,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E08",
+          "turn": 2,
+          "ms": 44.672399992123246,
+          "nlu_ms": 41.5727999934461,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E08",
+          "turn": 3,
+          "ms": 57.45619999652263,
+          "nlu_ms": 54.50779999955557,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E08",
+          "turn": 4,
+          "ms": 54.96639999910258,
+          "nlu_ms": 51.899699989007786,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E09",
+          "turn": 0,
+          "ms": 44.15980000339914,
+          "nlu_ms": 41.2209000060102,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E09",
+          "turn": 1,
+          "ms": 45.360800009802915,
+          "nlu_ms": 42.29070000292268,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E09",
+          "turn": 2,
+          "ms": 43.549399997573346,
+          "nlu_ms": 40.51380000601057,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E09",
+          "turn": 3,
+          "ms": 51.112600005581044,
+          "nlu_ms": 48.11040000640787,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E09",
+          "turn": 4,
+          "ms": 44.91159999452066,
+          "nlu_ms": 41.95780000009108,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E09",
+          "turn": 5,
+          "ms": 42.32459999911953,
+          "nlu_ms": 39.33429998869542,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E10",
+          "turn": 0,
+          "ms": 43.375399996875785,
+          "nlu_ms": 40.4290000005858,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E10",
+          "turn": 1,
+          "ms": 43.09729998931289,
+          "nlu_ms": 40.10220000054687,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E10",
+          "turn": 2,
+          "ms": 42.949499998940155,
+          "nlu_ms": 39.976100000785664,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E10",
+          "turn": 3,
+          "ms": 54.30829999386333,
+          "nlu_ms": 51.40829998708796,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E10",
+          "turn": 4,
+          "ms": 44.30189999402501,
+          "nlu_ms": 41.36429999198299,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E10",
+          "turn": 5,
+          "ms": 44.555600004969165,
+          "nlu_ms": 41.564900006051175,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E11",
+          "turn": 0,
+          "ms": 44.63720000057947,
+          "nlu_ms": 41.5293000114616,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E11",
+          "turn": 1,
+          "ms": 44.92420000315178,
+          "nlu_ms": 41.92819999298081,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E11",
+          "turn": 2,
+          "ms": 46.82869999669492,
+          "nlu_ms": 43.80249998939689,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E11",
+          "turn": 3,
+          "ms": 53.2390000007581,
+          "nlu_ms": 50.13679999683518,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E11",
+          "turn": 4,
+          "ms": 44.11549998621922,
+          "nlu_ms": 41.095900000073016,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E11",
+          "turn": 5,
+          "ms": 43.84610000124667,
+          "nlu_ms": 40.82740000740159,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E11",
+          "turn": 6,
+          "ms": 46.418700003414415,
+          "nlu_ms": 43.40260000026319,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E12",
+          "turn": 0,
+          "ms": 45.511799995438196,
+          "nlu_ms": 42.10529998817947,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E12",
+          "turn": 1,
+          "ms": 44.158300006529316,
+          "nlu_ms": 41.344900004332885,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E12",
+          "turn": 2,
+          "ms": 44.51350000454113,
+          "nlu_ms": 41.722699999809265,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E12",
+          "turn": 3,
+          "ms": 175.21169999963604,
+          "nlu_ms": 64.50699998822529,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E12",
+          "turn": 4,
+          "ms": 53.38339999434538,
+          "nlu_ms": 50.42709999543149,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E12",
+          "turn": 5,
+          "ms": 44.62160001276061,
+          "nlu_ms": 41.753800003789365,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E13",
+          "turn": 0,
+          "ms": 44.16340000170749,
+          "nlu_ms": 41.238100006012246,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E13",
+          "turn": 1,
+          "ms": 44.4841999997152,
+          "nlu_ms": 41.611799999373034,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E13",
+          "turn": 2,
+          "ms": 43.33770000084769,
+          "nlu_ms": 40.40149999491405,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E13",
+          "turn": 3,
+          "ms": 51.75440000311937,
+          "nlu_ms": 48.83260000497103,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E13",
+          "turn": 4,
+          "ms": 44.362200002069585,
+          "nlu_ms": 41.31770000094548,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E13",
+          "turn": 5,
+          "ms": 387.3225999996066,
+          "nlu_ms": 51.90619999484625,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E13",
+          "turn": 6,
+          "ms": 54.98859999352135,
+          "nlu_ms": 52.08259999926668,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E14",
+          "turn": 0,
+          "ms": 49.46639999980107,
+          "nlu_ms": 43.1854999915231,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E14",
+          "turn": 1,
+          "ms": 60.14329999743495,
+          "nlu_ms": 55.25429999397602,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E14",
+          "turn": 2,
+          "ms": 43.79519999201875,
+          "nlu_ms": 40.92060000402853,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E14",
+          "turn": 3,
+          "ms": 55.850699995062314,
+          "nlu_ms": 48.732199997175485,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E14",
+          "turn": 4,
+          "ms": 57.493000000249594,
+          "nlu_ms": 51.92260000330862,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E14",
+          "turn": 5,
+          "ms": 51.40689999097958,
+          "nlu_ms": 44.25890000129584,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E15",
+          "turn": 0,
+          "ms": 46.03460000362247,
+          "nlu_ms": 42.45789999549743,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E15",
+          "turn": 1,
+          "ms": 51.013699994655326,
+          "nlu_ms": 42.569500001263805,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E15",
+          "turn": 2,
+          "ms": 47.70880000432953,
+          "nlu_ms": 41.95709999476094,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E15",
+          "turn": 3,
+          "ms": 56.30179999570828,
+          "nlu_ms": 50.7999999972526,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E15",
+          "turn": 4,
+          "ms": 45.30870000598952,
+          "nlu_ms": 40.97689999616705,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E15",
+          "turn": 5,
+          "ms": 342.2081999888178,
+          "nlu_ms": 49.178199988091365,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E15",
+          "turn": 6,
+          "ms": 52.653899998404086,
+          "nlu_ms": 44.849799989606254,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E16",
+          "turn": 0,
+          "ms": 46.20630000135861,
+          "nlu_ms": 41.45770000468474,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E16",
+          "turn": 1,
+          "ms": 45.67920000408776,
+          "nlu_ms": 41.85910000524018,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E16",
+          "turn": 2,
+          "ms": 45.31909999786876,
+          "nlu_ms": 40.40040000109002,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E16",
+          "turn": 3,
+          "ms": 60.887400002684444,
+          "nlu_ms": 56.44739999843296,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E16",
+          "turn": 4,
+          "ms": 473.8895000045886,
+          "nlu_ms": 48.43369999434799,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E16",
+          "turn": 5,
+          "ms": 57.73169999883976,
+          "nlu_ms": 54.64719999872614,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E17",
+          "turn": 0,
+          "ms": 46.34079999232199,
+          "nlu_ms": 43.36769999645185,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E17",
+          "turn": 1,
+          "ms": 48.16650001157541,
+          "nlu_ms": 45.29069999989588,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E17",
+          "turn": 2,
+          "ms": 45.16850000072736,
+          "nlu_ms": 42.117099990719,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E17",
+          "turn": 3,
+          "ms": 51.80319999635685,
+          "nlu_ms": 49.006399989593774,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E17",
+          "turn": 4,
+          "ms": 377.44839998777024,
+          "nlu_ms": 53.61969998921268,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E17",
+          "turn": 5,
+          "ms": 55.06690000765957,
+          "nlu_ms": 52.085100003750995,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E18",
+          "turn": 0,
+          "ms": 45.73649998928886,
+          "nlu_ms": 42.874699996900745,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E18",
+          "turn": 1,
+          "ms": 43.58709999360144,
+          "nlu_ms": 40.55029999290127,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E18",
+          "turn": 2,
+          "ms": 43.17010000522714,
+          "nlu_ms": 40.27399999904446,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E18",
+          "turn": 3,
+          "ms": 51.187999997637235,
+          "nlu_ms": 48.16669999854639,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E18",
+          "turn": 4,
+          "ms": 333.8771999988239,
+          "nlu_ms": 63.4099999879254,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E18",
+          "turn": 5,
+          "ms": 43.81999999168329,
+          "nlu_ms": 40.874499987694435,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E19",
+          "turn": 0,
+          "ms": 45.02569999021944,
+          "nlu_ms": 41.97709998697974,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E19",
+          "turn": 1,
+          "ms": 50.54810000001453,
+          "nlu_ms": 47.46650000743102,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E19",
+          "turn": 2,
+          "ms": 65.12839999049902,
+          "nlu_ms": 61.405999993439764,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E19",
+          "turn": 3,
+          "ms": 155.64150000864174,
+          "nlu_ms": 79.14200000232086,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E19",
+          "turn": 4,
+          "ms": 337.8219000005629,
+          "nlu_ms": 40.72699999960605,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E19",
+          "turn": 5,
+          "ms": 56.97170000348706,
+          "nlu_ms": 53.820000000996515,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E19",
+          "turn": 6,
+          "ms": 44.07280001032632,
+          "nlu_ms": 41.14690001006238,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E20",
+          "turn": 0,
+          "ms": 43.760000000474975,
+          "nlu_ms": 40.994499999214895,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E20",
+          "turn": 1,
+          "ms": 44.144300001789816,
+          "nlu_ms": 41.18299999390729,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E20",
+          "turn": 2,
+          "ms": 43.70399999606889,
+          "nlu_ms": 40.99419999693055,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E20",
+          "turn": 3,
+          "ms": 160.27330000360962,
+          "nlu_ms": 59.62460000591818,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E20",
+          "turn": 4,
+          "ms": 371.2839000072563,
+          "nlu_ms": 53.478600006201304,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E20",
+          "turn": 5,
+          "ms": 48.204799997620285,
+          "nlu_ms": 45.07089999970049,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E20",
+          "turn": 6,
+          "ms": 42.81569999875501,
+          "nlu_ms": 39.71500000625383,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E21",
+          "turn": 0,
+          "ms": 43.71270000410732,
+          "nlu_ms": 40.97109999565873,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E21",
+          "turn": 1,
+          "ms": 43.64250000799075,
+          "nlu_ms": 40.75929999817163,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E21",
+          "turn": 2,
+          "ms": 42.95230000570882,
+          "nlu_ms": 40.2788000064902,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E21",
+          "turn": 3,
+          "ms": 236.79000000993256,
+          "nlu_ms": 48.09540000860579,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E22",
+          "turn": 0,
+          "ms": 51.87399999704212,
+          "nlu_ms": 48.9845999982208,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E22",
+          "turn": 1,
+          "ms": 44.268199999351054,
+          "nlu_ms": 41.446300005191006,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E22",
+          "turn": 2,
+          "ms": 273.8202999898931,
+          "nlu_ms": 44.832699990365654,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E23",
+          "turn": 0,
+          "ms": 43.767699986347,
+          "nlu_ms": 41.047899998375215,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E23",
+          "turn": 1,
+          "ms": 43.22469999897294,
+          "nlu_ms": 40.4522999888286,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E23",
+          "turn": 2,
+          "ms": 43.694200008758344,
+          "nlu_ms": 40.91280000284314,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E23",
+          "turn": 3,
+          "ms": 56.79710001277272,
+          "nlu_ms": 40.42750000371598,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E24",
+          "turn": 0,
+          "ms": 48.214499998721294,
+          "nlu_ms": 45.41750000498723,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E24",
+          "turn": 1,
+          "ms": 57.55710000812542,
+          "nlu_ms": 54.64580000261776,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E24",
+          "turn": 2,
+          "ms": 43.09939999075141,
+          "nlu_ms": 40.33839999465272,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E24",
+          "turn": 3,
+          "ms": 154.5168000011472,
+          "nlu_ms": 48.47870000230614,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E24",
+          "turn": 4,
+          "ms": 382.3906000034185,
+          "nlu_ms": 48.37780000525527,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E25",
+          "turn": 0,
+          "ms": 44.85000000568107,
+          "nlu_ms": 42.06930000509601,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E25",
+          "turn": 1,
+          "ms": 44.6654999977909,
+          "nlu_ms": 41.76100000040606,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E25",
+          "turn": 2,
+          "ms": 43.4436000068672,
+          "nlu_ms": 40.502500007278286,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E25",
+          "turn": 3,
+          "ms": 50.39960000431165,
+          "nlu_ms": 47.543100008624606,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E25",
+          "turn": 4,
+          "ms": 52.19570000190288,
+          "nlu_ms": 49.37330000393558,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E26",
+          "turn": 0,
+          "ms": 44.50639999413397,
+          "nlu_ms": 41.45839999546297,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E26",
+          "turn": 1,
+          "ms": 46.0696999944048,
+          "nlu_ms": 43.085899989819154,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E26",
+          "turn": 2,
+          "ms": 43.13920000276994,
+          "nlu_ms": 41.40659999393392,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E26",
+          "turn": 3,
+          "ms": 58.893800000078045,
+          "nlu_ms": 56.03759999212343,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E26",
+          "turn": 4,
+          "ms": 355.33120000036433,
+          "nlu_ms": 60.088800004450604,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E27",
+          "turn": 0,
+          "ms": 46.19250001269393,
+          "nlu_ms": 43.157000007340685,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E27",
+          "turn": 1,
+          "ms": 43.74710000411142,
+          "nlu_ms": 40.992299997014925,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E27",
+          "turn": 2,
+          "ms": 44.22820000036154,
+          "nlu_ms": 41.41590000654105,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E27",
+          "turn": 3,
+          "ms": 52.91500000748783,
+          "nlu_ms": 49.90460000408348,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E27",
+          "turn": 4,
+          "ms": 388.2523000065703,
+          "nlu_ms": 48.85649999778252,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E28",
+          "turn": 0,
+          "ms": 45.406600009300746,
+          "nlu_ms": 42.56810000515543,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E28",
+          "turn": 1,
+          "ms": 43.13650001131464,
+          "nlu_ms": 40.415600000415,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E28",
+          "turn": 2,
+          "ms": 44.737699994584545,
+          "nlu_ms": 41.684199997689575,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E28",
+          "turn": 3,
+          "ms": 51.83060000126716,
+          "nlu_ms": 48.717400000896305,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E28",
+          "turn": 4,
+          "ms": 347.8964999958407,
+          "nlu_ms": 52.18539999623317,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E29",
+          "turn": 0,
+          "ms": 46.60999999032356,
+          "nlu_ms": 43.779799991170876,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E29",
+          "turn": 1,
+          "ms": 43.326500002876855,
+          "nlu_ms": 40.5254000070272,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E29",
+          "turn": 2,
+          "ms": 44.58319999685045,
+          "nlu_ms": 41.65780000039376,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E29",
+          "turn": 3,
+          "ms": 51.61450000014156,
+          "nlu_ms": 48.710899995057844,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E29",
+          "turn": 4,
+          "ms": 44.02100000879727,
+          "nlu_ms": 41.204900000593625,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E29",
+          "turn": 5,
+          "ms": 147.17900000687223,
+          "nlu_ms": 41.901799995684996,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E30",
+          "turn": 0,
+          "ms": 44.578499990166165,
+          "nlu_ms": 41.78839999076445,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E30",
+          "turn": 1,
+          "ms": 43.62409999885131,
+          "nlu_ms": 40.56319998926483,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E30",
+          "turn": 2,
+          "ms": 43.69839999708347,
+          "nlu_ms": 40.93549998651724,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E30",
+          "turn": 3,
+          "ms": 51.853099997970276,
+          "nlu_ms": 49.217799998587,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E30",
+          "turn": 4,
+          "ms": 42.87780000595376,
+          "nlu_ms": 39.917200003401376,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E30",
+          "turn": 5,
+          "ms": 333.7844999914523,
+          "nlu_ms": 42.485099998884834,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E31",
+          "turn": 0,
+          "ms": 47.70680000365246,
+          "nlu_ms": 44.811800005845726,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E31",
+          "turn": 1,
+          "ms": 43.18989999592304,
+          "nlu_ms": 40.293799989740364,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E31",
+          "turn": 2,
+          "ms": 47.292200004449114,
+          "nlu_ms": 44.49000000022352,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E31",
+          "turn": 3,
+          "ms": 52.73500000475906,
+          "nlu_ms": 49.83989999163896,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E31",
+          "turn": 4,
+          "ms": 43.399200003477745,
+          "nlu_ms": 40.48150000744499,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E31",
+          "turn": 5,
+          "ms": 46.890400000847876,
+          "nlu_ms": 42.741199998999946,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E32",
+          "turn": 0,
+          "ms": 42.8708999970695,
+          "nlu_ms": 39.94509999756701,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E32",
+          "turn": 1,
+          "ms": 43.68449999310542,
+          "nlu_ms": 40.60429999663029,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E32",
+          "turn": 2,
+          "ms": 44.11519999848679,
+          "nlu_ms": 41.22980000101961,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E32",
+          "turn": 3,
+          "ms": 69.00360000145156,
+          "nlu_ms": 61.029400007100776,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E32",
+          "turn": 4,
+          "ms": 45.16470000089612,
+          "nlu_ms": 42.00319999654312,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E33",
+          "turn": 0,
+          "ms": 46.61520000081509,
+          "nlu_ms": 43.80459999083541,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E33",
+          "turn": 1,
+          "ms": 44.93420000653714,
+          "nlu_ms": 41.97140000178479,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E33",
+          "turn": 2,
+          "ms": 41.91729999729432,
+          "nlu_ms": 39.24350001034327,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E33",
+          "turn": 3,
+          "ms": 73.26009999087546,
+          "nlu_ms": 66.43169999006204,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E34",
+          "turn": 0,
+          "ms": 45.90409999946132,
+          "nlu_ms": 43.0975000053877,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E34",
+          "turn": 1,
+          "ms": 43.72699999657925,
+          "nlu_ms": 40.86559999268502,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E34",
+          "turn": 2,
+          "ms": 42.82449999300297,
+          "nlu_ms": 39.86889999941923,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E34",
+          "turn": 3,
+          "ms": 67.74759999825619,
+          "nlu_ms": 63.48460000299383,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E34",
+          "turn": 4,
+          "ms": 46.85450000397395,
+          "nlu_ms": 44.027900003129616,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E35",
+          "turn": 0,
+          "ms": 46.505999998771586,
+          "nlu_ms": 43.428000004496425,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E35",
+          "turn": 1,
+          "ms": 45.20189999311697,
+          "nlu_ms": 42.36529998888727,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E35",
+          "turn": 2,
+          "ms": 44.70529999525752,
+          "nlu_ms": 41.85959999449551,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E35",
+          "turn": 3,
+          "ms": 55.00350000511389,
+          "nlu_ms": 51.98899999959394,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E35",
+          "turn": 4,
+          "ms": 44.853500003227964,
+          "nlu_ms": 41.46950000722427,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E36",
+          "turn": 0,
+          "ms": 44.55489999963902,
+          "nlu_ms": 41.65729999658652,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E36",
+          "turn": 1,
+          "ms": 44.42019999260083,
+          "nlu_ms": 41.53649999352638,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E36",
+          "turn": 2,
+          "ms": 44.33219999191351,
+          "nlu_ms": 41.580399993108585,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E36",
+          "turn": 3,
+          "ms": 52.31120000826195,
+          "nlu_ms": 49.079500007792376,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E36",
+          "turn": 4,
+          "ms": 300.6403999897884,
+          "nlu_ms": 48.69199999666307,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E37",
+          "turn": 0,
+          "ms": 49.617600001511164,
+          "nlu_ms": 46.58140000537969,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E37",
+          "turn": 1,
+          "ms": 56.491199997253716,
+          "nlu_ms": 53.71459999878425,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E37",
+          "turn": 2,
+          "ms": 43.78819999692496,
+          "nlu_ms": 41.014499991433695,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E37",
+          "turn": 3,
+          "ms": 371.6623999935109,
+          "nlu_ms": 50.68109999410808,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E38",
+          "turn": 0,
+          "ms": 48.20449999533594,
+          "nlu_ms": 45.284599997103214,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E38",
+          "turn": 1,
+          "ms": 48.354200000176206,
+          "nlu_ms": 45.54989999451209,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E38",
+          "turn": 2,
+          "ms": 43.794199998956174,
+          "nlu_ms": 40.999799995915964,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E38",
+          "turn": 3,
+          "ms": 114.16110000573099,
+          "nlu_ms": 48.87760001292918,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E38",
+          "turn": 4,
+          "ms": 45.804399996995926,
+          "nlu_ms": 42.86679999495391,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E38",
+          "turn": 5,
+          "ms": 160.6683999998495,
+          "nlu_ms": 51.601400002255104,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E38",
+          "turn": 6,
+          "ms": 429.07470000500325,
+          "nlu_ms": 49.15979999350384,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E39",
+          "turn": 0,
+          "ms": 45.02099999808706,
+          "nlu_ms": 41.99959999823477,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E39",
+          "turn": 1,
+          "ms": 45.045399994705804,
+          "nlu_ms": 42.078099999343976,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E39",
+          "turn": 2,
+          "ms": 43.669700011378154,
+          "nlu_ms": 40.71939999994356,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E39",
+          "turn": 3,
+          "ms": 62.76260000595357,
+          "nlu_ms": 59.87860000459477,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E40",
+          "turn": 0,
+          "ms": 43.81959998863749,
+          "nlu_ms": 40.80049999174662,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E40",
+          "turn": 1,
+          "ms": 44.330899996566586,
+          "nlu_ms": 41.461999993771315,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E40",
+          "turn": 2,
+          "ms": 42.939999999362044,
+          "nlu_ms": 40.12309999961872,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E40",
+          "turn": 3,
+          "ms": 51.243399997474626,
+          "nlu_ms": 48.34310000296682,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E40",
+          "turn": 4,
+          "ms": 44.161999991047196,
+          "nlu_ms": 41.200399995432235,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E40",
+          "turn": 5,
+          "ms": 44.99940000823699,
+          "nlu_ms": 41.93700000178069,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E40",
+          "turn": 6,
+          "ms": 44.55019999295473,
+          "nlu_ms": 41.579900003853254,
+          "kind": "standard"
+        }
+      ]
+    },
+    "cpu": {
+      "config": "cpu",
+      "profile": "cpu",
+      "device": "cpu",
+      "n_dialogues": 40,
+      "n_turns": 228,
+      "load_seconds": 1.6,
+      "warm_up_ms": 462.6,
+      "preloaded": {
+        "generator": false,
+        "summarizer": false
+      },
+      "all": {
+        "n": 228,
+        "mean": 28.4,
+        "p50": 20.3,
+        "p95": 53.9,
+        "max": 178.0
+      },
+      "nlu": {
+        "n": 228,
+        "mean": 20.4,
+        "p50": 17.1,
+        "p95": 32.9,
+        "max": 49.5
+      },
+      "by_kind": {
+        "standard": {
+          "n": 211,
+          "mean": 27.2,
+          "p50": 20.0,
+          "p95": 45.1,
+          "max": 178.0
+        },
+        "summary": {
+          "n": 17,
+          "mean": 44.2,
+          "p50": 46.5,
+          "p95": 54.7,
+          "max": 55.3
+        }
+      },
+      "target_mean_ms": 500.0,
+      "meets_target": true,
+      "devices": {
+        "intent": "cpu",
+        "slot_tagger": "cpu",
+        "sentiment": "cpu",
+        "kb_qa": "cpu",
+        "response": "-"
+      },
+      "turns": [
+        {
+          "dialogue_id": "E01",
+          "turn": 0,
+          "ms": 28.398499998729676,
+          "nlu_ms": 25.393899995833635,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E01",
+          "turn": 1,
+          "ms": 22.679299989249557,
+          "nlu_ms": 19.658299992443062,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E01",
+          "turn": 2,
+          "ms": 18.319399998290464,
+          "nlu_ms": 15.535200000158511,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E01",
+          "turn": 3,
+          "ms": 18.609000006108545,
+          "nlu_ms": 15.880200007813983,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E01",
+          "turn": 4,
+          "ms": 25.845500000286847,
+          "nlu_ms": 22.54720000200905,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E01",
+          "turn": 5,
+          "ms": 17.83609999984037,
+          "nlu_ms": 14.678399995318614,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E01",
+          "turn": 6,
+          "ms": 30.907499996828847,
+          "nlu_ms": 27.333699996233918,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E02",
+          "turn": 0,
+          "ms": 18.556099996203557,
+          "nlu_ms": 15.81389999773819,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E02",
+          "turn": 1,
+          "ms": 18.305499994312413,
+          "nlu_ms": 15.370399996754713,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E02",
+          "turn": 2,
+          "ms": 19.23279999755323,
+          "nlu_ms": 16.391899989685044,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E02",
+          "turn": 3,
+          "ms": 36.12129999964964,
+          "nlu_ms": 33.01110000757035,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E02",
+          "turn": 4,
+          "ms": 17.831600009230897,
+          "nlu_ms": 14.740099999471568,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E02",
+          "turn": 5,
+          "ms": 33.881899988045916,
+          "nlu_ms": 30.206699986592866,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E03",
+          "turn": 0,
+          "ms": 25.805899989791214,
+          "nlu_ms": 22.86729999468662,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E03",
+          "turn": 1,
+          "ms": 19.224000003305264,
+          "nlu_ms": 16.073400009190664,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E03",
+          "turn": 2,
+          "ms": 18.506199994590133,
+          "nlu_ms": 15.49689999956172,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E03",
+          "turn": 3,
+          "ms": 150.10170001187362,
+          "nlu_ms": 26.791200012667105,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E03",
+          "turn": 4,
+          "ms": 20.109799996134825,
+          "nlu_ms": 17.185499993502162,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E04",
+          "turn": 0,
+          "ms": 34.73499999381602,
+          "nlu_ms": 31.051899990416132,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E04",
+          "turn": 1,
+          "ms": 36.91150000668131,
+          "nlu_ms": 34.00480000709649,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E04",
+          "turn": 2,
+          "ms": 18.868300001486205,
+          "nlu_ms": 16.039500012993813,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E04",
+          "turn": 3,
+          "ms": 27.74820000922773,
+          "nlu_ms": 24.28870000585448,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E04",
+          "turn": 4,
+          "ms": 177.9837999929441,
+          "nlu_ms": 25.164599996060133,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E04",
+          "turn": 5,
+          "ms": 18.602600001031533,
+          "nlu_ms": 15.78709999739658,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E04",
+          "turn": 6,
+          "ms": 31.935999999404885,
+          "nlu_ms": 28.858899997430854,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E04",
+          "turn": 7,
+          "ms": 17.871500007458963,
+          "nlu_ms": 14.89690000016708,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E04",
+          "turn": 8,
+          "ms": 19.555799997760914,
+          "nlu_ms": 17.917999997735023,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E05",
+          "turn": 0,
+          "ms": 18.12429999699816,
+          "nlu_ms": 15.342200000304729,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E05",
+          "turn": 1,
+          "ms": 19.818600005237386,
+          "nlu_ms": 16.990300006000325,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E05",
+          "turn": 2,
+          "ms": 19.11429999745451,
+          "nlu_ms": 16.36799999687355,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E05",
+          "turn": 3,
+          "ms": 88.64960000209976,
+          "nlu_ms": 22.42629999818746,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E05",
+          "turn": 4,
+          "ms": 19.478799993521534,
+          "nlu_ms": 16.517299998668022,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E05",
+          "turn": 5,
+          "ms": 21.050299998023547,
+          "nlu_ms": 18.280499993124977,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E06",
+          "turn": 0,
+          "ms": 26.546199995209463,
+          "nlu_ms": 23.451000000932254,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E06",
+          "turn": 1,
+          "ms": 17.580800005816855,
+          "nlu_ms": 14.717099998961203,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E06",
+          "turn": 2,
+          "ms": 18.86949999607168,
+          "nlu_ms": 15.998599992599338,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E06",
+          "turn": 3,
+          "ms": 106.60139999527019,
+          "nlu_ms": 23.76509999157861,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E06",
+          "turn": 4,
+          "ms": 25.803899989114143,
+          "nlu_ms": 22.54039999388624,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E06",
+          "turn": 5,
+          "ms": 17.854300007456914,
+          "nlu_ms": 14.89669999864418,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E07",
+          "turn": 0,
+          "ms": 18.31690000835806,
+          "nlu_ms": 15.538400009972975,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E07",
+          "turn": 1,
+          "ms": 20.4059999960009,
+          "nlu_ms": 17.428799998015165,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E07",
+          "turn": 2,
+          "ms": 20.005800004582852,
+          "nlu_ms": 17.045500004314817,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E07",
+          "turn": 3,
+          "ms": 30.73499999300111,
+          "nlu_ms": 27.74910000152886,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E07",
+          "turn": 4,
+          "ms": 18.107700001564808,
+          "nlu_ms": 15.100400007213466,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E07",
+          "turn": 5,
+          "ms": 18.48690000770148,
+          "nlu_ms": 15.737099995021708,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E07",
+          "turn": 6,
+          "ms": 18.55510000314098,
+          "nlu_ms": 15.769599995110184,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E08",
+          "turn": 0,
+          "ms": 18.342800001846626,
+          "nlu_ms": 15.517100007855333,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E08",
+          "turn": 1,
+          "ms": 19.330499999341555,
+          "nlu_ms": 16.281400006846525,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E08",
+          "turn": 2,
+          "ms": 18.165700006647967,
+          "nlu_ms": 15.34870000614319,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E08",
+          "turn": 3,
+          "ms": 33.23620000446681,
+          "nlu_ms": 29.654700003447942,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E08",
+          "turn": 4,
+          "ms": 29.291600003489293,
+          "nlu_ms": 25.63630000804551,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E09",
+          "turn": 0,
+          "ms": 18.30960001097992,
+          "nlu_ms": 15.475799998966977,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E09",
+          "turn": 1,
+          "ms": 20.303899989812635,
+          "nlu_ms": 16.971599994576536,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E09",
+          "turn": 2,
+          "ms": 19.79570000548847,
+          "nlu_ms": 16.784799998276867,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E09",
+          "turn": 3,
+          "ms": 26.42799999739509,
+          "nlu_ms": 23.223600001074374,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E09",
+          "turn": 4,
+          "ms": 21.112600006745197,
+          "nlu_ms": 18.1940000038594,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E09",
+          "turn": 5,
+          "ms": 21.751700012828223,
+          "nlu_ms": 18.744700006209314,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E10",
+          "turn": 0,
+          "ms": 26.532999996561557,
+          "nlu_ms": 23.468599989428185,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E10",
+          "turn": 1,
+          "ms": 21.692199996323325,
+          "nlu_ms": 18.925900003523566,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E10",
+          "turn": 2,
+          "ms": 20.1284999930067,
+          "nlu_ms": 17.16350000060629,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E10",
+          "turn": 3,
+          "ms": 30.637499992735684,
+          "nlu_ms": 27.327899995725602,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E10",
+          "turn": 4,
+          "ms": 18.854199995985255,
+          "nlu_ms": 15.918099990813062,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E10",
+          "turn": 5,
+          "ms": 20.131299999775365,
+          "nlu_ms": 17.303600005107,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E11",
+          "turn": 0,
+          "ms": 20.16090000688564,
+          "nlu_ms": 16.950599994743243,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E11",
+          "turn": 1,
+          "ms": 19.95280000846833,
+          "nlu_ms": 16.69459999538958,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E11",
+          "turn": 2,
+          "ms": 19.952799993916415,
+          "nlu_ms": 16.601700001046993,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E11",
+          "turn": 3,
+          "ms": 27.25619998818729,
+          "nlu_ms": 24.058599999989383,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E11",
+          "turn": 4,
+          "ms": 20.268100008252077,
+          "nlu_ms": 17.363000006298535,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E11",
+          "turn": 5,
+          "ms": 19.64359999692533,
+          "nlu_ms": 16.4842999947723,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E11",
+          "turn": 6,
+          "ms": 20.317599992267787,
+          "nlu_ms": 17.525999995996244,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E12",
+          "turn": 0,
+          "ms": 19.192200008546934,
+          "nlu_ms": 16.409300005761907,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E12",
+          "turn": 1,
+          "ms": 18.4406000043964,
+          "nlu_ms": 15.606999993906356,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E12",
+          "turn": 2,
+          "ms": 19.19649999763351,
+          "nlu_ms": 16.352899998310022,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E12",
+          "turn": 3,
+          "ms": 173.53689999436028,
+          "nlu_ms": 47.037900003488176,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E12",
+          "turn": 4,
+          "ms": 31.06839999963995,
+          "nlu_ms": 27.339099993696436,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E12",
+          "turn": 5,
+          "ms": 17.88460000534542,
+          "nlu_ms": 16.163300009793602,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E13",
+          "turn": 0,
+          "ms": 20.818500008317642,
+          "nlu_ms": 17.86240001092665,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E13",
+          "turn": 1,
+          "ms": 18.55979999527335,
+          "nlu_ms": 15.694499990786426,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E13",
+          "turn": 2,
+          "ms": 16.872499996679835,
+          "nlu_ms": 14.07749998907093,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E13",
+          "turn": 3,
+          "ms": 29.236299989861436,
+          "nlu_ms": 25.812199994106777,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E13",
+          "turn": 4,
+          "ms": 21.160000003874302,
+          "nlu_ms": 18.22080000420101,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E13",
+          "turn": 5,
+          "ms": 33.56899999198504,
+          "nlu_ms": 28.152399987448007,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E13",
+          "turn": 6,
+          "ms": 32.293700001901016,
+          "nlu_ms": 28.860300008091144,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E14",
+          "turn": 0,
+          "ms": 21.644199994625524,
+          "nlu_ms": 18.820099998265505,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E14",
+          "turn": 1,
+          "ms": 35.51250000600703,
+          "nlu_ms": 32.756799992057495,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E14",
+          "turn": 2,
+          "ms": 17.801199996029027,
+          "nlu_ms": 14.45170000079088,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E14",
+          "turn": 3,
+          "ms": 28.295899988734163,
+          "nlu_ms": 24.714199986192398,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E14",
+          "turn": 4,
+          "ms": 28.62019999884069,
+          "nlu_ms": 25.203299999702722,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E14",
+          "turn": 5,
+          "ms": 23.27099999820348,
+          "nlu_ms": 20.323199991253205,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E15",
+          "turn": 0,
+          "ms": 20.576499999151565,
+          "nlu_ms": 17.78080000076443,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E15",
+          "turn": 1,
+          "ms": 18.738899991149083,
+          "nlu_ms": 15.68869999027811,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E15",
+          "turn": 2,
+          "ms": 17.926600005012006,
+          "nlu_ms": 14.911100006429479,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E15",
+          "turn": 3,
+          "ms": 27.533800006494857,
+          "nlu_ms": 23.96190000581555,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E15",
+          "turn": 4,
+          "ms": 21.11640000657644,
+          "nlu_ms": 18.11269999598153,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E15",
+          "turn": 5,
+          "ms": 45.790599993779324,
+          "nlu_ms": 25.63400000508409,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E15",
+          "turn": 6,
+          "ms": 21.459800002048723,
+          "nlu_ms": 18.479699996532872,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E16",
+          "turn": 0,
+          "ms": 18.93930000369437,
+          "nlu_ms": 16.161799998371862,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E16",
+          "turn": 1,
+          "ms": 19.17200000025332,
+          "nlu_ms": 16.43109999713488,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E16",
+          "turn": 2,
+          "ms": 18.28350000141654,
+          "nlu_ms": 15.157999994698912,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E16",
+          "turn": 3,
+          "ms": 32.906499996897765,
+          "nlu_ms": 29.459199999109842,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E16",
+          "turn": 4,
+          "ms": 47.619399992981926,
+          "nlu_ms": 24.450400000205263,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E16",
+          "turn": 5,
+          "ms": 28.799699997762218,
+          "nlu_ms": 25.65640000102576,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E17",
+          "turn": 0,
+          "ms": 20.7634000107646,
+          "nlu_ms": 17.89410000492353,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E17",
+          "turn": 1,
+          "ms": 18.963199996505864,
+          "nlu_ms": 16.172700008610263,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E17",
+          "turn": 2,
+          "ms": 19.61190000292845,
+          "nlu_ms": 16.640599991660565,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E17",
+          "turn": 3,
+          "ms": 27.674800003296696,
+          "nlu_ms": 24.6398000017507,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E17",
+          "turn": 4,
+          "ms": 47.9951000015717,
+          "nlu_ms": 31.183799990685657,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E17",
+          "turn": 5,
+          "ms": 26.870099987718277,
+          "nlu_ms": 23.494399996707216,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E18",
+          "turn": 0,
+          "ms": 18.439800012856722,
+          "nlu_ms": 15.591300005326048,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E18",
+          "turn": 1,
+          "ms": 19.863600013195537,
+          "nlu_ms": 17.148200000519864,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E18",
+          "turn": 2,
+          "ms": 19.06089999829419,
+          "nlu_ms": 16.2516999989748,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E18",
+          "turn": 3,
+          "ms": 27.58920000633225,
+          "nlu_ms": 24.026200000662357,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E18",
+          "turn": 4,
+          "ms": 54.56559998856392,
+          "nlu_ms": 42.49870000057854,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E18",
+          "turn": 5,
+          "ms": 19.255599996540695,
+          "nlu_ms": 16.32189999509137,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E19",
+          "turn": 0,
+          "ms": 18.80900000105612,
+          "nlu_ms": 15.845899994019419,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E19",
+          "turn": 1,
+          "ms": 17.867499991552904,
+          "nlu_ms": 15.036099997814745,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E19",
+          "turn": 2,
+          "ms": 17.69330000388436,
+          "nlu_ms": 14.917599997716025,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E19",
+          "turn": 3,
+          "ms": 135.3145999892149,
+          "nlu_ms": 40.50959998858161,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E19",
+          "turn": 4,
+          "ms": 31.858100002864376,
+          "nlu_ms": 15.716000008978881,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E19",
+          "turn": 5,
+          "ms": 35.28550000919495,
+          "nlu_ms": 31.453800009330735,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E19",
+          "turn": 6,
+          "ms": 19.602700005634688,
+          "nlu_ms": 16.70219999505207,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E20",
+          "turn": 0,
+          "ms": 20.484299995587207,
+          "nlu_ms": 17.198700006701984,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E20",
+          "turn": 1,
+          "ms": 19.658199991681613,
+          "nlu_ms": 16.57389999309089,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E20",
+          "turn": 2,
+          "ms": 19.18400000431575,
+          "nlu_ms": 16.356200008885935,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E20",
+          "turn": 3,
+          "ms": 155.71959999215323,
+          "nlu_ms": 40.95219999726396,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E20",
+          "turn": 4,
+          "ms": 49.24160000518896,
+          "nlu_ms": 31.708200011053123,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E20",
+          "turn": 5,
+          "ms": 17.923399995197542,
+          "nlu_ms": 15.00800000212621,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E20",
+          "turn": 6,
+          "ms": 17.587800000910647,
+          "nlu_ms": 14.781800011405721,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E21",
+          "turn": 0,
+          "ms": 20.066199998836964,
+          "nlu_ms": 17.143000004580244,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E21",
+          "turn": 1,
+          "ms": 21.533899998757988,
+          "nlu_ms": 18.716100006713532,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E21",
+          "turn": 2,
+          "ms": 19.13639999111183,
+          "nlu_ms": 16.404800000600517,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E21",
+          "turn": 3,
+          "ms": 34.53780000563711,
+          "nlu_ms": 22.03649999864865,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E22",
+          "turn": 0,
+          "ms": 27.17129999655299,
+          "nlu_ms": 23.96730000327807,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E22",
+          "turn": 1,
+          "ms": 18.05199999944307,
+          "nlu_ms": 15.175699998508207,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E22",
+          "turn": 2,
+          "ms": 34.616300006746314,
+          "nlu_ms": 15.609399997629225,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E23",
+          "turn": 0,
+          "ms": 18.832999994629063,
+          "nlu_ms": 15.998699993360788,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E23",
+          "turn": 1,
+          "ms": 17.54349999828264,
+          "nlu_ms": 14.777599993976764,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E23",
+          "turn": 2,
+          "ms": 19.30240000365302,
+          "nlu_ms": 16.49300000281073,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E23",
+          "turn": 3,
+          "ms": 38.923200001590885,
+          "nlu_ms": 16.318800000590272,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E24",
+          "turn": 0,
+          "ms": 22.713199999998324,
+          "nlu_ms": 19.663800005218945,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E24",
+          "turn": 1,
+          "ms": 32.857600002898835,
+          "nlu_ms": 30.038600001716986,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E24",
+          "turn": 2,
+          "ms": 19.157900009304285,
+          "nlu_ms": 16.23710000421852,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E24",
+          "turn": 3,
+          "ms": 130.20150001102593,
+          "nlu_ms": 25.083800006541423,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E24",
+          "turn": 4,
+          "ms": 43.38989999087062,
+          "nlu_ms": 24.37449998978991,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E25",
+          "turn": 0,
+          "ms": 21.072499992442317,
+          "nlu_ms": 17.988499996135943,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E25",
+          "turn": 1,
+          "ms": 19.378000011784025,
+          "nlu_ms": 16.630099999019876,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E25",
+          "turn": 2,
+          "ms": 18.161800006055273,
+          "nlu_ms": 15.442000003531575,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E25",
+          "turn": 3,
+          "ms": 27.274399995803833,
+          "nlu_ms": 23.67089998733718,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E25",
+          "turn": 4,
+          "ms": 30.331799993291497,
+          "nlu_ms": 27.15189999435097,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E26",
+          "turn": 0,
+          "ms": 19.146399994497187,
+          "nlu_ms": 16.277299990179017,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E26",
+          "turn": 1,
+          "ms": 17.295500001637265,
+          "nlu_ms": 14.513100002659485,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E26",
+          "turn": 2,
+          "ms": 17.976099989027716,
+          "nlu_ms": 15.145199999096803,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E26",
+          "turn": 3,
+          "ms": 35.36560000793543,
+          "nlu_ms": 31.67510000639595,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E26",
+          "turn": 4,
+          "ms": 55.29799999203533,
+          "nlu_ms": 42.367099988041446,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E27",
+          "turn": 0,
+          "ms": 18.602999989525415,
+          "nlu_ms": 15.812699988600798,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E27",
+          "turn": 1,
+          "ms": 19.421300006797537,
+          "nlu_ms": 16.705300004105084,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E27",
+          "turn": 2,
+          "ms": 16.98269999178592,
+          "nlu_ms": 14.310600003227592,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E27",
+          "turn": 3,
+          "ms": 29.798299990943633,
+          "nlu_ms": 26.278099991031922,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E27",
+          "turn": 4,
+          "ms": 30.960100004449487,
+          "nlu_ms": 27.777499999501742,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E28",
+          "turn": 0,
+          "ms": 22.27159999893047,
+          "nlu_ms": 19.28230001067277,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E28",
+          "turn": 1,
+          "ms": 18.49059999221936,
+          "nlu_ms": 15.616899996530265,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E28",
+          "turn": 2,
+          "ms": 21.13189999363385,
+          "nlu_ms": 18.060799993691035,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E28",
+          "turn": 3,
+          "ms": 26.722599999629892,
+          "nlu_ms": 23.314500009291805,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E28",
+          "turn": 4,
+          "ms": 54.01009999332018,
+          "nlu_ms": 28.648599996813573,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E29",
+          "turn": 0,
+          "ms": 19.786700009717606,
+          "nlu_ms": 16.989199997624382,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E29",
+          "turn": 1,
+          "ms": 17.687100000330247,
+          "nlu_ms": 14.926100004231557,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E29",
+          "turn": 2,
+          "ms": 17.370999994454905,
+          "nlu_ms": 14.481499994872138,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E29",
+          "turn": 3,
+          "ms": 48.62510001112241,
+          "nlu_ms": 26.16660000057891,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E29",
+          "turn": 4,
+          "ms": 35.390999997616746,
+          "nlu_ms": 16.4132000063546,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E29",
+          "turn": 5,
+          "ms": 34.13939999882132,
+          "nlu_ms": 15.942599988193251,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E30",
+          "turn": 0,
+          "ms": 18.841900004190393,
+          "nlu_ms": 15.909900001133792,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E30",
+          "turn": 1,
+          "ms": 19.143700003041886,
+          "nlu_ms": 16.27020000887569,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E30",
+          "turn": 2,
+          "ms": 19.131700013531372,
+          "nlu_ms": 16.13340000039898,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E30",
+          "turn": 3,
+          "ms": 30.912600006558932,
+          "nlu_ms": 27.313900005538017,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E30",
+          "turn": 4,
+          "ms": 18.895300003350712,
+          "nlu_ms": 15.971700006048195,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E30",
+          "turn": 5,
+          "ms": 18.526800005929545,
+          "nlu_ms": 15.671799992560409,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E31",
+          "turn": 0,
+          "ms": 20.16189999994822,
+          "nlu_ms": 17.15669999248348,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E31",
+          "turn": 1,
+          "ms": 17.76019998942502,
+          "nlu_ms": 15.032099996460602,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E31",
+          "turn": 2,
+          "ms": 20.92640000046231,
+          "nlu_ms": 18.154699995648116,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E31",
+          "turn": 3,
+          "ms": 30.022800012375228,
+          "nlu_ms": 26.392300002044067,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E31",
+          "turn": 4,
+          "ms": 22.047799997380935,
+          "nlu_ms": 17.84149999730289,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E31",
+          "turn": 5,
+          "ms": 20.37430000200402,
+          "nlu_ms": 15.9708999999566,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E32",
+          "turn": 0,
+          "ms": 19.649399997433648,
+          "nlu_ms": 16.730299990740605,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E32",
+          "turn": 1,
+          "ms": 18.413500001770444,
+          "nlu_ms": 15.41249999718275,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E32",
+          "turn": 2,
+          "ms": 18.490799993742257,
+          "nlu_ms": 15.533600002527237,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E32",
+          "turn": 3,
+          "ms": 43.32579999754671,
+          "nlu_ms": 39.26179998961743,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E32",
+          "turn": 4,
+          "ms": 22.022899996954948,
+          "nlu_ms": 19.176000001607463,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E33",
+          "turn": 0,
+          "ms": 21.292400007951073,
+          "nlu_ms": 18.11430000816472,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E33",
+          "turn": 1,
+          "ms": 22.889799991389737,
+          "nlu_ms": 19.548099997336976,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E33",
+          "turn": 2,
+          "ms": 22.90920000814367,
+          "nlu_ms": 20.008699997561052,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E33",
+          "turn": 3,
+          "ms": 55.808899996918626,
+          "nlu_ms": 49.511999997776,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E34",
+          "turn": 0,
+          "ms": 19.472999993013218,
+          "nlu_ms": 16.55699999537319,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E34",
+          "turn": 1,
+          "ms": 19.044500004383735,
+          "nlu_ms": 16.193500006920658,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E34",
+          "turn": 2,
+          "ms": 17.86379999248311,
+          "nlu_ms": 14.813699992373586,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E34",
+          "turn": 3,
+          "ms": 46.91239999374375,
+          "nlu_ms": 42.26580000249669,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E34",
+          "turn": 4,
+          "ms": 20.762500003911555,
+          "nlu_ms": 17.714000001433305,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E35",
+          "turn": 0,
+          "ms": 17.878300001029857,
+          "nlu_ms": 14.893699990352616,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E35",
+          "turn": 1,
+          "ms": 18.972300007590093,
+          "nlu_ms": 16.359000001102686,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E35",
+          "turn": 2,
+          "ms": 19.898400001693517,
+          "nlu_ms": 16.91180000489112,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E35",
+          "turn": 3,
+          "ms": 28.362199998809956,
+          "nlu_ms": 24.624600002425723,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E35",
+          "turn": 4,
+          "ms": 20.435400001588278,
+          "nlu_ms": 16.850100000738166,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E36",
+          "turn": 0,
+          "ms": 20.79379999486264,
+          "nlu_ms": 17.6385999948252,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E36",
+          "turn": 1,
+          "ms": 19.245799994678237,
+          "nlu_ms": 16.327799996361136,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E36",
+          "turn": 2,
+          "ms": 17.8340999991633,
+          "nlu_ms": 15.003199994680472,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E36",
+          "turn": 3,
+          "ms": 27.564199990592897,
+          "nlu_ms": 24.193599994760007,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E36",
+          "turn": 4,
+          "ms": 30.068699998082593,
+          "nlu_ms": 26.503999994019978,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E37",
+          "turn": 0,
+          "ms": 22.470999989309348,
+          "nlu_ms": 19.739099996513687,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E37",
+          "turn": 1,
+          "ms": 37.432600001920946,
+          "nlu_ms": 34.49570000520907,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E37",
+          "turn": 2,
+          "ms": 17.932299990206957,
+          "nlu_ms": 15.164699987508357,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E37",
+          "turn": 3,
+          "ms": 34.048599991365336,
+          "nlu_ms": 27.98449998954311,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E38",
+          "turn": 0,
+          "ms": 18.011799998930655,
+          "nlu_ms": 15.057700002216734,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E38",
+          "turn": 1,
+          "ms": 18.88769998913631,
+          "nlu_ms": 16.0559999931138,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E38",
+          "turn": 2,
+          "ms": 19.24229999713134,
+          "nlu_ms": 16.39380000415258,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E38",
+          "turn": 3,
+          "ms": 53.82270000700373,
+          "nlu_ms": 21.957999997539446,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E38",
+          "turn": 4,
+          "ms": 19.374399998923764,
+          "nlu_ms": 16.564599995035678,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E38",
+          "turn": 5,
+          "ms": 51.03860000963323,
+          "nlu_ms": 26.557100005447865,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E38",
+          "turn": 6,
+          "ms": 46.46919999504462,
+          "nlu_ms": 25.722399994265288,
+          "kind": "summary"
+        },
+        {
+          "dialogue_id": "E39",
+          "turn": 0,
+          "ms": 18.903600008343346,
+          "nlu_ms": 15.911700000287965,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E39",
+          "turn": 1,
+          "ms": 20.6218999956036,
+          "nlu_ms": 17.809299999498762,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E39",
+          "turn": 2,
+          "ms": 23.387900000670925,
+          "nlu_ms": 20.254400005796924,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E39",
+          "turn": 3,
+          "ms": 43.023700010962784,
+          "nlu_ms": 39.90899999917019,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E40",
+          "turn": 0,
+          "ms": 18.032700012554415,
+          "nlu_ms": 16.346100004739128,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E40",
+          "turn": 1,
+          "ms": 20.574599999235943,
+          "nlu_ms": 17.523399990750477,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E40",
+          "turn": 2,
+          "ms": 19.391199995880015,
+          "nlu_ms": 16.62130000477191,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E40",
+          "turn": 3,
+          "ms": 27.325600007316098,
+          "nlu_ms": 24.043400000664406,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E40",
+          "turn": 4,
+          "ms": 18.945600008009933,
+          "nlu_ms": 16.172900010133162,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E40",
+          "turn": 5,
+          "ms": 19.169600011082366,
+          "nlu_ms": 16.296100002364255,
+          "kind": "standard"
+        },
+        {
+          "dialogue_id": "E40",
+          "turn": 6,
+          "ms": 17.686400009552017,
+          "nlu_ms": 14.905400006682612,
+          "kind": "standard"
+        }
+      ]
+    }
+  }
+}
