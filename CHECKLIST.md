@@ -16,6 +16,8 @@ Don't start a phase until the previous phase's ✔ acceptance criteria pass.
 - [ ] R7 Type hints, dataclasses, docstrings, `logging` (no `print` outside the CLIs).
 - [ ] R8 Unit tests for every module, plus end-to-end dialogue tests.
 
+*Audit through P-G4 (2026-12-19), re-run at P10 before ticking:* R1 no import outside §2.2 + stdlib (+ `huggingface_hub`, the download layer, D-022); R2 every module docstring has "Course topic"; R7 no `print` in `chatbot/`; R8 every module is imported by a test (E6/E7 evaluation tests added in `tests/test_eval_text.py`; end-to-end dialogue tests come with P8).
+
 ---
 
 ## P0 — Scaffold
@@ -157,12 +159,13 @@ Don't start a phase until the previous phase's ✔ acceptance criteria pass.
 - ✔ (done 2026-12-16) E6: generator ROUGE-L 0.435 > retrieval 0.396 (guarded 0.454; 6.5% of generated replies rejected); E7: extractive ROUGE-L 0.484 vs abstractive 0.404. Zero guardrail leaks in tests. DECISIONS D-059..D-063
 
 ## P8 — Dialogue manager, escalation, tickets, summarizer
+*Carried over from P-G4:* (1) wire guardrail 5 with `engine.set_intent_classifier(nlu.classify)`, or the generator is never used; (2) `handoff/summarizer.py` already has `summarize()` and `summarize_abstractive()` — only `build_ticket_summary(state)` is left, and tickets show both summaries; (3) E39 (frustration only, one turn) scores 0.87 < 0.9 with the GPU sentiment model and 0.90 with SST-2 (D-059): an E8 risk to solve without tuning on the evaluation dialogues.
 - [ ] `dialogue/state.py`: `DialogueState` (all fields, to/from JSON, atomic persistence)
 - [ ] `dialogue/schema.py`: loads `intents_schema.json`
 - [ ] `dialogue/eliza.py`: reflection dictionary + 5 clarification patterns
 - [ ] `dialogue/manager.py`: implement policy steps 0–9 **exactly in order** (global commands, HANDOFF, escalation, ONBOARDING, CONFIRMING, COLLECTING, IDLE, resume via intent_stack, persist); INFO/ACTION/TICKET/ESCALATE semantics; technical_issue KB-tips flow; turn-level try/except → `internal_error`
 - [ ] `handoff/escalation.py`: `EscalationPolicy` rules 1–7 with priorities
-- [ ] `handoff/summarizer.py`: extractive `summarize()` + `build_ticket_summary()`
+- [ ] `handoff/summarizer.py`: extractive `summarize()` (done in P-G4) + `build_ticket_summary()`
 - [ ] `handoff/tickets.py`: create/list/assign/close/post_message/read_messages (append-only, tolerant of a partial last line); off-hours queueing
 - [ ] `tests/test_dialogue_flows.py` (D1–D7 stubbed + slow real NLU), `tests/test_handoff.py`
 - ✔ D1–D7 pass with the stubbed NLU

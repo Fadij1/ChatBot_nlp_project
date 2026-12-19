@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import logging
 from collections import Counter
+from functools import lru_cache
 from typing import Any, Callable, Mapping, Sequence
 
 import numpy as np
@@ -43,14 +44,21 @@ N_EXAMPLES = 15
 
 # --- metrics ----------------------------------------------------------------------------------------
 
+@lru_cache(maxsize=1)
+def _metrics() -> tuple[Any, Any]:
+    """``evaluate`` BLEU and ROUGE, loaded once (each load checks the Hub)."""
+    import evaluate
+
+    return evaluate.load("bleu"), evaluate.load("rouge")
+
+
 def bleu_rouge(predictions: Sequence[str], references: Sequence[str]) -> dict[str, float]:
     """Corpus BLEU and mean ROUGE-1/2/L F1 (``evaluate``; NLTK BLEU + ``rouge_score`` if it cannot load)."""
     preds = [p if p.strip() else "-" for p in predictions]   # BLEU of an empty corpus entry: count it as a miss
     try:
-        import evaluate
-
-        bleu = evaluate.load("bleu").compute(predictions=preds, references=[[r] for r in references])["bleu"]
-        rouge = evaluate.load("rouge").compute(predictions=preds, references=list(references), use_stemmer=True)
+        bleu_metric, rouge_metric = _metrics()
+        bleu = bleu_metric.compute(predictions=preds, references=[[r] for r in references])["bleu"]
+        rouge = rouge_metric.compute(predictions=preds, references=list(references), use_stemmer=True)
         out = {"bleu": float(bleu), **{k: float(rouge[k]) for k in ("rouge1", "rouge2", "rougeL")}}
     except Exception as exc:  # noqa: BLE001 - offline: same metrics from their packages
         logger.warning("evaluate metrics unavailable (%s); NLTK BLEU + rouge_score", exc)
