@@ -6,7 +6,7 @@ Paths are relative to `chatbot/` unless they start with `scripts/`, `tests/`, `r
 
 | Course topic | Where it is used | Evidence |
 |---|---|---|
-| NLP overview, ELIZA, chatbot applications | The whole system: a frame-based, task-oriented bot with a human handoff (`dialogue/manager.py`). ELIZA-style reflection ("You said your laptop is broken — is this about …?") in `dialogue/eliza.py` | `tests/test_dialogue_flows.py` (D1–D7), E8 in `reports/SUMMARY.md` |
+| NLP overview, ELIZA, chatbot applications | The whole system: a frame-based, task-oriented bot with a human handoff (`dialogue/manager.py`). ELIZA-style reflection ("You said your laptop is broken — is this about …?") in `dialogue/eliza.py`. Front ends: terminal chat `cli/customer.py`, desktop window `cli/gui.py`, agent console `cli/agent.py` | `tests/test_dialogue_flows.py` (D1–D7), `tests/test_gui.py` (14 system test cases), E8 in `reports/SUMMARY.md` |
 | Regular expressions (`findall` / `search` / `sub`) | `preprocessing/regex_cleaner.py` (cleaning, entity masking), `nlu/regex_entities.py` (order, invoice, serial, e-mail, phone, amount patterns with look-arounds), `dialogue/validators.py`, `utils/logging_setup.py` (`mask_pii`) | `tests/test_regex_entities.py` (319 cases, ≥ 30 per pattern), `tests/test_validators.py` |
 | Tokenization (words, sentences, n-grams, regexp) | `preprocessing/tokenizer.py` (`word_tokenize` with masked entities protected, `sent_tokenize`, `nltk.util.ngrams`, `RegexpTokenizer`); BIO tokenizer in `nlu/slot_data.py` | `tests/test_preprocessing.py` |
 | Stop-word removal | `preprocessing/normalizer.py`, with a keep-list for negations, wh-words and pronouns (`preprocessing.keep_words`) | `tests/test_preprocessing.py` ("not" is never removed) |

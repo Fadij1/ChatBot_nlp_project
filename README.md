@@ -6,7 +6,7 @@ The full specification is in [chatbot_project_spec.txt](chatbot_project_spec.txt
 
 > **Status:** complete (P0–P10 and the GPU phases P-G0–P-G5). 16 of the 22 evaluation targets are met; the misses are listed under [Results](#results) and [Limitations](#limitations). Full tables: [reports/SUMMARY.md](reports/SUMMARY.md). Course topics → code: [docs/COURSE_MAPPING.md](docs/COURSE_MAPPING.md).
 
-**Quick start** (after [Setup](#setup), [Data](#data) and [Training](#training)): `python scripts/chat.py` in one terminal, `python scripts/agent.py --name Omar` in another. The [demo script](#demo-script-d1-d3-d4) walks through three conversations.
+**Quick start** (after [Setup](#setup), [Data](#data) and [Training](#training)): `python scripts/chat.py` in one terminal (or the desktop window `python scripts/gui.py`), `python scripts/agent.py --name Omar` in another. The [demo script](#demo-script-d1-d3-d4) walks through three conversations.
 
 ---
 
@@ -71,7 +71,7 @@ models/        trained artefacts (git-ignored)
 reports/       evaluation outputs
 docs/          DECISIONS.md, COURSE_MAPPING.md
 chatbot/       the Python package (one sub-package per pipeline stage)
-scripts/       CLIs: data prep, training, evaluation, chat, agent console
+scripts/       CLIs: data prep, training, evaluation, chat, agent console, chat window (gui.py)
 tests/         pytest suite
 ```
 
@@ -551,6 +551,24 @@ In a live handoff a background thread polls the ticket's message file every `han
 
 While no ticket is open, the console announces new live tickets (`* New ticket T-... | HIGH | payment_issue | Sara Ali`). Queued tickets (off hours, or the non-urgent tickets of TICKET intents) have no live chat: they can be read and closed, not answered.
 
+### Desktop chat window
+
+```powershell
+python scripts/gui.py --analysis --ignore-hours   # the customer, in a window
+python scripts/agent.py --name Omar               # the agent, in a terminal (as above)
+```
+
+**`scripts/gui.py`** (logic in `chatbot/cli/gui.py`) is a tkinter window (standard library, no new dependency) for the customer side. It drives the same `CustomerChat` as `chat.py`, so every turn goes through the same NLU, dialogue manager and handoff channel. The window shows:
+
+- message bubbles: the customer on the right, Nova on the left, the human agent in orange with their name, system notes centred, and the `Source:` of a KB answer as a caption under it;
+- the buttons **Talk to a person** (sends `/agent`) and **New chat**;
+- a status bar with the phase, the ticket number and the last reply time;
+- with `--analysis`, or the *Show NLU analysis* box, a panel with the `--debug` view of the last message: intent and confidence, top 3, entities, sentiment parts and latency.
+
+Models load, and every turn runs, in background threads, so the window never freezes. They hand their lines to the Tk thread through a queue. Closing the window saves the session, and during a live handoff it tells the agent the customer disconnected, like Ctrl+C. The flags are those of `chat.py`, with `--analysis` in place of `--debug`.
+
+`tests/test_gui.py` has 24 fast tests of the window (scripted NLU, no models), plus 14 **system test cases** marked slow. Those run the real models through the window: onboarding with an invalid e-mail, tracking, a misspelled request, a KB answer, a cancellation, an intent switch, out-of-scope input, the payment handoff, the *Talk to a person* button, a technical ticket, another customer's order and goodbye. 12 pass. TC13 (a heavily misspelled "wher is my oder?") and TC14 (an out-of-scope question naming Cairo, answered with the store-locations passage) are known limitations, kept as `xfail`.
+
 ### Manual two-terminal checklist (P9 acceptance)
 
 Use `--ignore-hours` outside support hours. Each step lists what you should see.
@@ -681,8 +699,9 @@ What the numbers say:
   - *E8 task success* 0.75 GPU / 0.70 CPU (< 0.85). The remaining failures are classifier and policy errors on the opening request: "I was charged TWICE for my order this is ridiculous!!!" (D4) is read as `get_refund` or `switch_account`, a frustrated repeat contact (E39) stays just below the one-turn frustration threshold, and the vague opening of the repeated-fallback dialogue D6 is classified as `technical_issue` (0.73), so the fallback limit is never reached. Fixing them by tuning on the evaluation dialogues would break the isolation rule; the honest fix is more training data for complaints and indirect requests.
   - *E5 KB QA* MRR 0.828 / R@3 0.900 on the GPU profile (targets 0.90 / 0.95) and 0.771 on the CPU (0.80). The misses are mostly "do you sell X?" questions whose answer is "we don't": the answering passage shares almost no words with them. 30 test questions make each one worth about 0.03 MRR.
   - *E9 generator turns* take 2.5 s on average (target 0.9 s). FLAN-T5 decoding is bound by Python and kernel-launch overhead; `torch.compile` needs Triton, which is not installed. In practice the generator rarely runs (only INFO questions the KB cannot answer), and every other turn is well under target.
+- **GUI system cases TC13 and TC14 are `xfail`**: a short request with two misspelled key words is not corrected (Nova asks a clarifying question), and an out-of-scope question that names a city the KB mentions gets the store-locations passage from the unsure-question KB lookup.
 - **Golden dialogues D4 and D6 are `xfail`** with the real GPU NLU (and D4 also with `--no-transformers`), for the classifier errors above. The live D4 demo uses a plainer opening message.
-- **English only.** Arabic support (extension X3, CAMeL Tools) is not implemented; nor are X4 (Doc2Vec) and X5 (Gradio UI).
+- **English only.** Arabic support (extension X3, CAMeL Tools) is not implemented; nor are X4 (Doc2Vec) and X5 (a Gradio web UI; the desktop window `scripts/gui.py` covers the graphical customer side).
 - **DeBERTa-v3** (`--max-quality`) is implemented and unit-tested, but was not trained; the RoBERTa-based ensemble already meets every E2 target.
 - **Synthetic data.** The 6 META and 2 TECH_SUPPORT intents, the slot fillings, the KB and all evaluation dialogues were written for this project (seed 42). Scores on them overstate accuracy on real customer messages, and the synthetic TECH data has a known template bias (D-026).
 - **Mock world.** NovaTech, its policies, orders and customers are fictional; the backend is a JSON mock (`chatbot/backend/mock_api.py`). A real API client with the same `call(action, **args)` interface would replace it.

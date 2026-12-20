@@ -202,7 +202,7 @@ Don't start a phase until the previous phase's ✔ acceptance criteria pass.
 - ✔ (done 2026-12-20) Scripts run end to end; isolation passes. **E8 misses its target: success 0.750 GPU / 0.700 CPU (< 0.85)**, escalation precision 1.00, recall 0.75 / 0.70. First run 0.625 / 0.575; then the E8 simulated customer answers "skip" to an optional question asked after its script ends (4 dialogues), and a policy fix counts digit / invalid-value replies classified as social as failed slot attempts (rule 5). The remaining failures are classifier / policy errors on the request (incl. E39), not tuned. Other misses: E5 MRR (CPU 0.77 < 0.80; GPU 0.83 < 0.90, R@3 0.90 < 0.95) and the generator turns of E9. DECISIONS D-070
 
 ## P10 — Final deliverables (§17)
-- [x] All tests green, slow tests included (1126 passed, 3 xfailed: D4 ×2 / D6, D-066 / D-067)
+- [x] All tests green, slow tests included (1126 passed, 3 xfailed: D4 ×2 / D6, D-066 / D-067; with the GUI tests of D-072: 1162 passed, 5 xfailed)
 - [x] `models/` artefacts + `MANIFEST.json` (23 of 24 steps; `intent_deberta` is optional, `--max-quality`, not trained; every listed file present)
 - [x] `reports/SUMMARY.md` with the E1–E10 tables
 - [x] README: setup (incl. CUDA torch + laptop tips), architecture diagram, transformer-encoder explanation, how to chat and how to use the agent console, configuration reference, results, limitations, check_gpu output, PII/gitignore note
@@ -215,3 +215,4 @@ Don't start a phase until the previous phase's ✔ acceptance criteria pass.
 - [ ] X3 Arabic support via CAMeL Tools
 - [ ] X4 Doc2Vec ensemble member
 - [ ] X5 Gradio web demo (`scripts/web_demo.py`)
+- [x] Desktop chat window `scripts/gui.py` (tkinter, stdlib) with NLU analysis panel, 24 fast tests and 14 system test cases through the window (12 pass, TC13/TC14 known limitations as xfail) — D-072
