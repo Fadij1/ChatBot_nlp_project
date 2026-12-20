@@ -2,7 +2,7 @@
 
 NLP course project 1 (Chatbot). **Nova** is a task-oriented support bot for the fictional tech retailer **NovaTech**. It greets the customer and collects their details. It then classifies the request (35 intents), extracts slots (order number, email, device, …), and asks for anything still missing. Policy questions are answered from a knowledge base and simple actions run against a mock backend. When a human is needed, Nova hands the conversation to a customer-care executive along with a ticket and an automatic summary.
 
-The full specification is in [chatbot_project_spec.txt](chatbot_project_spec.txt) and the progress tracker is [CHECKLIST.md](CHECKLIST.md). Every design decision or deviation goes in [docs/DECISIONS.md](docs/DECISIONS.md).
+The project specification and the progress checklist are kept outside the repository. Every design decision or deviation goes in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 > **Status:** complete (P0–P10 and the GPU phases P-G0–P-G5). 16 of the 22 evaluation targets are met; the misses are listed under [Results](#results) and [Limitations](#limitations). Full tables: [reports/SUMMARY.md](reports/SUMMARY.md). Course topics → code: [docs/COURSE_MAPPING.md](docs/COURSE_MAPPING.md).
 
@@ -708,4 +708,4 @@ What the numbers say:
 - **Sentiment.** The binary SST-2 model on the CPU profile rates plain requests as fairly negative (frustration ≈ 0.6, below the thresholds); the GPU model's neutral class fixes this.
 - **Support hours.** Without the `tzdata` package Egypt's summer time can be one hour off (D-008); it is installed here through pandas.
 - **Single machine.** Customer and agent processes share files in `data/handoff/`; there is no network service or authentication, and a second agent opening an assigned ticket simply takes it over.
-- **Interactive check.** The two-terminal checklist below was run by a driver typing into both real terminals (19/19 steps, both profiles); a fully manual run, by a person, of the spinner animation and the prompt re-print after an incoming message is still open in CHECKLIST.md.
+- **Interactive check.** The two-terminal checklist below was run by a driver typing into both real terminals (19/19 steps, both profiles); a fully manual run, by a person, of the spinner animation and the prompt re-print after an incoming message is still open.

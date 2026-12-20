@@ -1,6 +1,6 @@
 # Design decisions & deviations
 
-Every deviation from [the spec](../chatbot_project_spec.txt), every dependency exception, and every version pin is recorded here (rules R1 and P10).
+Every deviation from the project specification (kept outside the repository), every dependency exception, and every version pin is recorded here (rules R1 and P10).
 
 ## D-001 — Repository root is the project root (P0)
 Spec §4 shows the layout under `nova_chatbot/`. The git repository itself is that root, so `config/`, `chatbot/`, `data/`, … sit at the top level. `chatbot.config.PROJECT_ROOT` resolves relative paths against it, so scripts work from any working directory.
@@ -488,7 +488,7 @@ Found by replaying the golden dialogues with the real NLU; general rules, not th
 - **Where the spec's dependency questions are answered:** torch outside `requirements.txt` (D-002), sentencepiece / protobuf (D-003), Sent2Vec / Stanford NER / CAMeL Tools / CRF replacements (D-004), `huggingface_hub` as the download layer (D-022), Python 3.13 (D-010).
 - **Golden-rule audit, re-run for P10** (AST scan of `chatbot/` and `scripts/`): R1 no import outside §2.2 + stdlib + `huggingface_hub` (the only other top-level import is `scripts/evaluate_all.py` importing its sibling `train_all`); R2 every module docstring has its "Course topic"; R7 no `print` in `chatbot/` outside the CLI package; R8 every module is imported by a test, directly or through its factory (`create_intent_model("tfidf_lr")` reaches `intent_classical`, the HMM slot tagger is built by name).
 - **Spec §17 "E1–E9 tables"**: SUMMARY.md has E1–E10 (E10 is the GPU training table of §18). **"check_gpu.py output pasted in README"**: re-run on 2026-12-20; the output is identical to the 2026-12-14 run already in the README.
-- **Not done, recorded as limitations in the README:** the E5, E8 and E9-generator targets (D-050, D-057, D-069, D-070); DeBERTa-v3 is implemented but not trained (`--max-quality`); the optional extensions X3–X5; a fully manual (human-typed) two-terminal run (the driver-typed run in real terminals passed, CHECKLIST P9).
+- **Not done, recorded as limitations in the README:** the E5, E8 and E9-generator targets (D-050, D-057, D-069, D-070); DeBERTa-v3 is implemented but not trained (`--max-quality`); the optional extensions X3–X5; a fully manual (human-typed) two-terminal run (the driver-typed run in real terminals passed, P9).
 - **Tests (P10 acceptance).** `pytest` with the slow tests: 1126 passed, 3 xfailed (D4 on both profiles and D6 on the GPU profile, D-066 / D-067), 0 failed, 0 skipped, 6 min 23 s on the RTX 4060.
 - **Demo script.** The README's D1 / D3 / D4 demo uses the golden transcripts' customer lines, except D4's opening (the plainer "There is a problem with my payment, I was charged twice!!!", D-067), and quotes Nova's replies as recorded by driving `chat.py` / `agent.py` on the GPU profile.
 
