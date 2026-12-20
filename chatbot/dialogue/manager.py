@@ -30,7 +30,10 @@ policy steps in this exact order:
    clarification, ELIZA options);
 6. COLLECTING: (a) fill every valid slot of the active intent, in any order;
    (b) an invalid answer counts an attempt (max -> escalate
-   ``slot_validation_failed``) and re-asks with the validator's message;
+   ``slot_validation_failed``) and re-asks with the validator's message; a
+   social reply ("hi", "ok") is re-asked without counting, unless it holds a
+   digit or an invalid value for the awaited slot ("123", "ORD-99" classified
+   as greeting / affirm are failed attempts, D-070);
    (c) a clear different intent (>= ``switch_intent_confidence``, not META,
    not ``inform``) pushes the active one on the stack ("I'll come back to
    ..."); (d) all required slots -> execute by type: INFO (KB QA, else the
@@ -128,6 +131,7 @@ ORDER_ACTIONS = frozenset({"get_order_status", "cancel_order", "update_address",
                            "send_invoice"})       # "not found" re-asks the order number (not for refunds)
 BYE_RE = re.compile(r"\b(?:bye|goodbye|good bye|see you|that'?s all|that is all|nothing else)\b", re.IGNORECASE)
 SOCIAL_INTENTS = frozenset({"greeting", "thanks", "goodbye", "affirm", "deny"})
+SLOT_ATTEMPT_RE = re.compile(r"\d")      # a reply with a digit is an attempt at the awaited value, not small talk
 SHORT_MESSAGE_WORDS = 6
 OWN_ORDER_RE = re.compile(r"\b(?:my|our)\s+(?:\w+\s+)?(?:order|package|parcel|delivery|shipment|purchase|item)s?\b",
                           re.IGNORECASE)
@@ -912,7 +916,9 @@ class DialogueManager:
             return
         filled = self._fill_slots(nlu, state, spec)                         # (a)
         pending = state.pending_slot
-        social = getattr(nlu, "intent", None) in SOCIAL_INTENTS and not filled
+        attempt = bool(pending and (SLOT_ATTEMPT_RE.search(text)
+                                    or pending in (getattr(nlu, "invalid_entities", {}) or {})))
+        social = getattr(nlu, "intent", None) in SOCIAL_INTENTS and not filled and not attempt
         if social and nlu.intent == "goodbye":
             self._close(state, out)
             return

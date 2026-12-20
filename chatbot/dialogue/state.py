@@ -37,6 +37,7 @@ from typing import Any
 PHASES = ("ONBOARDING", "IDLE", "COLLECTING", "CONFIRMING", "AWAITING_FEEDBACK", "HANDOFF", "CLOSED")
 FEEDBACK_KINDS = ("kb_tips", "offer_agent", "backend_alternative", "clarify_intent", "options")
 ONBOARDING_FIELDS = ("customer_name", "email", "phone")
+OUTCOME_EVENTS = ("resolved", "backend", "ticket", "handoff")      # events that carry a slot snapshot
 
 
 def _now_iso() -> str:
@@ -102,6 +103,9 @@ class DialogueState:
         self.updated_at = ts
 
     def add_event(self, kind: str, ts: str, **data: Any) -> None:
+        """Record an event; outcome events also keep a copy of the slots (the task clears them, E8 scores them)."""
+        if kind in OUTCOME_EVENTS and "slots" not in data:
+            data["slots"] = dict(self.slots)
         self.events.append({"type": kind, "ts": ts, **data})
 
     def outcome(self) -> str:

@@ -1,0 +1,49 @@
+{
+  "ok": true,
+  "max_coincidence_rate": 0.01,
+  "checks": {
+    "code": {
+      "ok": true,
+      "hard": true,
+      "violations": [],
+      "what": "no module outside chatbot/evaluation and chatbot/data_prep reads an evaluation file"
+    },
+    "intent_splits": {
+      "ok": true,
+      "hard": true,
+      "test_text_in_train_val": [],
+      "val_text_in_train": [],
+      "test_groups_in_train_val": [],
+      "val_groups_in_train": [],
+      "what": "intent TEST / VAL share no text or template group with the training data"
+    },
+    "kb_questions": {
+      "ok": true,
+      "hard": true,
+      "leaked": [],
+      "what": "no KB evaluation question among the KB training questions"
+    },
+    "noisy_test": {
+      "ok": true,
+      "hard": false,
+      "n": 2661,
+      "max_rate": 0.01,
+      "coincidences": [
+        "um hello there"
+      ],
+      "rate": 0.00038,
+      "what": "noisy TEST sentences equal to a TRAIN / VAL sentence (typo noise can do this)"
+    },
+    "e8_turns": {
+      "ok": true,
+      "hard": false,
+      "n": 57,
+      "max_rate": 0.05,
+      "coincidences": [
+        "my NovaBook Pro 14 keeps overheating"
+      ],
+      "rate": 0.01754,
+      "what": "E8 dialogue turns (4+ words) equal to a training sentence (a synthetic template can produce one)"
+    }
+  }
+}

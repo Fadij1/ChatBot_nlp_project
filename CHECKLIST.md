@@ -185,20 +185,21 @@ Don't start a phase until the previous phase's ✔ acceptance criteria pass.
 - ✔ (done 2026-12-20) GPU mean 78 ms/turn without generator (< 250), 76 ms with it enabled (< 900); peak inference VRAM 4.31 GB (< 5 GB); CPU 28 ms (< 500). **Turns the generator answers: 2.48 s mean, p95 3.71 s (> 900 ms)**: decoding is bound by launch overhead (5.3 ms GPU / 15–18 ms per token); greedy, static cache, `cudagraphs` compile and fused kernels tried, none enough. In the E8 dialogues the KB answers every INFO question, so the generator never runs there. DECISIONS D-069
 
 ## Training & evaluation scripts
-- [ ] `scripts/train_all.py`: steps 1–17 (§8), `--profile`, `--only`, `--skip`, `--seeds`, `--max-quality`, `--resume`; `free_gpu()` between steps; writes `models/MANIFEST.json` (date, config hash, val metric)
-- [ ] `scripts/evaluate_all.py` + the `chatbot/evaluation/eval_*.py` modules:
-  - [ ] E1 POS accuracies
-  - [ ] E2 Intent (per model, clean/noisy, confusion CSV, confused pairs, OOS P/R, ECE, mean ± std)
-  - [ ] E3 Slots (entity P/R/F1 per slot, token accuracy)
-  - [ ] E4 Similarity (Pearson, MAE, QWK, ablation)
-  - [ ] E5 KB QA (P@1, R@3, MRR, sentence acc@1, ROUGE-L, reader EM/F1)
-  - [ ] E6 Responses (BLEU/ROUGE retrieval vs generator, oracle intent, guardrail rejection rate)
-  - [ ] E7 Summaries (ROUGE extractive vs abstractive)
-  - [ ] E8 End-to-end (40 dialogues, fake clock: success ≥ 85%, slot accuracy, escalation P/R, average turns)
-  - [x] E9 Latency (mean/p95, peak VRAM) — `eval_latency.run_e9` (P-G5; `evaluate_all.py` only has to call it)
-  - [ ] E10 GPU training table → `reports/gpu_training.csv`
-  - [ ] Auto-generate `reports/SUMMARY.md` (CPU vs GPU side by side)
-- [ ] Assert that eval data is never used for training/tuning/selection
+- [x] `scripts/train_all.py`: steps 1–17 (§8), `--profile`, `--only`, `--skip`, `--seeds`, `--max-quality`, `--resume`; `free_gpu()` between steps; writes `models/MANIFEST.json` (date, config hash, val metric) (+ `--list`; `--resume` skips a step only with the same config hash and its files present)
+- [x] `scripts/evaluate_all.py` + the `chatbot/evaluation/eval_*.py` modules (E8 run every time; E3 / E5 / E6 / E7 / E9 with `--rerun`; E1 / E2 / E4 / E10 collected from the training reports, D-070):
+  - [x] E1 POS accuracies
+  - [x] E2 Intent (per model, clean/noisy, confusion CSV, confused pairs, OOS P/R, ECE, mean ± std)
+  - [x] E3 Slots (entity P/R/F1 per slot, token accuracy)
+  - [x] E4 Similarity (Pearson, MAE, QWK, ablation)
+  - [x] E5 KB QA (P@1, R@3, MRR, sentence acc@1, ROUGE-L, reader EM/F1)
+  - [x] E6 Responses (BLEU/ROUGE retrieval vs generator, oracle intent, guardrail rejection rate)
+  - [x] E7 Summaries (ROUGE extractive vs abstractive)
+  - [x] E8 End-to-end (40 dialogues, fake clock: success ≥ 85%, slot accuracy, escalation P/R, average turns) — `chatbot/evaluation/eval_dialogues.py` → `reports/e2e_eval.json`, GPU + CPU
+  - [x] E9 Latency (mean/p95, peak VRAM) — `eval_latency.run_e9` (P-G5; `evaluate_all.py --rerun E9`)
+  - [x] E10 GPU training table → `reports/gpu_training.csv` (summarised per model and phase in SUMMARY.md)
+  - [x] Auto-generate `reports/SUMMARY.md` (CPU vs GPU side by side; targets PASS / FAIL; production configuration; isolation checks) — `chatbot/evaluation/summary.py`
+- [x] Assert that eval data is never used for training/tuning/selection — `chatbot/evaluation/isolation.py` (AST scan of the code + split / KB-question disjointness; 2 exact-text coincidences reported and tolerated), run by `evaluate_all.py` and `tests/test_evaluate_all.py`
+- ✔ (done 2026-12-20) Scripts run end to end; isolation passes. **E8 misses its target: success 0.750 GPU / 0.700 CPU (< 0.85)**, escalation precision 1.00, recall 0.75 / 0.70. First run 0.625 / 0.575; then the E8 simulated customer answers "skip" to an optional question asked after its script ends (4 dialogues), and a policy fix counts digit / invalid-value replies classified as social as failed slot attempts (rule 5). The remaining failures are classifier / policy errors on the request (incl. E39), not tuned. Other misses: E5 MRR (CPU 0.77 < 0.80; GPU 0.83 < 0.90, R@3 0.90 < 0.95) and the generator turns of E9. DECISIONS D-070
 
 ## P10 — Final deliverables (§17)
 - [ ] All tests green, slow tests included

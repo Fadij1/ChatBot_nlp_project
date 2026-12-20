@@ -199,7 +199,11 @@ python scripts/train_all.py --profile gpu --only biencoder reranker kb_tune kb_q
 python scripts/train_all.py --profile gpu --only generator response_eval summary_eval   # FLAN-T5 generator, E6, E7 (P-G4)
 python scripts/train_all.py --profile gpu --only intent_roberta --seeds 1   # quick: seed 42 only (still the LR search)
 python scripts/train_all.py --profile gpu --max-quality                  # also DeBERTa-v3-base
+python scripts/train_all.py --profile gpu --resume       # continue an interrupted run (skips steps done with this config)
+python scripts/train_all.py --list                       # the 24 steps, in order
 ```
+
+Every step records its files, date, config hash and main validation metric in `models/MANIFEST.json`, and the GPU memory is released between steps. `--resume` skips a step only when the manifest shows it done with the **same config hash** and its files still exist, so any config change re-runs it.
 
 | Step | Output |
 |---|---|
@@ -357,6 +361,17 @@ Learned weights: sbert 0.38, tfidf 0.17, w2v 0.15, lsa 0.11, wordnet 0.10, term 
 Answers on the test set: exact-sentence accuracy 0.767 (CPU 0.667), exact match 0.533, token-F1 0.714, ROUGE-L 0.704, 97% answered. On all 80 evaluation questions the pipeline reaches MRR 0.860 / R@3 0.938 (hybrid alone 0.878 / 0.938).
 
 **The E5 GPU targets (MRR ≥ 0.90, R@3 ≥ 0.95) are not met: MRR 0.828, R@3 0.900 on the test set.** What helped most: repeating the 201 KB pairs ×10 in the bi-encoder training (they were 0.4% of the batches) and mined hard negatives. On the KB hold-out the re-ranker still helps a little (fused MRR 0.955 vs plain 0.947), but on the test questions — paraphrases that share few words with the KB — the hybrid alone ranks best: the re-ranker was fine-tuned on KB training questions in a different style. An earlier version tuned its settings on the 50 "fit" evaluation questions and scored 0.847 / 0.933; that broke the rule that evaluation data never tunes anything, so it was replaced (DECISIONS D-055..D-058).
+
+## Evaluation
+
+```
+python scripts/evaluate_all.py                         # isolation check + E8 + reports/SUMMARY.md
+python scripts/evaluate_all.py --rerun E3 E5 E6 E7 E9  # also recompute these from the saved models (or --rerun all)
+python scripts/evaluate_all.py --only E8 --configs cpu
+python scripts/evaluate_all.py --summary-only          # rebuild SUMMARY.md from the reports on disk
+```
+
+`evaluate_all.py` first checks that no evaluation data trains, tunes or selects a model (`chatbot/evaluation/isolation.py` → `reports/isolation.json`). It then runs E8, the end-to-end dialogues (`chatbot/evaluation/eval_dialogues.py` → `reports/e2e_eval.json`, GPU and CPU profiles), and writes [`reports/SUMMARY.md`](reports/SUMMARY.md): every E1–E10 table, CPU vs GPU side by side, each target with PASS / FAIL, the production configuration and the isolation checks. E1, E2, E4 and E10 are scored where the models are trained, so they are collected from the reports `train_all.py` wrote; re-scoring them means re-training.
 
 ## How the transformer encoder works
 

@@ -82,7 +82,11 @@ GPU profile (spec §18; skipped on the CPU profile or without CUDA):
    Every GPU run is logged to reports/gpu_training.csv (E10).
 
 Every step logs its time and records its artefacts in models/MANIFEST.json
-(date, config hash, metric).
+(date, config hash, metric). The GPU memory is released after every step
+(``hw.free_gpu``). With --resume, a step is skipped when MANIFEST.json shows it
+done with the same config hash and its files are still there (an interrupted
+run continues where it stopped); a changed config re-runs the step. Evaluation
+only (E1-E10, SUMMARY.md): scripts/evaluate_all.py.
 
 Usage:
     python scripts/train_all.py                      # all steps
@@ -92,6 +96,8 @@ Usage:
     python scripts/train_all.py --profile gpu --only slots_bert
     python scripts/train_all.py --profile gpu --max-quality      # + DeBERTa-v3
     python scripts/train_all.py --profile gpu --skip generator   # save ~45 min
+    python scripts/train_all.py --profile gpu --resume           # continue an interrupted run
+    python scripts/train_all.py --list                           # the steps, in order
 """
 
 from __future__ import annotations
@@ -168,6 +174,20 @@ def update_manifest(cfg: dict[str, Any], step: str, info: dict[str, Any]) -> Pat
     manifest.setdefault("artefacts", {})[step] = {"date": _now(), "config_hash": config_hash(cfg), **info}
     manifest["updated_at"] = _now()
     return write_json(path, manifest)
+
+
+def resume_reason(cfg: dict[str, Any], step: str, manifest: dict[str, Any]) -> str | None:
+    """Why ``step`` must run under --resume; None when it is done with this config and its files exist."""
+    entry = manifest.get("artefacts", {}).get(step)
+    if not entry:
+        return "not in MANIFEST.json"
+    if entry.get("skipped"):
+        return f"skipped last time ({entry['skipped']})"
+    if entry.get("config_hash") != config_hash(cfg):
+        return "config changed since the last run"
+    models = get_path("models", cfg)
+    missing = [f for f in entry.get("files", []) if not (models / f).exists()]
+    return f"{missing[0]} is missing" if missing else None
 
 
 # --- steps ----------------------------------------------------------------------------
@@ -1101,12 +1121,18 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                    help="also fine-tune DeBERTa-v3-base (intent_deberta step), bf16 only")
     p.add_argument("--force-distilbert", action="store_true",
                    help="intent step: also fine-tune DistilBERT, even if disabled in the config or without a GPU")
+    p.add_argument("--resume", action="store_true",
+                   help="skip the steps MANIFEST.json shows done with the same config hash (files still there)")
+    p.add_argument("--list", action="store_true", help="print the steps in order and exit")
     p.add_argument("--debug", action="store_true", help="DEBUG logging on the console")
     return p.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    if args.list:
+        print("\n".join(f"{i:>2}. {name}" for i, name in enumerate(STEPS, start=1)))
+        return 0
     setup_logging(debug=args.debug, console_level=logging.INFO)
     cfg = load_config()
     if args.profile:
@@ -1116,9 +1142,17 @@ def main(argv: list[str] | None = None) -> int:
     cfg["_cli"] = {"seeds": args.seeds, "max_quality": bool(args.max_quality)}
     set_global_seed(cfg.get("seed", 42))
     steps = [s for s in (args.only or list(STEPS)) if s not in args.skip]
+    manifest_path = get_path("models", cfg) / "MANIFEST.json"
+    manifest = read_json(manifest_path) if args.resume and manifest_path.exists() else {}
     failures = 0
     for i, name in enumerate(steps, start=1):
         print(f"[{i}/{len(steps)}] {name}")
+        if args.resume:
+            reason = resume_reason(cfg, name, manifest)
+            if reason is None:
+                print("  already done with this config (--resume): skipped")
+                continue
+            print(f"  runs: {reason}")
         t0 = time.perf_counter()
         try:
             info = STEPS[name](cfg)
@@ -1126,7 +1160,9 @@ def main(argv: list[str] | None = None) -> int:
             logger.exception("Step %s failed", name)
             print(f"  {name} FAILED: {exc}")
             failures += 1
+            free_gpu()
             continue
+        free_gpu()                                   # spec §18: release the VRAM between steps
         elapsed = time.perf_counter() - t0
         update_manifest(cfg, name, {**info, "seconds": round(elapsed, 1)})
         logger.info("Step %s done in %.1fs", name, elapsed)

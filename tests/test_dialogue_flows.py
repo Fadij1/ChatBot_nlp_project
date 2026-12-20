@@ -392,6 +392,22 @@ def test_slot_validation_fails_three_times(bot_factory: Any) -> None:
     assert state.ticket_id in joined(r3)
 
 
+def test_slot_answers_classified_as_social_still_count_as_attempts(bot_factory: Any) -> None:
+    # D-070: "123" / "ORD-99" classified greeting / affirm used to be re-asked without counting, so the
+    # 3-attempt handoff never came; a plain "ok" is still small talk and does not count
+    bot = bot_factory({"track my order": ("track_order", 0.96), "ok": ("affirm", 0.90), "123": ("greeting", 0.34),
+                       "ord-99": ("affirm", 0.53), "my order": ("place_order", 0.44)})
+    state = bot.onboarded()
+    bot.say(state, "track my order")
+    bot.say(state, "ok")
+    assert state.slot_attempts == {} and state.pending_slot == "order_number"
+    bot.say(state, "123")
+    bot.say(state, "ORD-99")
+    assert state.slot_attempts == {"order_number": 2}
+    bot.say(state, "my order")
+    assert state.phase == "HANDOFF" and state.escalation_reason == "slot_validation_failed", state.transcript
+
+
 def test_backend_not_found_counts_an_attempt_and_reasks(bot_factory: Any) -> None:
     bot = bot_factory({"track order ord-999999": ("track_order", 0.97)})
     state = bot.onboarded()
