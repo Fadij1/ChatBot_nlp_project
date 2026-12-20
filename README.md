@@ -4,7 +4,9 @@ NLP course project 1 (Chatbot). **Nova** is a task-oriented support bot for the 
 
 The full specification is in [chatbot_project_spec.txt](chatbot_project_spec.txt) and the progress tracker is [CHECKLIST.md](CHECKLIST.md). Every design decision or deviation goes in [docs/DECISIONS.md](docs/DECISIONS.md).
 
-> **Status:** P0 (scaffold) done. Later sections are filled in as each phase lands.
+> **Status:** complete (P0–P10 and the GPU phases P-G0–P-G5). 16 of the 22 evaluation targets are met; the misses are listed under [Results](#results) and [Limitations](#limitations). Full tables: [reports/SUMMARY.md](reports/SUMMARY.md). Course topics → code: [docs/COURSE_MAPPING.md](docs/COURSE_MAPPING.md).
+
+**Quick start** (after [Setup](#setup), [Data](#data) and [Training](#training)): `python scripts/chat.py` in one terminal, `python scripts/agent.py --name Omar` in another. The [demo script](#demo-script-d1-d3-d4) walks through three conversations.
 
 ---
 
@@ -25,7 +27,7 @@ python scripts/check_gpu.py
 pytest                 # add -m "not gpu" on a machine without CUDA
 ```
 
-`check_gpu.py` on the development laptop (2026-12-14):
+`check_gpu.py` on the development laptop (2026-12-14; re-run on 2026-12-20 for P10 with the same output):
 
 ```text
 torch version        : 2.11.0+cu128
@@ -43,7 +45,16 @@ CUDA OK
 
 If it prints `CUDA NOT AVAILABLE`, a CPU-only torch was installed: re-run step 1 inside the venv. Without CUDA everything still runs on the CPU profile (with a WARNING).
 
-Later phases add: `scripts/download_resources.py`, `scripts/prepare_data.py`, `scripts/train_all.py`, `scripts/evaluate_all.py`.
+Then build everything, in this order (details in the sections below):
+
+```powershell
+python scripts/download_resources.py   # NLTK data, spaCy model, Bitext dataset, HF models
+python scripts/prepare_data.py         # splits, synthetic data, KB, eval files, mock backend
+python scripts/train_all.py --profile gpu   # all training steps (about 2.5 h on the RTX 4060; --profile cpu for the light set)
+python scripts/evaluate_all.py --rerun all  # E1–E10 → reports/SUMMARY.md
+```
+
+`pytest -m "not slow"` runs the fast tests in about 2 minutes without any trained model; `pytest` also runs the slow ones (real models, golden dialogues on both profiles, the two-process handoff).
 
 ### Laptop GPU tips
 - Keep the charger plugged in and use Windows power mode "Best performance".
@@ -62,6 +73,56 @@ docs/          DECISIONS.md, COURSE_MAPPING.md
 chatbot/       the Python package (one sub-package per pipeline stage)
 scripts/       CLIs: data prep, training, evaluation, chat, agent console
 tests/         pytest suite
+```
+
+## Architecture
+
+One customer turn, from the keyboard to the reply (GPU-profile models in brackets; the CPU profile uses the classical / RNN models and falls back to them whenever CUDA or a GPU model is missing):
+
+```
+ terminal 1: scripts/chat.py (chatbot/cli/customer.py)
+        │  text
+        ▼
+ ┌─────────────────────────── DialogueManager.handle()  (dialogue/manager.py) ────────────────────────────┐
+ │  NLU.parse()  (nlu/pipeline.py)                                                                        │
+ │   ├─ Preprocessor: regex clean + entity masking → tokenize → spell-correct → stopwords → lemma / POS   │
+ │   ├─ Intent: soft-voting ensemble  bigru + sbert_lr (+ tfidf_svm)   [RoBERTa + tfidf_svm + bigru_gpu]  │
+ │   │          + out-of-scope rule (low confidence AND low similarity to every training utterance)       │
+ │   ├─ Entities: regex > expected slot > tagger (BiLSTM [BERT]) > spaCy/NLTK NER > dictionary → validate │
+ │   └─ Sentiment: SST-2 DistilBERT [Twitter-RoBERTa] + lexicon + CAPS + "!" → frustration score          │
+ │                                                                                                        │
+ │  policy steps, in order:                                                                               │
+ │  0 record the turn   1 global commands (/agent /restart /quit)                                         │
+ │  2 live handoff? → relay the message to the agent, the bot stays silent                                │
+ │  3 EscalationPolicy (handoff/escalation.py): explicit request, always-escalate intent, repeated        │
+ │    fallback, frustration, failed slot, low-confidence sensitive intent, backend refusal                │
+ │  4 onboarding (name, e-mail, phone)   5 confirmation (yes / no)                                        │
+ │  6 slot collection (any order, invalid → re-ask, intent switch → stack), then execute by type:         │
+ │      INFO     → KB QA (qa/: question analysis → retrieval [hybrid MPNet + re-ranker] → answer          │
+ │                 [SQuAD2 reader]) else retrieved Bitext reply [FLAN-T5 + 5 guardrails]                  │
+ │      ACTION   → mock backend (backend/mock_api.py) → template reply                                    │
+ │      TICKET   → non-urgent ticket (technical issues: KB tips first)                                    │
+ │      ESCALATE → collect details, then live handoff                                                     │
+ │  7 idle: small talk, new intent, or ELIZA clarification (dialogue/eliza.py) when it cannot place it    │
+ │  8 resume a stacked intent ("Now, back to ...")   9 personalise, save data/sessions/<id>.json          │
+ │  the whole turn: try/except → "internal_error" handoff                                                 │
+ └───────────────────────────────────────────────┬────────────────────────────────────────────────────────┘
+                                                 │ handoff
+                                                 ▼
+      handoff/tickets.py: data/handoff/tickets.jsonl + one message file per ticket
+      handoff/summarizer.py: extractive summary [+ DistilBART abstractive]
+                                                 │ polled every handoff.poll_interval_sec (1 s) by both processes
+                                                 ▼
+ terminal 2: scripts/agent.py --name Omar (chatbot/cli/agent.py): list / open / reply / close
+```
+
+Offline, the scripts build everything the chat loads:
+
+```
+download_resources.py ─► prepare_data.py ─► train_all.py ─► models/ + MANIFEST.json ─► evaluate_all.py ─► reports/SUMMARY.md
+ (NLTK, spaCy, Bitext,   (splits, synthetic    (24 steps:      (git-ignored)              (isolation check,
+  HF models)              data, KB, eval,       POS … generator)                          E1–E10)
+                          mock backend)
 ```
 
 ## Configuration
@@ -522,6 +583,110 @@ Also worth checking: wait 60 s after step 4 without opening the ticket ("An agen
 
 The same D4 flow runs automatically as two real processes on both profiles: `pytest tests/test_cli.py -m slow` (`test_two_processes_d4_live_handoff`).
 
+## Demo script (D1, D3, D4)
+
+Three of the spec's golden conversations (§10), typed on the GPU profile. Nova's replies below were recorded on 2026-12-20 (template variants and the greeting by first name can differ from run to run). Use `--ignore-hours` outside Sunday–Thursday 9:00–17:00 Cairo time, so that D4 gets a live agent.
+
+**D1 — order tracking, resolved by the bot** (terminal 1: `python scripts/chat.py`)
+
+| Customer types | Nova |
+|---|---|
+| *(start)* | Hi, I'm Nova, NovaTech's virtual assistant. May I have your name? |
+| `hey, I'm Sara Ali` | Nice to meet you, Sara! What's your email address? |
+| `sara.ali@gmail` | Sara, hmm, that email address seems incomplete. Could you type it again (name@example.com)? |
+| `sara.ali@gmail.com` | I found your account - welcome back, Sara! / Thanks! And a phone number in case we need to call you? (type "skip" to skip) |
+| `01012345678` | Great, you're all set. How can I help you today? |
+| `where is my package` | Sara, happy to help with that. / Could you share your order number? It looks like ORD-123456 … (type "skip" if you don't have it) |
+| `100023` | Here's the latest on order ORD-100023 (NovaBuds 2): it's shipped, and the expected delivery date is 18 Dec 2026. / Is there anything else I can help you with? |
+| `no thanks bye` | You're welcome, Sara. Have a great day! *(the chat ends and the session is saved)* |
+
+Shown: name and e-mail extraction, e-mail validation and re-ask, the account lookup, the `track_order` intent, the bare 6-digit order number accepted because the bot asked for it, the mock-backend lookup.
+
+**D3 — policy question answered from the knowledge base** (terminal 1: `python scripts/chat.py`)
+
+| Customer types | Nova |
+|---|---|
+| `I'm Omar Khaled` | Nice to meet you, Omar! What's your email address? |
+| `omar.khaled@outlook.com` | Welcome back, Omar - I can see your account. / Thanks! And a phone number …? |
+| `skip` | Omar, great, you're all set. How can I help you today? |
+| `how long do I have to send back a laptop I don't like?` | You can return most products within 14 days of delivery as long as they are in their original condition and packaging. Source: Return Policy / Is there anything else I can help you with? |
+| `thanks, bye` | You're welcome, Omar. Have a great day! |
+
+Shown: KB question answering. The question shares almost no words with the policy ("send back" vs "return", "laptop" vs "products"), so the answer comes from the hybrid MPNet retrieval + re-ranker + answer extraction, with its source document.
+
+**D4 — payment problem, live handoff to a human** (two terminals; start terminal 2 first)
+
+| Step | Terminal 1 — customer: `python scripts/chat.py --ignore-hours` | Terminal 2 — agent: `python scripts/agent.py --name Omar` |
+|---|---|---|
+| 1 | | NovaTech agent console - signed in as Omar. … No open tickets. |
+| 2 | `Sara Ali`, `sara.ali@gmail.com`, `skip` → "How can I help you today?" | |
+| 3 | `There is a problem with my payment, I was charged twice!!!` → I'm sorry about the trouble. / Could you share your order number? | |
+| 4 | `ORD-100045` → How did you pay for it? | |
+| 5 | `visa card` → Thank you. / I'm connecting you with a customer care executive now. I've shared the details of our conversation, so you won't need to repeat yourself. / Your ticket number is T-20261220-0001. Estimated wait: ~2 minutes. | `* New ticket T-20261220-0001 \| HIGH \| payment_issue \| Sara Ali` |
+| 6 | | `list` → `1  T-20261220-0001  HIGH  open  payment_issue  Sara Ali / always_escalate_intent` |
+| 7 | `[NovaTech] Omar joined the conversation.` | `open 1` → the ticket summary (below) and the conversation so far |
+| 8 | `[Agent Omar]: Hi Sara, I can see the double charge on ORD-100045.` | `Hi Sara, I can see the double charge on ORD-100045.` |
+| 9 | `great, how long will it take?` (Nova stays silent) | `[Sara]: great, how long will it take?` |
+| 10 | `[NovaTech] Ticket closed: Duplicate charge reversed, 3-5 business days.` / Sara, Nova is back. Anything else I can help you with? | `close Duplicate charge reversed, 3-5 business days.` |
+| 11 | `/quit` → You're welcome, Sara. Have a great day! | `quit` → Signed out. |
+
+The summary the agent sees at step 7:
+
+```text
+=== T-20261220-0001 | HIGH | assigned | opened 3s ago ===
+Customer: Sara Ali <sara.ali@gmail.com> | verified
+Main issue: payment_issue (conf 0.96) | Priority: HIGH | Reason: always_escalate_intent
+Details: issue_description='There is a problem with my payment, I was charged twice!!!'; order_number=ORD-100045; payment_method=credit card
+Sentiment: frustration steady at 0.00 (peak 0.73)
+Auto summary: Issue description: There is a problem with my payment, I was charged twice!!! Order number: ORD-100045. ...
+Key customer sentences: There is a problem with my payment, I was charged twice!!!
+```
+
+Shown: an always-escalate intent whose details are collected first ("visa card" normalised to `credit card`), the priority raised to HIGH by the frustration peak (0.73 ≥ 0.6), the ticket with both summaries, live messages in both directions through `data/handoff/`, and the hand-back to Nova when the agent closes the ticket. The golden transcript opens with "I was charged TWICE for my order this is ridiculous!!!", which the trained classifiers do not read as a payment issue (see [Limitations](#limitations)), so the demo uses a plainer complaint.
+
 ## Results
 
-*(P10: tables from `reports/SUMMARY.md`.)*
+All numbers come from [`reports/SUMMARY.md`](reports/SUMMARY.md), which `scripts/evaluate_all.py` generates from the files in `reports/` (every E1–E10 table, CPU vs GPU side by side). TEST splits and `data/eval/` were never used to train, tune or select anything; `evaluate_all.py` checks this before it reports (`chatbot/evaluation/isolation.py`, last table of SUMMARY.md). The per-phase sections above explain each result.
+
+**16 of 22 targets met.**
+
+| Eval | What | Target | CPU profile | GPU profile |
+|---|---|---|---|---|
+| E1 | POS tagging accuracy (no target; best tagger) | – | HMM 0.9474 | – |
+| E2 | Intent macro-F1, clean test | ≥ 0.95 / ≥ 0.985 | **0.9866 ✔** | **0.9908 ✔** |
+| E2 | Intent macro-F1, noisy test | ≥ 0.85 / ≥ 0.93 | **0.9670 ✔** | **0.9681 ✔** |
+| E2 | Out-of-scope recall | ≥ 0.80 / ≥ 0.90 | **0.90 ✔** | **0.90 ✔** |
+| E2 | Calibration (ECE) | – / ≤ 0.03 | – | **0.0095 ✔** |
+| E3 | Slot entity-F1 (BiLSTM / BERT; joint head 0.9993) | ≥ 0.90 / ≥ 0.95 | **0.9963 ✔** | **1.0000 ✔** |
+| E4 | Similarity vs human grades, best measure (no target) | – | SBERT Pearson 0.555, QWK 0.446 | – |
+| E5 | KB QA MRR, 30 held-out questions | ≥ 0.80 / ≥ 0.90 | 0.771 ✘ | 0.828 ✘ |
+| E5 | KB QA Recall@3 | – / ≥ 0.95 | 0.867 | 0.900 ✘ |
+| E6 | Response ROUGE-L: generator > retrieval | generator wins | retrieval 0.396 | **generator 0.435 ✔** (guarded 0.454) |
+| E7 | Handoff summary ROUGE-L (no target) | – | extractive 0.484 | abstractive 0.404 |
+| E8 | Task success, 40 scripted dialogues | ≥ 0.85 | 0.700 ✘ | 0.750 ✘ |
+| E8 | Escalation precision / recall | – | 1.00 / 0.70 | 1.00 / 0.75 |
+| E9 | Mean latency per turn | < 500 ms / < 250 ms | **28 ms ✔** | **78 ms ✔** (76 ms with the generator on ✔) |
+| E9 | Turns the generator answers | < 900 ms | – | 2,483 ms ✘ |
+| E9 | Peak inference VRAM | < 5 GB | – | **4.31 GB ✔** |
+| E10 | GPU training (no target) | – | – | 7 GPU models, 28 runs, peak 6.08 GB (bi-encoder); `reports/gpu_training.csv` |
+
+What the numbers say:
+- **Understanding a single message is solved on this data.** Intent and slot targets are all met on both profiles, with OOS precision 1.00. The slot test sentences are synthetic template fillings, so near-perfect slot scores overstate real-world accuracy.
+- **The GPU profile is better wherever there is headroom:** KB QA MRR 0.771 → 0.828, answer-sentence accuracy 0.667 → 0.767, E8 success 0.700 → 0.750, response ROUGE-L 0.396 → 0.454 (guarded generator).
+- **End-to-end success is the weakest number.** The pieces score ≥ 0.98, but a conversation fails if any turn goes wrong. 10 of the 40 dialogues fail on the GPU profile, almost all on the customer's opening request (an emotional or indirect complaint classified as another intent). When Nova does hand off, it is always right (precision 1.00), but it misses a quarter of the conversations that need a human.
+
+## Limitations
+
+- **Targets missed** (reported, not tuned away; DECISIONS D-050, D-057, D-069, D-070):
+  - *E8 task success* 0.75 GPU / 0.70 CPU (< 0.85). The remaining failures are classifier and policy errors on the opening request: "I was charged TWICE for my order this is ridiculous!!!" (D4) is read as `get_refund` or `switch_account`, a frustrated repeat contact (E39) stays just below the one-turn frustration threshold, and the vague opening of the repeated-fallback dialogue D6 is classified as `technical_issue` (0.73), so the fallback limit is never reached. Fixing them by tuning on the evaluation dialogues would break the isolation rule; the honest fix is more training data for complaints and indirect requests.
+  - *E5 KB QA* MRR 0.828 / R@3 0.900 on the GPU profile (targets 0.90 / 0.95) and 0.771 on the CPU (0.80). The misses are mostly "do you sell X?" questions whose answer is "we don't": the answering passage shares almost no words with them. 30 test questions make each one worth about 0.03 MRR.
+  - *E9 generator turns* take 2.5 s on average (target 0.9 s). FLAN-T5 decoding is bound by Python and kernel-launch overhead; `torch.compile` needs Triton, which is not installed. In practice the generator rarely runs (only INFO questions the KB cannot answer), and every other turn is well under target.
+- **Golden dialogues D4 and D6 are `xfail`** with the real GPU NLU (and D4 also with `--no-transformers`), for the classifier errors above. The live D4 demo uses a plainer opening message.
+- **English only.** Arabic support (extension X3, CAMeL Tools) is not implemented; nor are X4 (Doc2Vec) and X5 (Gradio UI).
+- **DeBERTa-v3** (`--max-quality`) is implemented and unit-tested, but was not trained; the RoBERTa-based ensemble already meets every E2 target.
+- **Synthetic data.** The 6 META and 2 TECH_SUPPORT intents, the slot fillings, the KB and all evaluation dialogues were written for this project (seed 42). Scores on them overstate accuracy on real customer messages, and the synthetic TECH data has a known template bias (D-026).
+- **Mock world.** NovaTech, its policies, orders and customers are fictional; the backend is a JSON mock (`chatbot/backend/mock_api.py`). A real API client with the same `call(action, **args)` interface would replace it.
+- **Sentiment.** The binary SST-2 model on the CPU profile rates plain requests as fairly negative (frustration ≈ 0.6, below the thresholds); the GPU model's neutral class fixes this.
+- **Support hours.** Without the `tzdata` package Egypt's summer time can be one hour off (D-008); it is installed here through pandas.
+- **Single machine.** Customer and agent processes share files in `data/handoff/`; there is no network service or authentication, and a second agent opening an assigned ticket simply takes it over.
+- **Interactive check.** The two-terminal checklist below was run by a driver typing into both real terminals (19/19 steps, both profiles); a fully manual run, by a person, of the spinner animation and the prompt re-print after an incoming message is still open in CHECKLIST.md.

@@ -7,16 +7,16 @@ Repo: https://github.com/Fadij1/ChatBot_nlp_project
 Don't start a phase until the previous phase's ✔ acceptance criteria pass.
 
 **Golden rules (apply throughout, §0):**
-- [ ] R1 Use only the allowed libraries (§2.2) plus the stdlib. Log any exception in `docs/DECISIONS.md`.
-- [ ] R2 Every module docstring names its course topic ("Course topic: …").
-- [ ] R3 Build in phases, in commit-sized steps.
-- [ ] R4 Run on GPU first, with CPU fallback (it must never crash without CUDA).
-- [ ] R5 Seed = 42 everywhere; every hyper-parameter is read from `config/config.json`.
-- [ ] R6 Degrade gracefully: if an HF model is missing, fall back to the classical model, and wrap every turn in try/except.
-- [ ] R7 Type hints, dataclasses, docstrings, `logging` (no `print` outside the CLIs).
-- [ ] R8 Unit tests for every module, plus end-to-end dialogue tests.
+- [x] R1 Use only the allowed libraries (§2.2) plus the stdlib. Log any exception in `docs/DECISIONS.md`.
+- [x] R2 Every module docstring names its course topic ("Course topic: …").
+- [x] R3 Build in phases, in commit-sized steps.
+- [x] R4 Run on GPU first, with CPU fallback (it must never crash without CUDA).
+- [x] R5 Seed = 42 everywhere; every hyper-parameter is read from `config/config.json`.
+- [x] R6 Degrade gracefully: if an HF model is missing, fall back to the classical model, and wrap every turn in try/except.
+- [x] R7 Type hints, dataclasses, docstrings, `logging` (no `print` outside the CLIs).
+- [x] R8 Unit tests for every module, plus end-to-end dialogue tests.
 
-*Audit through P-G4 (2026-12-19), re-run at P10 before ticking:* R1 no import outside §2.2 + stdlib (+ `huggingface_hub`, the download layer, D-022); R2 every module docstring has "Course topic"; R7 no `print` in `chatbot/`; R8 every module is imported by a test (E6/E7 evaluation tests added in `tests/test_eval_text.py`; end-to-end dialogue tests added in P8: `tests/test_dialogue_flows.py`).
+*Audit through P-G4 (2026-12-19), re-run at P10 (2026-12-20, all hold, D-071):* R1 no import outside §2.2 + stdlib (+ `huggingface_hub`, the download layer, D-022); R2 every module docstring has "Course topic"; R7 no `print` in `chatbot/`; R8 every module is imported by a test (E6/E7 evaluation tests added in `tests/test_eval_text.py`; end-to-end dialogue tests added in P8: `tests/test_dialogue_flows.py`).
 
 ---
 
@@ -202,13 +202,14 @@ Don't start a phase until the previous phase's ✔ acceptance criteria pass.
 - ✔ (done 2026-12-20) Scripts run end to end; isolation passes. **E8 misses its target: success 0.750 GPU / 0.700 CPU (< 0.85)**, escalation precision 1.00, recall 0.75 / 0.70. First run 0.625 / 0.575; then the E8 simulated customer answers "skip" to an optional question asked after its script ends (4 dialogues), and a policy fix counts digit / invalid-value replies classified as social as failed slot attempts (rule 5). The remaining failures are classifier / policy errors on the request (incl. E39), not tuned. Other misses: E5 MRR (CPU 0.77 < 0.80; GPU 0.83 < 0.90, R@3 0.90 < 0.95) and the generator turns of E9. DECISIONS D-070
 
 ## P10 — Final deliverables (§17)
-- [ ] All tests green, slow tests included
-- [ ] `models/` artefacts + `MANIFEST.json`
-- [ ] `reports/SUMMARY.md` with the E1–E10 tables
-- [ ] README: setup (incl. CUDA torch + laptop tips), architecture diagram, transformer-encoder explanation, how to chat and how to use the agent console, configuration reference, results, limitations, check_gpu output, PII/gitignore note
-- [ ] `docs/DECISIONS.md`: deviations, version pins (numpy<2?), Sent2Vec/Stanford/CAMeL replacements, sentencepiece/protobuf
-- [ ] `docs/COURSE_MAPPING.md` (the §15 table)
-- [ ] Demo script in the README reproducing D1, D3 and D4 (two terminals)
+- [x] All tests green, slow tests included (1126 passed, 3 xfailed: D4 ×2 / D6, D-066 / D-067)
+- [x] `models/` artefacts + `MANIFEST.json` (23 of 24 steps; `intent_deberta` is optional, `--max-quality`, not trained; every listed file present)
+- [x] `reports/SUMMARY.md` with the E1–E10 tables
+- [x] README: setup (incl. CUDA torch + laptop tips), architecture diagram, transformer-encoder explanation, how to chat and how to use the agent console, configuration reference, results, limitations, check_gpu output, PII/gitignore note
+- [x] `docs/DECISIONS.md`: deviations, version pins (numpy<2 not needed), Sent2Vec/Stanford/CAMeL replacements, sentencepiece/protobuf (D-002..D-004, D-030, D-071)
+- [x] `docs/COURSE_MAPPING.md` (the §15 table)
+- [x] Demo script in the README reproducing D1, D3 and D4 (two terminals), replies recorded live on the GPU profile
+- ✔ (done 2026-12-20) SUMMARY.md generated; all tests green (slow tests too). 16 of 22 evaluation targets met; the E5, E8 and E9-generator misses are in the README's Limitations. DECISIONS D-071
 
 ## Optional extensions (only after P10, each behind a config flag — §16)
 - [ ] X3 Arabic support via CAMeL Tools
